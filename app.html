@@ -4747,10 +4747,10 @@ $("storyFile").addEventListener("change", function () {
       });
       if (!rec.length) hb.appendChild(el("p", "akh", "No " + histTab + " calls yet."));
       else hb.appendChild(btn("akitem", "🗑️ Clear " + histTab + " history", function () { save(load().filter(function (c) { return !!c.video !== isV; })); draw(); }));
-      P.append(h2, tabs, hb);
+      P.append(h2, btn("akitem", "\uD83D\uDD14 Ringtone", function () { view = "tone"; draw(); }), tabs, hb);
     }
     function draw() {
-      if (P.hidden) return; if (!installed()) return install(); if (view === "hist" && !picks) return drawHist();
+      if (P.hidden) return; if (!installed()) return install(); if (view === "hist" && !picks) return drawHist(); if (view === "tone" && !picks) return drawTone();
       var typing = document.activeElement && document.activeElement.id === "akFind";
       P.textContent = "";
       var top = el("div", "akrow"), s = el("input"); s.placeholder = "Search contacts"; s.value = q; s.oninput = function () { q = s.value.trim().toLowerCase(); list(); };
@@ -4889,7 +4889,7 @@ $("storyFile").addEventListener("change", function () {
       if (wasIn && installed()) { view = "home"; chip = "All"; q = ""; if (P.hidden) { if (!(history.state && history.state.ak === "phone")) history.pushState({ ak: "phone" }, ""); P.hidden = false; } }
       draw(); if (msg) note(msg, 3000);
     }
-    var ringT, actx, rbA, vA;
+    var ringT, ringV, ringA, actx, rbA, vA;
     var rbT, rbCtx, rbOk, rbF;
     function beep(on) {
       clearInterval(rbT); if (!on) return;
@@ -4963,9 +4963,45 @@ $("storyFile").addEventListener("change", function () {
       } catch (e) { speak(); }
       setTimeout(done, 14000);
     }
-    function ring(on) {
-      clearInterval(ringT); if (!on) return;
-      ringT = setInterval(function () { try { actx = actx || new AudioContext(); var o = actx.createOscillator(); o.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.4); if (navigator.vibrate) navigator.vibrate(500); } catch (e) {} }, 1500);
+    var TONES = [["ak", "\uD83D\uDD14 AK Ring (classic)"], ["chime", "\uD83C\uDFB5 Soft chime"], ["digital", "\uD83D\uDCDF Digital beeps"], ["beep", "\uD83D\uDCDE Simple beep"], ["silent", "\uD83D\uDD15 Vibrate only"]];
+    function curTone() { try { return localStorage.getItem(key("tone")) || "ak"; } catch (e) { return "ak"; } }
+    function tdb() { return new Promise(function (res, rej) { var r = indexedDB.open("akphone-tone", 1); r.onupgradeneeded = function () { r.result.createObjectStore("f"); }; r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(); }; }); }
+    function putTone(b) { return tdb().then(function (db) { return new Promise(function (res, rej) { var t = db.transaction("f", "readwrite"); t.objectStore("f").put(b, "tone"); t.oncomplete = res; t.onerror = rej; }); }); }
+    function getToneBlob() { return tdb().then(function (db) { return new Promise(function (res) { var q = db.transaction("f").objectStore("f").get("tone"); q.onsuccess = function () { res(q.result || null); }; q.onerror = function () { res(null); }; }); }, function () { return null; }); }
+    function stopTone() { clearInterval(ringT); clearInterval(ringV); try { if (ringA) { ringA.pause(); ringA = null; } if (navigator.vibrate) navigator.vibrate(0); } catch (e) {} }
+    function synth(kind) {
+      try {
+        actx = actx || new AudioContext(); if (actx.state === "suspended") actx.resume(); var t = actx.currentTime, i, o, g;
+        if (kind === "chime") { [[880, 0], [1175, 0.25], [1568, 0.5]].forEach(function (n) { var o2 = actx.createOscillator(), g2 = actx.createGain(); o2.type = "sine"; o2.frequency.value = n[0]; g2.gain.setValueAtTime(0.0001, t + n[1]); g2.gain.exponentialRampToValueAtTime(0.35, t + n[1] + 0.03); g2.gain.exponentialRampToValueAtTime(0.0001, t + n[1] + 0.9); o2.connect(g2); g2.connect(actx.destination); o2.start(t + n[1]); o2.stop(t + n[1] + 1); }); }
+        else if (kind === "digital") { for (i = 0; i < 4; i++) { o = actx.createOscillator(); g = actx.createGain(); o.type = "square"; o.frequency.value = 1000; g.gain.setValueAtTime(0.12, t + i * 0.2); g.gain.setValueAtTime(0.0001, t + i * 0.2 + 0.1); o.connect(g); g.connect(actx.destination); o.start(t + i * 0.2); o.stop(t + i * 0.2 + 0.11); } }
+        else { o = actx.createOscillator(); o.connect(actx.destination); o.start(); o.stop(t + 0.4); }
+      } catch (e) {}
+    }
+    function loopSynth(k) { synth(k); ringT = setInterval(function () { synth(k); }, k === "chime" ? 2500 : k === "digital" ? 2000 : 1500); }
+    function playFile(src, fb) { try { ringA = new Audio(src); ringA.loop = true; var pr = ringA.play(); if (pr && pr.catch) pr.catch(function () { loopSynth(fb); }); } catch (e) { loopSynth(fb); } }
+    function startTone(kind, noVib) {
+      stopTone();
+      if (kind === "ak") playFile("ak-ring.mp3", "beep");
+      else if (kind === "custom") getToneBlob().then(function (b) { if (b) playFile(URL.createObjectURL(b), "beep"); else loopSynth("beep"); });
+      else if (kind !== "silent") loopSynth(kind);
+      if (!noVib && navigator.vibrate) { navigator.vibrate(500); ringV = setInterval(function () { navigator.vibrate(500); }, 1500); }
+    }
+    function ring(on) { stopTone(); if (on) startTone(curTone()); }
+    function previewTone(kind) { startTone(kind, true); setTimeout(function () { if (view === "tone") stopTone(); }, 4000); }
+    function drawTone() {
+      P.textContent = ""; var h2 = el("div", "akhd"), bk = btn("go", "\u2190", function () { stopTone(); view = "hist"; draw(); });
+      h2.append(bk, el("b", null, "Ringtone"), el("span")); h2.querySelector("b").style.fontSize = "26px";
+      var box = el("div", "aklist"), cur = curTone(), note = el("p", "akh", "Choose the sound you hear when someone calls you. Tap one to hear it.");
+      box.appendChild(note);
+      TONES.forEach(function (t) { box.appendChild(btn("akitem", (cur === t[0] ? "\u2713 " : "") + t[1], function () { try { localStorage.setItem(key("tone"), t[0]); } catch (e) {} previewTone(t[0]); drawTone(); })); });
+      var pick = el("input"); pick.type = "file"; pick.accept = "audio/*"; pick.hidden = true;
+      pick.onchange = function () {
+        var f = pick.files && pick.files[0]; if (!f) return;
+        if (f.size > 5e6) { note.textContent = "That sound is too big. Pick one under 5 MB."; return; }
+        putTone(f).then(function () { try { localStorage.setItem(key("tone"), "custom"); } catch (e) {} previewTone("custom"); drawTone(); }, function () { note.textContent = "Could not save that sound. Try another one."; });
+      };
+      box.append(btn("akitem", (cur === "custom" ? "\u2713 " : "") + "\uD83D\uDCC1 My own sound from phone", function () { pick.click(); }), pick);
+      P.append(h2, box);
     }
     function tile(id, stream, show, mine) {
       var t = el("div", mine ? "aktile akself " + (selfBig ? "akfull" : "akme") : "aktile"), v = el("video"); v.autoplay = v.playsInline = true; v.muted = true; if (stream) v.srcObject = stream; if (!show) v.className = "off";
