@@ -7,7 +7,7 @@
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0a0a0a">
+<meta name="theme-color" content="#1e7f55">
 <title>AK Phone</title>
 <link rel="manifest" href="phone.webmanifest">
 <link rel="icon" href="ak-phone-192.png">
@@ -2813,7 +2813,7 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
 
   function theme(t) {
     document.documentElement.setAttribute("data-theme", t); $("themeName").textContent = t === "light" ? "Light" : "Dark";
-    document.querySelector("meta[name=theme-color]").content = /[?&]app=phone/.test(location.search) ? "#0a0a0a" : "#1e7f55";
+    document.querySelector("meta[name=theme-color]").content = "#1e7f55";
     try { localStorage.setItem("ak_theme3", t); } catch (e) {}
   }
   var saved = "dark"; try { if (localStorage.getItem("ak_theme3") === "light") saved = "light"; } catch (e) {}
@@ -4635,6 +4635,7 @@ $("storyFile").addEventListener("change", function () {
     css.textContent += "#akp{background:#0a0a0a}#akc{background:#050505}.akrow input{background:#161616;border:.5px solid #2a2a2a;border-radius:22px;padding:13px 18px}#akp .chip,#akc .chip{background:#161616;border:.5px solid #333;color:#bdbdbd;border-radius:18px;padding:9px 18px}#akp .on,#akc .on{background:#fff;border-color:#fff;color:#0a0a0a;font-weight:500}.akitem{background:#141414;border:.5px solid #242424;border-radius:18px;padding:13px;margin-top:8px}.akitem small{color:#9a9a9a;opacity:1}.akh{color:#fff;font-size:13px;letter-spacing:.4px;margin:18px 8px 6px;opacity:.7}#akp .akpad button{background:#161616;border:.5px solid #2a2a2a;border-radius:34px}.aktile{background:#141414}#akc .round2{background:#1c1c1c;border:.5px solid #333;border-radius:50%;width:62px;height:62px;padding:0}#akc .red{background:#e5484d;border-color:#e5484d}#akc .green{background:#2e9e68;border-color:#2e9e68}#akp .go{color:#fff}#akp .av,#akc .av{border-color:#3a3a3a}";
     css.textContent += ".akhd{display:flex;justify-content:space-between;align-items:center;padding:10px 20px 0}.akhd small{display:block;font-size:11px;letter-spacing:.6px;color:#9a9a9a}.akhd b{font-size:26px;font-weight:500}.aksw{gap:10px;padding:8px 18px}.aksw .chip{flex:1;border-radius:16px;padding:16px 10px;font-size:16px;font-weight:500}.akfav .akh{margin:10px 20px 6px}.akfr{display:flex;gap:14px;padding:0 20px 4px;overflow-x:auto}#akp .akf{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;min-width:56px}#akp .akf .av{width:52px;height:52px;margin:0}.aknav{display:flex;justify-content:space-around;margin:6px 12px 12px;background:#141414;border:.5px solid #242424;border-radius:26px;padding:10px 0}#akp .navb{display:flex;flex-direction:column;align-items:center;gap:2px;color:#7a7a7a;font-size:11px}#akp .navb i{font-style:normal;font-size:20px;filter:grayscale(1)}#akp .navb.on{color:#fff}";
     css.textContent += "#akp .navb,#akp .navb.on{background:none;border:0;border-radius:0}#akp .navb i{filter:none;display:flex}#akp .navb.on{color:#fff}.akfr{gap:12px;scrollbar-width:none;border:0}.akfr::-webkit-scrollbar{display:none}#akp .akf{width:64px;min-width:64px;flex:none}#akp .akf span{display:block;width:64px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}.akfav{border:0;box-shadow:none}";
+    css.textContent += ".akhd{background:#1e7f55;border-radius:0 0 30px 30px;padding:16px 20px 22px;margin-bottom:8px}.akhd small{display:none}.akhd b{font-size:32px;font-weight:800;color:#fff}#akp .akhd button{background:rgba(255,255,255,.22);border-radius:22px;padding:8px 14px;color:#fff}#akc .akaud{flex:1;display:flex;flex-direction:column;align-items:center;padding:calc(44px + env(safe-area-inset-top)) 20px 0;text-align:center;min-height:0}.akvia{color:#bdbdbd;font-size:15px}.aknm{font-size:34px;font-weight:800;margin-top:10px;line-height:1.15}.aksub,.aktm{color:#9a9a9a;font-size:15px;margin-top:6px}.akphoto{margin-top:30px}#akc .akphoto .av{width:230px;height:230px;margin:0;border:0;font-size:90px;border-radius:50%}.akphoto .av img{width:100%;height:100%;object-fit:cover;border-radius:50%}.akphoto .av::before,.akphoto .av::after{display:none}.akpanel{background:#161616;border-radius:28px 28px 0 0;padding:22px 14px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:20px}.akopts{display:flex;justify-content:space-around;width:100%}#akc .akopt{display:flex;flex-direction:column;align-items:center;gap:8px;color:#ddd;font-size:13px}#akc .akopt .akic{width:70px;height:70px;border-radius:50%;background:#0b0b0b;display:flex;align-items:center;justify-content:center}#akc .akopt.on .akic{background:#fff;color:#0a0a0a}#akc .akend{width:68%;height:72px;border-radius:36px;background:#ef6c62;display:flex;align-items:center;justify-content:center;color:#1a1a1a}#akc .akpill{flex:1;margin:0 8px;height:60px;border-radius:30px;font-size:17px;font-weight:500;background:#e5484d;color:#fff}#akc .akpill.grn{background:#2e9e68}.akmore{display:flex;flex-direction:column;gap:6px;width:100%}.akmore button{background:#0b0b0b;border-radius:14px;padding:14px;font-size:15px}#akc .akhead b{display:block;font-size:30px;font-weight:800;margin-top:4px}#akc .akme{top:auto;bottom:calc(130px + env(safe-area-inset-bottom))}#akc .akhead,#akc .akbar{transition:opacity .3s}#akc.akhide .akhead,#akc.akhide .akbar{opacity:0;pointer-events:none}";
     css.textContent += "#akc .akme{top:auto;bottom:calc(92px + env(safe-area-inset-bottom))}#akc .akself video{transform:scaleX(-1)}#akc .akself,#akc .akme{cursor:pointer}#akc .akfull{position:absolute;inset:0;z-index:1}#akc .akfull b{bottom:calc(100px + env(safe-area-inset-bottom))}#akc .akgrid .akme b{left:8px;bottom:6px}#akc .akme .av{font-size:40px}";
     document.head.appendChild(css);
     var selfBig = false, fq = "", found = [], fmsg = "", fT, fN = 0;
@@ -4871,7 +4872,7 @@ $("storyFile").addEventListener("change", function () {
       var wasIn = !call.incoming;
       if (dir === "miss" || dir === "rej") save([{ ids: [call.from], video: call.video, dir: dir, at: new Date().toISOString() }].concat(load()));
       Object.keys(call.pcs).forEach(function (i) { call.pcs[i].pc.close(); dropAud(call.pcs[i]); });
-      if (local) local.getTracks().forEach(function (t) { t.stop(); }); local = null; call = null; selfBig = false; C.hidden = true; C.textContent = ""; picks = null; fq = fmsg = ""; found = [];
+      if (local) local.getTracks().forEach(function (t) { t.stop(); }); local = null; call = null; selfBig = false; C.hidden = true; C.classList.remove("akhide"); C.textContent = ""; picks = null; fq = fmsg = ""; found = [];
       if (wasIn && installed()) { view = "home"; chip = "All"; q = ""; if (P.hidden) { if (!(history.state && history.state.ak === "phone")) history.pushState({ ak: "phone" }, ""); P.hidden = false; } }
       draw(); if (msg) note(msg, 3000);
     }
@@ -4884,13 +4885,37 @@ $("storyFile").addEventListener("change", function () {
       var t = el("div", mine ? "aktile akself " + (selfBig ? "akfull" : "akme") : "aktile"), v = el("video"); v.autoplay = v.playsInline = true; v.muted = true; if (stream) v.srcObject = stream; if (!show) v.className = "off";
       t.append(av(id), v, el("b", null, mine ? "You" : name(id))); return t;
     }
+    var ICO = { kp: '<g fill="currentColor" stroke="none"><circle cx="6" cy="5" r="1.7"/><circle cx="12" cy="5" r="1.7"/><circle cx="18" cy="5" r="1.7"/><circle cx="6" cy="11" r="1.7"/><circle cx="12" cy="11" r="1.7"/><circle cx="18" cy="11" r="1.7"/><circle cx="6" cy="17" r="1.7"/><circle cx="12" cy="17" r="1.7"/><circle cx="18" cy="17" r="1.7"/><circle cx="12" cy="22" r="1.7"/></g>', mic: '<rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', mute: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M3 3l18 18"/>', spk: '<path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>', more: '<g fill="currentColor" stroke="none"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></g>', end: '<path transform="rotate(135 12 12)" fill="currentColor" d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5l1.5-2.5 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>' };
+    function ico(k, sz) { return '<svg width="' + (sz || 28) + '" height="' + (sz || 28) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICO[k] + "</svg>"; }
+    function addPeople() {
+      call.more = false; picks = []; fq = fmsg = ""; found = []; P.hidden = false; C.hidden = true; draw();
+      Promise.resolve(loadChats()).then(function () { return need(known()); }).then(function () { if (picks) list(); }, function () {});
+    }
+    function audioScreen() {
+      var id = call.members[0], p = people[id] || {}, w = el("div", "akaud");
+      w.append(el("div", "akvia", call.note || (call.incoming ? "Incoming call via AK Phone" : call.since ? "AK Phone" : "Calling via AK Phone")), el("div", "aknm", call.members.map(name).join(", ")));
+      if (call.members.length === 1 && p.username) w.append(el("div", "aksub", "@" + p.username));
+      if (call.since && !call.note) { var tm = el("div", "aktm"); w.append(tm); var upd = function () { var t = Math.floor((Date.now() - call.since) / 1000); tm.textContent = ("0" + Math.floor(t / 60)).slice(-2) + ":" + ("0" + t % 60).slice(-2); }; upd(); clearInterval(call.tk); call.tk = setInterval(function () { if (!call || !call.since || !tm.isConnected) return clearInterval(call && call.tk); upd(); }, 1000); }
+      var ph = el("div", "akphoto"); ph.append(av(id)); w.append(ph);
+      var pn = el("div", "akpanel"), a = local && local.getAudioTracks()[0];
+      if (call.incoming) { var r = el("div", "akopts"); r.append(btn("akpill red", "Decline", function () { sig(call.from, "no"); end("rej"); }), btn("akpill grn", "Answer", accept)); pn.append(r); }
+      else {
+        if (call.more) { var mm = el("div", "akmore"); mm.append(btn("", "Add person", addPeople), btn("", "Turn on camera", function () { call.more = false; toggleCam(); })); pn.append(mm); }
+        var ro = el("div", "akopts");
+        function opt(k, label, on, fn) { var b = btn("akopt" + (on ? " on" : ""), ""), c = el("span", "akic"); c.innerHTML = ico(k); b.append(c, el("small", null, label)); b.onclick = fn; return b; }
+        ro.append(opt("kp", "Keypad", false, addPeople), opt(a && !a.enabled ? "mute" : "mic", "Mute", a && !a.enabled, function () { if (a) { a.enabled = !a.enabled; screen(); } }), opt("spk", "Speaker", call.spk, function () { call.spk = !call.spk; [].forEach.call(document.querySelectorAll("audio"), function (x) { x.volume = call.spk ? 1 : .6; }); screen(); }), opt("more", "More", call.more, function () { call.more = !call.more; screen(); }));
+        var e = btn("akend", ""); e.innerHTML = ico("end", 30); e.onclick = function () { call.members.forEach(function (i) { sig(i, "bye"); }); end(null); }; pn.append(ro, e);
+      }
+      C.append(w, pn);
+    }
     function screen() {
       if (!call || picks) return; C.hidden = false; C.textContent = "";
-      var head = el("div", "akhead", call.note || (call.incoming ? "Incoming " + (call.video ? "video" : "audio") + " call" : call.since ? "Connected" : "Calling…"));
+      if (!(call.video || (local && vTrack()) || call.members.some(function (i) { var x = call.pcs[i]; return x && x.cam; }))) return audioScreen();
+      var head = el("div", "akhead"); head.append(el("div", null, call.note || (call.incoming ? "Incoming video call via AK Phone" : call.since ? "AK Phone" : "Calling via AK Phone")), el("b", null, call.members.map(name).join(", ")));
       var n = call.members.length, grid = el("div", "akgrid" + (n > 2 ? " two" : "")), bar = el("div", "akrow akbar");
       call.members.forEach(function (id) { var x = call.pcs[id]; grid.appendChild(tile(id, x && x.stream, x && x.cam, false)); });
       if (call.incoming) bar.append(btn("round2 red", "✖ Decline", function () { sig(call.from, "no"); end("rej"); }), btn("round2 green", "✔ Answer", accept));
-      else if (local) {
+      else if (local && call.since) {
         var a = local.getAudioTracks()[0];
         bar.append(btn("round2" + (a.enabled ? "" : " on"), a.enabled ? "🎙️" : "🔇", function () { a.enabled = !a.enabled; screen(); }),
           btn("round2" + (vTrack() ? " on" : ""), "🎥", toggleCam),
@@ -4901,6 +4926,8 @@ $("storyFile").addEventListener("change", function () {
       }
       if (!call.incoming) bar.appendChild(btn("round2 red", "📵", function () { call.members.forEach(function (i) { sig(i, "bye"); }); end(null); }));
       C.append(grid, head, bar);
+      if (call.since && !call.hid) { call.hid = 1; setTimeout(function () { if (call) C.classList.add("akhide"); }, 3500); }
+      C.onclick = function (ev) { if (!ev.target.closest("button") && !ev.target.closest(".akme")) C.classList.toggle("akhide"); };
       if (!(local && vTrack())) { selfBig = false; return; }
       var mineT = tile(me.id, local, true, true); mineT.onclick = function () { selfBig = !selfBig; screen(); }; C.appendChild(mineT);
       if (selfBig && n === 1) { var other = grid.firstChild; other.classList.add("akme"); other.onclick = mineT.onclick; }
