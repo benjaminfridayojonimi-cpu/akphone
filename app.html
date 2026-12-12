@@ -6103,5 +6103,18 @@ $("storyFile").addEventListener("change", function () {
   }, 900);
 })();
 </script>
+<script>
+(function(){var dp=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();dp=e;show();});
+function standalone(){return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;}
+function show(){if(!/[?&]install=1/.test(location.search)||standalone()||document.getElementById("akInst"))return;
+var d=document.createElement("div");d.id="akInst";d.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:sans-serif";
+var b=document.createElement("button");b.textContent="Install AK Phone";b.style.cssText="background:#1e7f55;color:#fff;border:0;border-radius:16px;padding:20px 34px;font-size:22px;font-weight:700";
+var p=document.createElement("p");p.style.cssText="color:#333;font-size:16px;margin-top:18px";
+if(dp){b.onclick=function(){dp.prompt();dp.userChoice.then(function(){d.remove();});};p.textContent="Tap the green button, then tap Install.";}
+else{b.textContent="Install AK Phone";b.onclick=function(){p.textContent="Tap the three dots at the top right of Chrome, then tap Install app.";};p.textContent="If nothing happens: tap the three dots, then Install app.";}
+d.append(b,p);document.body.append(d);}
+window.addEventListener("load",function(){setTimeout(show,1500);});
+window.addEventListener("appinstalled",function(){var d=document.getElementById("akInst");if(d)d.remove();});})();
+</script>
 </body>
 </html>
