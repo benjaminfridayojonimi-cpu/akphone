@@ -2866,6 +2866,9 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
     if (!$("selbar").hidden) { $("selBack").click(); history.pushState({ ak: "layer" }, ""); return; }
     var dlpUp = document.querySelector(".dlp"); if (dlpUp) { var dpv = dlpUp.querySelector("video"); if (dpv) { dpv.pause(); if (dpv.dataset.u) URL.revokeObjectURL(dpv.dataset.u); } dlpUp.remove(); history.pushState({ ak: "layer" }, ""); return; }
     if (document.querySelector(".dlv")) { layerOpen = false; closeDownloads(); return; }
+    if (camOpen()) { camClose(); return; }
+    var stepBtn = null; ["dBack", "gaBack", "sgBack", "smBack", "srBack"].forEach(function (id) { var b = $(id), sh = b && b.closest(".sheet"); if (sh && !sh.hidden) stepBtn = b; });
+    if (stepBtn) { history.pushState({ ak: "layer" }, ""); stepBtn.click(); return; }
     var sheetUp = !$("veil").hidden || [].some.call(document.querySelectorAll(".sheet"), function (x) { return !x.hidden; });
     _closeAll();
     if (sheetUp) { history.pushState({ ak: "layer" }, ""); return; }
@@ -3526,13 +3529,118 @@ function closePM() { var o = document.querySelector(".pmv"); if (o) o.remove(); 
   function needPreview() { if (PREVIEW || (sb && !OFFLINE)) return false; toast("The feed needs an internet connection."); return true; }
   $("camBtn").onclick = function (e) {
     if (e) { e.preventDefault(); e.stopPropagation(); }
-    var picker = $("storyFile");
-    if (picker) picker.click();
+    openCam();
   };
   $("dotBtn").onclick = function (e) {
     if (e) { e.preventDefault(); e.stopPropagation(); }
-    /* Sidebar moved to the profile icon on the Call history page; this button does nothing for now. */
+    toggleDots();
   };
+  /* ---------- 3-dots menu (chat page) ---------- */
+  var dotsMenu = null;
+  function closeDots() { if (dotsMenu) { dotsMenu.remove(); dotsMenu = null; document.removeEventListener("click", closeDots, true); } }
+  function toggleDots() {
+    if (dotsMenu) return closeDots();
+    var m = el("div", "akdots"); dotsMenu = m;
+    function item(label, fn) { var b = btn("akdi", label, function (ev) { ev.stopPropagation(); closeDots(); fn(); }); m.append(b); }
+    item("New group", function () { if (!needPreview()) openGNew(); });
+    item("New broadcast", function () { toast("Broadcast lists are coming soon."); });
+    item("Linked devices", function () { $("mLinks").click(); });
+    item("Starred", function () { toast("No starred messages yet."); });
+    item("Read all", function () {
+      var todo = chats.filter(function (c) { return +c.unread; });
+      if (!todo.length) return toast("Everything is already read.");
+      Promise.all(todo.map(function (c) { return sb.rpc("mark_read", { peer: c.peer }); })).then(loadChats).then(drawChats).catch(function () {});
+    });
+    item("Events", function () { toast("Events are coming soon."); });
+    item("Settings", function () { $("mSet").click(); });
+    item("Switch account", function () { $("logout").click(); });
+    document.body.appendChild(m);
+    setTimeout(function () { document.addEventListener("click", closeDots, true); }, 0);
+  }
+  /* ---------- Status camera ---------- */
+  var camBox = null, camStream = null, camFacing = "environment", camMode = "photo", camFilter = 0, camTorch = false, camRec = null, camTimer = null, camRaf = 0, camPushed = false;
+  var CAM_FILTERS = [["Normal", "none"], ["Fade", "contrast(.85) brightness(1.12) saturate(.7)"], ["Light", "brightness(1.25) contrast(.95)"], ["B&W", "grayscale(1)"], ["Warm", "sepia(.35) saturate(1.3)"], ["Cool", "hue-rotate(185deg) saturate(1.1) brightness(1.05)"], ["Vivid", "saturate(1.7) contrast(1.1)"]];
+  function camOpen() { return !!camBox; }
+  function camStop() { try { if (camStream) camStream.getTracks().forEach(function (t) { t.stop(); }); } catch (x) {} camStream = null; cancelAnimationFrame(camRaf); clearInterval(camTimer); }
+  function camClose() { camStop(); if (camBox) { camBox.remove(); camBox = null; } camRec = null; camPushed = false; }
+  function openCam() {
+    if (camBox) return;
+    if (needPreview()) return;
+    camBox = el("div", "akcam"); camPushed = true; history.pushState({ ak: "cam" }, "");
+    var vid = el("video"); vid.autoplay = true; vid.playsInline = true; vid.muted = true; vid.setAttribute("playsinline", "");
+    var view = el("div", "akcview");
+    var x = btn("akcb akcx", "\u2715", function () { history.back(); });
+    var fl = btn("akcb akcfl", "\uD83D\uDD26", function () { setTorch(!camTorch); });
+    var handle = el("div", "akchandle");
+    var strip = el("div", "akcstrip");
+    var fbar = el("div", "akcfilters"); fbar.hidden = true;
+    CAM_FILTERS.forEach(function (f, i) { var b = btn("akcf" + (i === camFilter ? " on" : ""), f[0], function () { camFilter = i; [].forEach.call(fbar.children, function (c, j) { c.classList.toggle("on", j === i); }); vid.style.filter = f[1]; }); fbar.append(b); });
+    var pick = el("input"); pick.type = "file"; pick.hidden = true;
+    var ICON_GAL = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5L5 21"/></svg>', ICON_VID = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M21.5 8.5L15.5 12l6 3.5z"/></svg>';
+    var gal = btn("akcb akcgal", "", function () { pick.accept = camMode === "video" ? "video/*" : "image/*"; pick.click(); }); gal.innerHTML = ICON_GAL;
+    var wand = btn("akcb akcwand", "", function () { fbar.hidden = !fbar.hidden; }); wand.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4V2M15 16v-2M8 9H6M24 9h-2M17.8 11.8L19 13M17.8 6.2L19 5M12.2 6.2L11 5M3 21l9-9"/></svg>';
+    var shut = btn("akcshut", "", function () { shutter(); }); shut.append(el("i"));
+    var flip = btn("akcb akcflip", "", function () { camFacing = camFacing === "user" ? "environment" : "user"; camTorch = false; startStream(); }); flip.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 0 1 14.6-5.9L20.5 8.5M20.5 3.5v5h-5M20.5 12a8.5 8.5 0 0 1-14.6 5.9L3.5 15.5M3.5 20.5v-5h5"/><circle cx="12" cy="12" r="2.6"/></svg>';
+    var row = el("div", "akcrow"); row.append(gal, wand, shut, flip);
+    var modes = el("div", "akcmodes"), mv = btn("akcm", "Video", function () { setMode("video"); }), mp = btn("akcm on", "Photo", function () { setMode("photo"); }); modes.append(mv, mp);
+    var timerEl = el("div", "akctime"); timerEl.hidden = true;
+    var rev = el("div", "akcrev"); rev.hidden = true;
+    var shown = [];
+    var openTile = btn("akcth akcopen", "", function () { gal.click(); }); openTile.innerHTML = ICON_GAL; strip.append(openTile);
+    function addThumb(file) {
+      var u = URL.createObjectURL(file), t = btn("akcth", "", function () { review(file, true); });
+      var m = file.type.indexOf("video") === 0 ? el("video") : el("img"); m.src = u; if (m.tagName === "VIDEO") { m.muted = true; m.preload = "metadata"; }
+      t.append(m); strip.insertBefore(t, openTile.nextSibling);
+    }
+    view.append(vid, x, fl, timerEl, fbar);
+    camBox.append(view, handle, strip, row, modes, pick, rev);
+    document.body.appendChild(camBox);
+    function setMode(m) { if (camRec) return; camMode = m; mv.classList.toggle("on", m === "video"); mp.classList.toggle("on", m === "photo"); gal.innerHTML = m === "video" ? ICON_VID : ICON_GAL; openTile.innerHTML = gal.innerHTML; shut.classList.toggle("vid", m === "video"); }
+    function setTorch(on) {
+      var tr = camStream && camStream.getVideoTracks()[0], caps = tr && tr.getCapabilities ? tr.getCapabilities() : {};
+      if (!caps.torch) return toast("Flash is not available on this camera.");
+      tr.applyConstraints({ advanced: [{ torch: on }] }).then(function () { camTorch = on; fl.classList.toggle("on", on); }).catch(function () { toast("Flash is not available on this camera."); });
+    }
+    function startStream() {
+      camStop(); fl.classList.remove("on");
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return toast("This phone cannot open the camera here.");
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: camFacing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: true }).catch(function () { return navigator.mediaDevices.getUserMedia({ video: { facingMode: camFacing } }); })
+        .then(function (st) { if (!camBox) { st.getTracks().forEach(function (t) { t.stop(); }); return; } camStream = st; vid.srcObject = st; vid.style.transform = camFacing === "user" ? "scaleX(-1)" : ""; vid.style.filter = CAM_FILTERS[camFilter][1]; vid.play().catch(function () {}); })
+        .catch(function () { toast("Allow camera access to use this."); });
+    }
+    function draw(cv) { var c = cv.getContext("2d"); c.filter = CAM_FILTERS[camFilter][1]; if (camFacing === "user") { c.translate(cv.width, 0); c.scale(-1, 1); } c.drawImage(vid, 0, 0, cv.width, cv.height); }
+    function review(file, fromThumb) {
+      if (!fromThumb) addThumb(file);
+      rev.hidden = false; rev.textContent = ""; var url = URL.createObjectURL(file), m;
+      if (file.type.indexOf("video") === 0) { m = el("video"); m.src = url; m.controls = true; m.autoplay = true; m.loop = true; m.playsInline = true; } else { m = el("img"); m.src = url; }
+      var bar = el("div", "akcrevbar");
+      bar.append(btn("akcrb alt", "Retake", function () { rev.hidden = true; URL.revokeObjectURL(url); }), btn("akcrb", "Add to story", function () {
+        posts.save({ id: Date.now(), type: "story", by: me.id, author: mine(), file: file }).then(function () { toast("Added to your story."); redraw(); loadStories(); history.back(); }).catch(function () { toast("Could not add the story."); });
+      }));
+      rev.append(m, bar);
+    }
+    function shutter() {
+      if (!camStream) return;
+      if (camMode === "photo") {
+        var cv = el("canvas"); cv.width = vid.videoWidth || 720; cv.height = vid.videoHeight || 1280; draw(cv);
+        cv.toBlob(function (b) { if (b) review(new File([b], "story-" + Date.now() + ".jpg", { type: "image/jpeg" })); }, "image/jpeg", .92);
+        return;
+      }
+      if (camRec) { camRec.stop(); return; }
+      var cv2 = el("canvas"); cv2.width = vid.videoWidth || 720; cv2.height = vid.videoHeight || 1280;
+      (function loop() { draw(cv2); camRaf = requestAnimationFrame(loop); })();
+      var out = cv2.captureStream(30); camStream.getAudioTracks().forEach(function (t) { out.addTrack(t); });
+      var chunks = [], type = window.MediaRecorder && MediaRecorder.isTypeSupported("video/mp4") ? "video/mp4" : "video/webm";
+      try { camRec = new MediaRecorder(out, { mimeType: type }); } catch (e) { try { camRec = new MediaRecorder(out); type = "video/webm"; } catch (e2) { cancelAnimationFrame(camRaf); return toast("Video recording is not supported here."); } }
+      var r = camRec, t0 = Date.now();
+      r.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
+      r.onstop = function () { cancelAnimationFrame(camRaf); clearInterval(camTimer); timerEl.hidden = true; shut.classList.remove("rec"); camRec = null; var b = new Blob(chunks, { type: type }); review(new File([b], "story-" + Date.now() + (type === "video/mp4" ? ".mp4" : ".webm"), { type: type })); };
+      r.start(); shut.classList.add("rec"); timerEl.hidden = false; timerEl.textContent = "0:00";
+      camTimer = setInterval(function () { var sec = Math.floor((Date.now() - t0) / 1000); timerEl.textContent = Math.floor(sec / 60) + ":" + ("0" + sec % 60).slice(-2); if (sec >= 60) r.stop(); }, 500);
+    }
+    pick.addEventListener("change", function () { var f = pick.files[0]; pick.value = ""; if (!f) return; if (!okFile(f) || f.size > 50 * 1024 * 1024) return toast("Choose a photo or video up to 50 MB."); review(f); });
+    startStream();
+  }
   $("fab").onclick = function (e) { if (e) { e.preventDefault(); e.stopPropagation(); } openTab("contacts"); };
 $("storyFile").addEventListener("change", function () {
     var f = this.files[0]; this.value = ""; if (!f || needPreview()) return;
@@ -4714,6 +4822,7 @@ $("storyFile").addEventListener("change", function () {
     function load() { try { return JSON.parse(localStorage.getItem(key("log"))) || []; } catch (e) { return []; } }
     function save(l) { try { localStorage.setItem(key("log"), JSON.stringify(l.slice(0, 100))); } catch (e) {} }
     var social = false, authMode = false, gv = "home";
+    (function(){var c=document.createElement("style");c.textContent=".akdots{position:fixed;top:calc(env(safe-area-inset-top,0px) + 64px);right:10px;z-index:260;min-width:190px;padding:6px 0;border-radius:14px;background:#0b0b0b;border:1px solid #1c1c1c;box-shadow:0 8px 30px rgba(0,0,0,.6)}.akdots .akdi{display:block;width:100%;text-align:left;background:none;border:0;color:#fff;font:inherit;font-size:14px;padding:11px 18px}.akdots .akdi:active{background:rgba(255,255,255,.08)}html[data-theme=light] .akdots{background:#fff;border-color:#e5e5e5;box-shadow:0 8px 30px rgba(0,0,0,.25)}html[data-theme=light] .akdots .akdi{color:#0f0f0f}.akcam{position:fixed;inset:0;z-index:250;background:#000;color:#fff;display:flex;flex-direction:column;overflow:hidden;padding-top:env(safe-area-inset-top,0px)}.akcview{position:relative;flex:1;min-height:0;overflow:hidden;background:#000}.akcview video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.akcb{border:0;color:#fff;display:flex;align-items:center;justify-content:center;padding:0;border-radius:50%;background:rgba(255,255,255,.12)}.akcx,.akcfl{position:absolute;top:14px;width:50px;height:50px;background:rgba(40,40,40,.65);font-size:22px}.akcx{left:12px}.akcfl{right:12px;font-size:24px}.akcfl.on{background:#f5c518;color:#000}.akctime{position:absolute;top:26px;left:50%;transform:translateX(-50%);background:rgba(200,30,30,.9);padding:4px 12px;border-radius:14px;font-weight:700}.akchandle{height:14px;display:flex;justify-content:center;align-items:center;background:#000;flex:none}.akchandle:before{content:'';width:24px;height:3px;border-radius:2px;background:#fff}.akcstrip{flex:none;height:78px;display:flex;gap:6px;overflow-x:auto;background:#000;padding:0 0 4px}.akcth{flex:none;width:74px;height:74px;border:0;padding:0;background:#1b1b1b;overflow:hidden;display:flex;align-items:center;justify-content:center}.akcth img,.akcth video{width:100%;height:100%;object-fit:cover}.akcopen{background:#1b1b1b}.akcrow{flex:none;display:flex;align-items:center;justify-content:space-around;padding:14px 18px;background:#140b0d}.akcgal,.akcflip{width:52px;height:52px}.akcwand{width:42px;height:42px}.akcshut{width:76px;height:76px;border-radius:50%;border:4px solid #fff;background:none;padding:4px;display:flex}.akcshut i{flex:1;border-radius:50%;background:#fff}.akcshut.vid i{background:#e53935}.akcshut.rec i{border-radius:12px;margin:12px;background:#e53935}.akcmodes{flex:none;display:flex;justify-content:center;gap:10px;background:#000;padding:12px 0 calc(env(safe-area-inset-bottom,0px) + 18px)}.akcm{background:none;border:0;color:#fff;font-size:16px;font-weight:600;padding:10px 24px;border-radius:24px}.akcm.on{background:#262626}.akcfilters{position:absolute;left:0;right:0;bottom:12px;display:flex;gap:8px;overflow-x:auto;padding:0 12px}.akcf{flex:none;background:rgba(40,40,40,.75);border:0;color:#fff;padding:9px 16px;border-radius:18px;font-size:14px}.akcf.on{background:#1e7f55}.akcrev{position:absolute;inset:0;background:#000;display:flex;flex-direction:column;z-index:2}.akcrev img,.akcrev video{flex:1;min-height:0;width:100%;object-fit:contain;position:static}.akcrevbar{display:flex;gap:12px;padding:14px 16px calc(env(safe-area-inset-bottom,0px) + 16px)}.akcrb{flex:1;padding:15px;border-radius:26px;border:0;background:#1e7f55;color:#fff;font-size:17px;font-weight:700}.akcrb.alt{background:#2a2a2a}";document.head.appendChild(c)})();
     (function(){var c=document.createElement("style");c.textContent=".sheet{z-index:201}.akmeScroll{flex:1;overflow-y:auto;padding:6px 16px 24px}.akmeTop{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 0 18px}.akmeTop b{font-size:20px}.akmeTop small{font-size:13px;color:#9a9a9a}.akmeAv{width:92px;height:92px;border-radius:50%;padding:3px;background:conic-gradient(#2ee58a,#1e7f55,#53bdeb,#2ee58a);display:flex}.akmeAv>*{width:100%;height:100%;border-radius:50%;flex:1}.akmeGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}#akp .akmeTile{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;min-height:92px!important;height:auto!important;width:auto!important;padding:10px 4px!important;border-radius:16px!important;background:#161616!important;border:1px solid #2a2a2a!important;color:#fff!important;font:inherit!important;text-shadow:none!important;box-shadow:none!important;position:static!important}#akp .akmeTile *{text-shadow:none!important;position:static!important;margin:0!important}#akp .akmeTile b{font-size:12px!important;font-weight:600!important;color:inherit!important;order:2}#akp .akmeTile small{font-size:10px!important;color:#9a9a9a!important;order:3}#akp .akmeTile .akti{font-size:28px!important;line-height:1!important;order:1}#akp .akmeDanger b{color:#ff8a7a!important}html[data-theme=light] #akp .akmeTile{background:#f2f2f2!important;border-color:#e5e5e5!important;color:#0f0f0f!important}html[data-theme=light] #akp .akmeDanger b{color:#b3261e!important}html[data-theme=light] .akmeTop small{color:#555}";document.head.appendChild(c)})();
     var PHONE_APP = /[?&]app=phone/.test(location.search) || /\/phone\//.test(location.pathname);
     function installed() { if (PHONE_APP) return true; try { return localStorage.getItem(key("in")) === "1"; } catch (e) { return false; } }
@@ -4865,7 +4974,6 @@ $("storyFile").addEventListener("change", function () {
       var typing = document.activeElement && document.activeElement.id === "akFind";
       P.textContent = "";
       var top = el("div", "akrow"), s = el("input"); s.placeholder = "Search contacts"; s.value = q; s.oninput = function () { q = s.value.trim().toLowerCase(); list(); };
-      if (!PHONE_APP) top.append(btn("go", "←", function () { history.back(); }));
       var mb = btn("go", "⋮", function () { history.pushState({ ak: "phone" }, ""); view = "hist"; histTab = "audio"; draw(); });
       top.append(s);
       var hd = el("div", "akhd"), tt = el("div"); tt.append(el("small", null, "AK PHONE"), el("b", null, "Calls")); hd.append(tt, mb);
@@ -5186,7 +5294,7 @@ $("storyFile").addEventListener("change", function () {
     if (!aiBox) {
       aiBox = document.createElement("div"); aiBox.id = "akAi";
       var f = document.createElement("iframe"); f.title = "AK AI"; f.allow = "microphone; camera; clipboard-write; web-share";
-      f.srcdoc = $("akAiSrc").textContent.split("<\\/script").join("<\/script").replace("</head>", (/[?&]app=phone/.test(location.search) || /\/phone\//.test(location.pathname) ? "<style>#exit{display:none!important}</style>" : "") + "</head>");
+      f.srcdoc = $("akAiSrc").textContent.split("<\\/script").join("<\/script").replace("</head>", (/[?&]app=phone/.test(location.search) || /\/phone\//.test(location.pathname) ? "<style>#exit{display:none!important}</style>" : "<style>#exit{display:none!important}</style>") + "</head>");
       aiBox.hidden = true; aiBox.appendChild(f); document.body.appendChild(aiBox);
     }
   }
@@ -5199,7 +5307,7 @@ $("storyFile").addEventListener("change", function () {
     try {
       var f = aiBox && aiBox.firstChild, d = f && f.contentDocument; if (!d || !d.head) return;
       var st = d.getElementById("akLt"); if (!st) { st = d.createElement("style"); st.id = "akLt"; d.head.appendChild(st); }
-      st.textContent = document.documentElement.getAttribute("data-theme") === "light" ? ":root{--bg:#fff;--bar:#fff;--field:#f2f2f2;--bot:#f2f2f2;--me:#d9f5e5;--ink:#0f0f0f;--muted:#606060;color-scheme:light}body{background-image:none!important;background:#fff!important}.msg.me{color:#0f0f0f}.empty p{color:#606060}#toast{background:#0f0f0f;color:#fff}header{border-bottom:1px solid #e5e5e5}" : "";
+      st.textContent = document.documentElement.getAttribute("data-theme") === "light" ? ":root{--bg:#fff;--bar:#fff;--field:#f2f2f2;--bot:#f2f2f2;--me:#d9f5e5;--ink:#0f0f0f;--muted:#606060;color-scheme:light}body{background-image:none!important;background:#fff!important}.msg.me{color:#0f0f0f}.empty p{color:#606060}#toast{background:#0f0f0f;color:#fff}header{border-bottom:1px solid #e5e5e5}" : ":root{--bg:#0a0a0a;--bar:#0a0a0a;--field:#1a1a1a;--bot:#1a1a1a}body{background-image:none!important;background:#0a0a0a!important}";
     } catch (e) {}
   }
   window.akAiOpen = openAi;
