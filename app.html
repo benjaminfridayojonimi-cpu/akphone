@@ -872,6 +872,13 @@ html[data-theme=light] body nav button{font-weight:800!important}
 .vsep{height:6px}
 article.post .ptext,article.post .bgtext,.ytT,.ytD{color:#fff!important}
 .vmute{top:12px;right:12px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;padding:0;line-height:0}.vmute svg{width:20px;height:20px;display:block;margin:0}
+.pmv{z-index:1000!important}
+.ytStick{position:sticky;top:0;z-index:6;background:#000}
+.ytStick .ytD{max-height:40vh;overflow:auto}
+.vbar button.on{background:rgba(30,127,85,.22);color:#3ddc97;border-radius:20px}
+.vbar button.dn.on{background:rgba(255,82,82,.2);color:#ff6b6b}
+.vhead .info{flex:0 1 auto;min-width:0}.vhead .vbar{flex:1;justify-content:space-evenly;margin-left:0}
+.vbar svg{width:18px!important;height:18px!important}.vbar button{padding:4px 6px}
 </style>
 <style id="akfix">
 /* videos in the feed show the whole picture (no cropping) */
@@ -3270,12 +3277,12 @@ function closePM() { var o = document.querySelector(".pmv"); if (o) o.remove(); 
     if (p.event) c.appendChild(el("div", "evt", "📅 " + p.event.name + (p.event.when ? " · " + new Date(p.event.when).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "")));
     if (p.price) c.appendChild(el("div", "evt price", "🛍️ " + naira(p.price)));
     var gal0 = null; if (p.files.length && !full) { gal0 = gallery(p); c.appendChild(gal0); }
-    if (gal0 && p.files.some(isVideo)) c.appendChild(h);
     if (p.embed && SOC[p.embed.platform]) c.appendChild(embedEl(p.embed));
     if (p.music) { var au = el("audio", "bgm"); au.hidden = true; au.loop = true; au.preload = "auto"; au.src = src(p.music); c.appendChild(au); }
     if (p.related) c.appendChild(btn("evt linkbtn", "▶ Watch related video", function () { load().then(function (d) { var r = d.posts.filter(function (q) { return q.id === p.related; })[0]; if (r) watch(r, 0); else toast("That video was deleted."); }); }));
     if (p.playlist) c.appendChild(el("div", "evt meta", "Playlist: " + p.playlist));
-    if (p.files.some(isVideo) && gal0) {
+    if (gal0) { var tx0 = c.querySelector(".ptext,.bgtext"); if (tx0) c.appendChild(tx0); c.appendChild(h); }
+    if (gal0) {
       var FU = "M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.58 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z";
       var FC = "M21.99 4c0-1.1-.89-2-1.99-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4-.01-18zM20 4v13.17L18.83 16H4V4h16z";
       var FD = "M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z";
@@ -3288,13 +3295,11 @@ function closePM() { var o = document.querySelector(".pmv"); if (o) o.remove(); 
         posts.save(p).catch(function () { toast("Could not save your like."); });
       });
       vlk.innerHTML = fIco(FU) + "<small>" + (p.likes.length || "") + "</small>"; vlk.setAttribute("aria-label", "Like");
-      var vdk = btn("", null, function () { vdk.classList.toggle("on"); if (vdk.classList.contains("on") && liked(p)) vlk.click(); });
+      var vdk = btn("dn", null, function () { vdk.classList.toggle("on"); if (vdk.classList.contains("on") && liked(p)) vlk.click(); });
       vdk.innerHTML = fIco(FU, "flip"); vdk.setAttribute("aria-label", "Dislike");
       var vcm = btn("", null, function () { openPost(p); });
       vcm.innerHTML = fIco(FC) + "<small>" + (p.comments.length || "") + "</small>"; vcm.setAttribute("aria-label", "Comments");
-      var vdl = btn("", null, function () { downloadPost(p); });
-      vdl.innerHTML = fIco(FD); vdl.setAttribute("aria-label", "Download video");
-      vbar.append(vlk, vdk, vcm, vdl); h.appendChild(vbar);
+      vbar.append(vlk, vdk, vcm); h.appendChild(vbar); h.classList.add("vhead");
       c.appendChild(el("div", "vsep")); return c;
     }
     var bar = el("div", "react");
@@ -3333,6 +3338,7 @@ function closePM() { var o = document.querySelector(".pmv"); if (o) o.remove(); 
     }
     p.files.forEach(function (f) { if (!isVideo(f)) return; var m = media(f, true, p), fr = el("div", "vframe"); m.className = "player"; fr.appendChild(m); box.appendChild(fr); });
     var bg = box.querySelector("audio.bgm"); if (bg) { var pr = bg.play(); if (pr && pr.catch) pr.catch(function () {}); }
+    if (p.files.length) { var rk = function (n) { return (n.classList.contains("vframe") || n.classList.contains("car")) ? 0 : n.classList.contains("phead") ? 1 : (n.classList.contains("ptext") || n.classList.contains("bgtext")) ? 2 : n.classList.contains("react") ? 3 : 4; }; [].slice.call(box.children).map(function (n, i) { return [rk(n), i, n]; }).sort(function (x, y) { return x[0] - y[0] || x[1] - y[1]; }).forEach(function (x) { box.appendChild(x[2]); }); }
     if (p.commentsOn === false) return box.appendChild(el("div", "empty", "Comments are turned off for this post."));
     var f = el("form", "cm"), fl = el("div", "field"), input = el("input"), go = el("button", "round", "➤"); input.placeholder = "Add a comment"; input.maxLength = 300; input.setAttribute("aria-label", "Add a comment"); go.setAttribute("aria-label", "Post comment");
     fl.appendChild(input); f.append(fl, go);
@@ -3503,7 +3509,7 @@ function closePM() { var o = document.querySelector(".pmv"); if (o) o.remove(); 
     function svgI(o, f) { return '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="o" d="' + o + '"/>' + (f ? '<path class="f" d="' + f + '"/>' : "") + "</svg>"; }
     lk.innerHTML = svgI(TU[0], TU[1]); dk.innerHTML = svgI(TU[0], TU[1]); dk.classList.add("dn");
     var cmb = btn("", null, function () { openPost(p); }); cmb.innerHTML = svgI("M21.99 4c0-1.1-.89-2-1.99-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4-.01-18zM20 4v13.17L18.83 16H4V4h16zM6 12h12v2H6zm0-3h12v2H6z");
-    var dts = btn("", null, function () { postMenu(p, null, { mini: function () { toMini(v, p, i, false, function (t) { ytWatch(p, i); setTimeout(function () { var x = document.querySelector("#s-watch video.ytV"); if (x && t) { try { x.currentTime = t; } catch (e) {} } }, 400); }); closeAll(); var q = v.play(); if (q && q.catch) q.catch(function () {}); } }); }); dts.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg>';
+    var dts = btn("", null, function () { postMenu(p, null, { mini: function () { toMini(v, p, i, false, function (t) { ytWatch(p, i); setTimeout(function () { var x = document.querySelector("#s-watch video.ytV"); if (x && t) { try { x.currentTime = t; } catch (e) {} } }, 400); }); closeAll(); var q = v.play(); if (q && q.catch) q.catch(function () {}); } }); }); dts.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg>';
     lk.setAttribute("aria-label", "Like"); dk.setAttribute("aria-label", "Dislike"); cmb.setAttribute("aria-label", "Comments"); dts.setAttribute("aria-label", "More options");
     ic.append(lk, dk, cmb, dts); row.appendChild(ic); info.appendChild(row);
     var cm = el("div", "ytCm"), c1 = p.comments[0], ch = el("div", "ytCh");
@@ -3512,7 +3518,7 @@ function closePM() { var o = document.querySelector(".pmv"); if (o) o.remove(); 
     var cl = el("div", "ytC1"), cnm = c1 && c1.name ? c1.name : "?";
     if (p.commentsOn === false) cl.textContent = "Comments are turned off."; else if (c1) { cl.append(el("i", "ytCa", cnm.charAt(0).toUpperCase()), el("span", null, c1.text)); } else cl.textContent = "Add a comment…";
     cm.appendChild(cl);
-    info.appendChild(cm); box.appendChild(info);
+    info.appendChild(cm); var stick = el("div", "ytStick"); box.insertBefore(stick, top); stick.append(top, info);
     var rel = el("div", "ytRel"); box.appendChild(rel);
     load().then(function (d) {
       if ($("s-watch").hidden) return;
