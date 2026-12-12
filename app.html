@@ -1827,6 +1827,17 @@ footer{display:flex;align-items:center;gap:8px;padding:8px 10px 10px;flex:none}
   document.querySelectorAll('[data-soon]').forEach(function(b){b.addEventListener('click',function(){say(b.getAttribute('data-soon'))})});
 })();
 <\/script>
+<script>
+(function(){
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) return;
+    var m = document.querySelector(".mini video");
+    if (m && !m.paused && !document.pictureInPictureElement && m.requestPictureInPicture) {
+      m.requestPictureInPicture().catch(function () {});
+    }
+  });
+})();
+</script>
 </body>
 </html>
 </script>
@@ -3387,6 +3398,8 @@ function closePM() { var o = document.querySelector(".pmv"); if (o) o.remove(); 
     bar.append(pp, mu); if (document.pictureInPictureEnabled && v.requestPictureInPicture) { var pip = btn("", "⧉", function () { v.requestPictureInPicture().catch(function () { toast("Pop-out is not supported here."); }); }); pip.setAttribute("aria-label", "Play over other apps"); bar.appendChild(pip); }
     var x = btn("", "✕", closeMini); x.setAttribute("aria-label", "Close"); bar.append(big, x);
     w.append(v, tl, bar); if (ma) w.appendChild(ma); w._a = ma; $("app").appendChild(w); mini = w;
+    try { v.autoPictureInPicture = true; } catch (e) {}
+    try { if ("mediaSession" in navigator && window.MediaMetadata) { navigator.mediaSession.metadata = new MediaMetadata({ title: String(p.text || p.desc || "AK-Tube video").slice(0, 80), artist: (author(p) || {}).full_name || "AK-Tube" }); navigator.mediaSession.setActionHandler("play", function () { v.play().catch(function () {}); }); navigator.mediaSession.setActionHandler("pause", function () { v.pause(); }); } } catch (e) {}
     var sx, sy, ox, oy, mv = false;
     w.addEventListener("pointerdown", function (e) { if (e.target.closest("button")) return; var r = w.getBoundingClientRect(), a = $("app").getBoundingClientRect(); sx = e.clientX; sy = e.clientY; ox = r.left - a.left; oy = r.top - a.top; mv = true; w.style.right = "auto"; w.style.bottom = "auto"; w.style.left = ox + "px"; w.style.top = oy + "px"; try { w.setPointerCapture(e.pointerId); } catch (z) {} });
     w.addEventListener("pointermove", function (e) { if (!mv) return; var a = $("app").getBoundingClientRect(); w.style.left = Math.min(Math.max(0, ox + e.clientX - sx), a.width - w.offsetWidth) + "px"; w.style.top = Math.min(Math.max(0, oy + e.clientY - sy), a.height - w.offsetHeight) + "px"; });
