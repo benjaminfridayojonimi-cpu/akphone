@@ -1559,7 +1559,7 @@ footer{display:flex;align-items:center;gap:8px;padding:8px 10px 10px;flex:none}
 #emojis{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;padding:8px;background:var(--bar);flex:none}
 #emojis button{font-size:24px;height:40px}
 #past{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:11}
-#past nav{width:min(300px,82vw);height:100%;box-sizing:border-box;overflow-y:auto;background:var(--bar);padding:calc(12px + env(safe-area-inset-top,0px)) 10px calc(12px + env(safe-area-inset-bottom,0px))}
+#past nav{width:min(200px,55vw);height:100%;box-sizing:border-box;overflow-y:auto;background:var(--bar);padding:calc(12px + env(safe-area-inset-top,0px)) 10px calc(12px + env(safe-area-inset-bottom,0px))}
 #past button{display:block;width:100%;text-align:left;padding:12px;border-radius:10px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #past #new{background:var(--accent);color:var(--accent-ink);margin-bottom:10px}
 #emojis[hidden],#past[hidden]{display:none}
@@ -2855,6 +2855,7 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
   closeAll = function () { var was = layerOpen; _closeAll(); if (was && $("room").hidden) { layerOpen = false; history.back(); } };
   window.addEventListener("popstate", function () {
     if (skipPop > 0) { skipPop--; return; }
+    if (camOpen()) { camClose(); return; }
     if (lbxOpen) { closeLightbox(true); return; }
     if (document.querySelector(".reels") && layerOpen) {
       closeReels();
@@ -3559,29 +3560,33 @@ function closePM() { var o = document.querySelector(".pmv"); if (o) o.remove(); 
   }
   /* ---------- Status camera ---------- */
   var camBox = null, camStream = null, camFacing = "environment", camMode = "photo", camFilter = 0, camTorch = false, camRec = null, camTimer = null, camRaf = 0, camPushed = false;
-  var camLib = { photo: [], video: [] };
-  var CAM_FILTERS = [["Normal", "none"], ["Fade", "contrast(.85) brightness(1.12) saturate(.7)"], ["Light", "brightness(1.25) contrast(.95)"], ["B&W", "grayscale(1)"], ["Warm", "sepia(.35) saturate(1.3)"], ["Cool", "hue-rotate(185deg) saturate(1.1) brightness(1.05)"], ["Vivid", "saturate(1.7) contrast(1.1)"]];
+  var camLib = { photo: [], video: [] }, camTray = [];
+  function camDb(cb) { try { var r = indexedDB.open("ak_cam", 1); r.onupgradeneeded = function () { r.result.createObjectStore("lib"); }; r.onsuccess = function () { cb(r.result); }; r.onerror = function () { cb(null); }; } catch (e) { cb(null); } }
+  function camSave() { camDb(function (db) { if (!db) return; try { var st = db.transaction("lib", "readwrite").objectStore("lib"); st.put(camLib.photo.slice(0, 20).map(function (i) { return i.f; }), "photo"); st.put(camLib.video.filter(function (i) { return i.f.size <= 30 * 1024 * 1024; }).slice(0, 4).map(function (i) { return i.f; }), "video"); } catch (e) {} }); }
+  function camLoad(done) { camDb(function (db) { if (!db) return done(); try { var st = db.transaction("lib").objectStore("lib"), n = 0; ["photo", "video"].forEach(function (k) { var g = st.get(k); g.onsuccess = function () { if (!camLib[k].length) camLib[k] = (g.result || []).map(function (f) { return { f: f, u: URL.createObjectURL(f) }; }); if (++n === 2) done(); }; g.onerror = function () { if (++n === 2) done(); }; }); } catch (e) { done(); } }); }
+  function camExit() { var had = camPushed; camClose(); if (had) { skipPop++; history.back(); } }
+  var CAM_FILTERS = [["Normal", "none"], ["Fade", "contrast(.75) brightness(1.45) saturate(.55)"], ["Light", "brightness(1.9) contrast(1.05)"], ["B&W", "grayscale(1) contrast(1.25) brightness(1.3)"], ["Warm", "sepia(.7) saturate(1.7) brightness(1.35)"], ["Cool", "hue-rotate(175deg) saturate(1.6) brightness(1.35)"], ["Vivid", "saturate(2.4) contrast(1.3) brightness(1.2)"]];
   function camOpen() { return !!camBox; }
   function camStop() { try { if (camStream) camStream.getTracks().forEach(function (t) { t.stop(); }); } catch (x) {} camStream = null; cancelAnimationFrame(camRaf); clearInterval(camTimer); }
-  function camClose() { camStop(); if (camBox) { camBox.remove(); camBox = null; } camRec = null; camPushed = false; }
+  function camClose() { camStop(); if (camBox) { camBox.remove(); camBox = null; } camTray.forEach(function (t) { URL.revokeObjectURL(t.u); }); camTray = []; camRec = null; camPushed = false; }
   function openCam() {
     if (camBox) return;
     if (needPreview()) return;
     camMode = "photo"; camBox = el("div", "akcam"); camPushed = true; history.pushState({ ak: "cam" }, "");
     var vid = el("video"); vid.autoplay = true; vid.playsInline = true; vid.muted = true; vid.setAttribute("playsinline", "");
     var view = el("div", "akcview");
-    var x = btn("akcb akcx", "\u2715", function () { history.back(); });
-    var fl = btn("akcb akcfl", "\uD83D\uDD26", function () { setTorch(!camTorch); });
+    var x = btn("akcb akcx", "", function () { camExit(); }); x.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>';
+    var fl = btn("akcb akcfl", "", function () { setTorch(!camTorch); }); fl.innerHTML = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/><path class="sl" d="M3 3l18 18"/></svg>';
     var handle = el("div", "akchandle");
     var strip = el("div", "akcstrip");
     var fbar = el("div", "akcfilters"); fbar.hidden = true;
-    CAM_FILTERS.forEach(function (f, i) { var b = btn("akcf" + (i === camFilter ? " on" : ""), f[0], function () { camFilter = i; [].forEach.call(fbar.children, function (c, j) { c.classList.toggle("on", j === i); }); vid.style.filter = f[1]; }); fbar.append(b); });
+    CAM_FILTERS.forEach(function (f, i) { var b = btn("akcf" + (i === camFilter ? " on" : ""), f[0], function () { camFilter = i; [].forEach.call(fbar.children, function (c, j) { c.classList.toggle("on", j === i); }); vid.style.filter = f[1]; toast(f[0]); }); fbar.append(b); });
     var pick = el("input"); pick.type = "file"; pick.multiple = true; pick.hidden = true;
-    var ICON_GAL = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5L5 21"/></svg>', ICON_VID = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M21.5 8.5L15.5 12l6 3.5z"/></svg>';
+    var ICON_GAL = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5L5 21"/></svg>', ICON_VID = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M21.5 8.5L15.5 12l6 3.5z"/></svg>';
     var gal = btn("akcb akcgal", "", function () { pick.accept = camMode === "video" ? "video/*" : "image/*"; pick.click(); }); gal.innerHTML = ICON_GAL;
-    var wand = btn("akcb akcwand", "", function () { fbar.hidden = !fbar.hidden; }); wand.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4V2M15 16v-2M8 9H6M24 9h-2M17.8 11.8L19 13M17.8 6.2L19 5M12.2 6.2L11 5M3 21l9-9"/></svg>';
+    var wand = btn("akcb akcwand", "", function () { fbar.hidden = !fbar.hidden; }); wand.innerHTML = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4V2M15 16v-2M8 9H6M24 9h-2M17.8 11.8L19 13M17.8 6.2L19 5M12.2 6.2L11 5M3 21l9-9"/></svg>';
     var shut = btn("akcshut", "", function () { shutter(); }); shut.append(el("i"));
-    var flip = btn("akcb akcflip", "", function () { camFacing = camFacing === "user" ? "environment" : "user"; camTorch = false; startStream(); }); flip.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 0 1 14.6-5.9L20.5 8.5M20.5 3.5v5h-5M20.5 12a8.5 8.5 0 0 1-14.6 5.9L3.5 15.5M3.5 20.5v-5h5"/><circle cx="12" cy="12" r="2.6"/></svg>';
+    var flip = btn("akcb akcflip", "", function () { camFacing = camFacing === "user" ? "environment" : "user"; camTorch = false; startStream(); }); flip.innerHTML = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 0 1 14.6-5.9L20.5 8.5M20.5 3.5v5h-5M20.5 12a8.5 8.5 0 0 1-14.6 5.9L3.5 15.5M3.5 20.5v-5h5"/><circle cx="12" cy="12" r="2.6"/></svg>';
     var row = el("div", "akcrow"); row.append(gal, wand, shut, flip);
     var modes = el("div", "akcmodes"), mv = btn("akcm", "Video", function () { setMode("video"); }), mp = btn("akcm on", "Photo", function () { setMode("photo"); }); modes.append(mv, mp);
     var timerEl = el("div", "akctime"); timerEl.hidden = true;
@@ -3589,10 +3594,10 @@ function closePM() { var o = document.querySelector(".pmv"); if (o) o.remove(); 
     var openTile = btn("akcth akcopen", "", function () { gal.click(); });
     function kindOf(f) { return f.type.indexOf("video") === 0 ? "video" : "photo"; }
     function addToLib(file) {
-      var k = kindOf(file); camLib[k].unshift({ f: file, u: URL.createObjectURL(file) });
-      if (camLib[k].length > 60) { var old = camLib[k].pop(); URL.revokeObjectURL(old.u); }
+      var k = kindOf(file); for (var q = 0; q < camLib[k].length; q++) { var o = camLib[k][q].f; if (o.name === file.name && o.size === file.size && o.lastModified === file.lastModified) return; } camLib[k].unshift({ f: file, u: URL.createObjectURL(file) });
+      if (camLib[k].length > 40) { var old = camLib[k].pop(); URL.revokeObjectURL(old.u); }
     }
-    function choose(file) { if (file.size > 50 * 1024 * 1024) return toast("Choose a photo or video up to 50 MB."); review(file, true); }
+    function choose(file) { if (file.size > 50 * 1024 * 1024) return toast("Choose a photo or video up to 50 MB."); if (toTray(file)) toast("Selected (" + camTray.length + ")"); else toast("Already selected."); }
     function renderStrip() {
       strip.textContent = ""; var list = camLib[camMode];
       if (!list.length) { openTile.innerHTML = camMode === "video" ? ICON_VID : ICON_GAL; strip.append(openTile); return; }
@@ -3604,7 +3609,8 @@ function closePM() { var o = document.querySelector(".pmv"); if (o) o.remove(); 
       });
       strip.scrollLeft = 0;
     }
-    view.append(vid, x, fl, timerEl, fbar);
+    var pill = btn("akcpill", "", function () { openTray(); }); pill.hidden = true;
+    view.append(vid, x, fl, timerEl, pill, fbar);
     camBox.append(view, handle, strip, row, modes, pick, rev);
     document.body.appendChild(camBox);
     function setMode(m) { if (camRec) return; camMode = m; mv.classList.toggle("on", m === "video"); mp.classList.toggle("on", m === "photo"); gal.innerHTML = m === "video" ? ICON_VID : ICON_GAL; shut.classList.toggle("vid", m === "video"); mv.style.cssText = m === "video" ? "grid-column:2" : "grid-column:1;justify-self:end"; mp.style.cssText = m === "video" ? "grid-column:3;justify-self:start" : "grid-column:2"; renderStrip(); }
@@ -3621,21 +3627,34 @@ function closePM() { var o = document.querySelector(".pmv"); if (o) o.remove(); 
         .catch(function () { toast("Allow camera access to use this."); });
     }
     function draw(cv) { var c = cv.getContext("2d"); c.filter = CAM_FILTERS[camFilter][1]; if (camFacing === "user") { c.translate(cv.width, 0); c.scale(-1, 1); } c.drawImage(vid, 0, 0, cv.width, cv.height); }
-    function review(file, fromThumb) {
-      if (!fromThumb) { addToLib(file); renderStrip(); }
-      rev.hidden = false; rev.textContent = ""; var url = URL.createObjectURL(file), m;
-      if (file.type.indexOf("video") === 0) { m = el("video"); m.src = url; m.controls = true; m.autoplay = true; m.loop = true; m.playsInline = true; } else { m = el("img"); m.src = url; }
+    function trayUpdate() { pill.hidden = !camTray.length || !!camRec || !rev.hidden; pill.textContent = "Review (" + camTray.length + ")"; }
+    function toTray(file) { for (var i = 0; i < camTray.length; i++) if (camTray[i].f === file) return false; camTray.push({ f: file, u: URL.createObjectURL(file) }); trayUpdate(); return true; }
+    function snapAdd(file, msg) { toTray(file); toast(msg + " (" + camTray.length + ")"); }
+    function addAll() {
+      var items = camTray.slice(), n = 0; if (!items.length) return;
+      var chain = Promise.resolve();
+      items.forEach(function (it, i) { chain = chain.then(function () { return posts.save({ id: Date.now() + i, type: "story", by: me.id, author: mine(), file: it.f }); }).then(function () { n++; }); });
+      chain.then(function () { toast(n === 1 ? "Added to your story." : "Added " + n + " to your story."); redraw(); loadStories(); camExit(); }).catch(function () { toast("Could not add the story."); });
+    }
+    function openTray() {
+      if (!camTray.length) return;
+      rev.hidden = false; rev.textContent = ""; trayUpdate();
+      var grid = el("div", "akcgrid");
+      camTray.forEach(function (it) {
+        var g = el("div", "akcg"), isV = it.f.type.indexOf("video") === 0, m = el(isV ? "video" : "img"); m.src = it.u;
+        if (isV) { m.muted = true; m.preload = "metadata"; m.controls = true; m.playsInline = true; }
+        var rm = btn("akcrm", "\u2715", function () { URL.revokeObjectURL(it.u); camTray.splice(camTray.indexOf(it), 1); if (camTray.length) openTray(); else { rev.hidden = true; trayUpdate(); } });
+        g.append(m, rm); grid.append(g);
+      });
       var bar = el("div", "akcrevbar");
-      bar.append(btn("akcrb alt", "Retake", function () { rev.hidden = true; URL.revokeObjectURL(url); }), btn("akcrb", "Add to story", function () {
-        posts.save({ id: Date.now(), type: "story", by: me.id, author: mine(), file: file }).then(function () { toast("Added to your story."); redraw(); loadStories(); history.back(); }).catch(function () { toast("Could not add the story."); });
-      }));
-      rev.append(m, bar);
+      bar.append(btn("akcrb alt", "Back to camera", function () { rev.hidden = true; trayUpdate(); }), btn("akcrb", "Add " + camTray.length + " to story", addAll));
+      rev.append(grid, bar);
     }
     function shutter() {
       if (!camStream) return;
       if (camMode === "photo") {
         var cv = el("canvas"); cv.width = vid.videoWidth || 720; cv.height = vid.videoHeight || 1280; draw(cv);
-        cv.toBlob(function (b) { if (b) review(new File([b], "story-" + Date.now() + ".jpg", { type: "image/jpeg" })); }, "image/jpeg", .92);
+        cv.toBlob(function (b) { if (b) snapAdd(new File([b], "story-" + Date.now() + ".jpg", { type: "image/jpeg" }), "Captured"); }, "image/jpeg", .92);
         return;
       }
       if (camRec) { camRec.stop(); return; }
@@ -3646,17 +3665,19 @@ function closePM() { var o = document.querySelector(".pmv"); if (o) o.remove(); 
       try { camRec = new MediaRecorder(out, { mimeType: type }); } catch (e) { try { camRec = new MediaRecorder(out); type = "video/webm"; } catch (e2) { cancelAnimationFrame(camRaf); return toast("Video recording is not supported here."); } }
       var r = camRec, t0 = Date.now();
       r.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
-      r.onstop = function () { cancelAnimationFrame(camRaf); clearInterval(camTimer); timerEl.hidden = true; shut.classList.remove("rec"); camRec = null; var b = new Blob(chunks, { type: type }); review(new File([b], "story-" + Date.now() + (type === "video/mp4" ? ".mp4" : ".webm"), { type: type })); };
-      r.start(); shut.classList.add("rec"); timerEl.hidden = false; timerEl.textContent = "0:00";
+      r.onstop = function () { cancelAnimationFrame(camRaf); clearInterval(camTimer); timerEl.hidden = true; shut.classList.remove("rec"); camRec = null; var b = new Blob(chunks, { type: type }); snapAdd(new File([b], "story-" + Date.now() + (type === "video/mp4" ? ".mp4" : ".webm"), { type: type }), "Video added"); };
+      r.start(); trayUpdate(); shut.classList.add("rec"); timerEl.hidden = false; timerEl.textContent = "0:00";
       camTimer = setInterval(function () { var sec = Math.floor((Date.now() - t0) / 1000); timerEl.textContent = Math.floor(sec / 60) + ":" + ("0" + sec % 60).slice(-2); if (sec >= 60) r.stop(); }, 500);
     }
     pick.addEventListener("change", function () {
       var fs = [].slice.call(pick.files || []); pick.value = ""; if (!fs.length) return;
       fs = fs.map(fixType).filter(okFile); if (!fs.length) return toast("Choose a photo or video up to 50 MB.");
-      fs.forEach(addToLib); renderStrip();
-      if (fs.length === 1) choose(fs[0]);
+      var big = 0; fs = fs.filter(function (f) { if (f.size > 50 * 1024 * 1024) { big++; return false; } return true; });
+      if (big) toast("Some files were over 50 MB and were skipped.");
+      fs.forEach(function (f) { addToLib(f); toTray(f); }); camSave(); renderStrip(); if (fs.length) openTray();
     });
     setMode("photo");
+    camLoad(function () { if (camBox) renderStrip(); });
     startStream();
   }
   $("fab").onclick = function (e) { if (e) { e.preventDefault(); e.stopPropagation(); } openTab("contacts"); };
@@ -4840,7 +4861,7 @@ $("storyFile").addEventListener("change", function () {
     function load() { try { return JSON.parse(localStorage.getItem(key("log"))) || []; } catch (e) { return []; } }
     function save(l) { try { localStorage.setItem(key("log"), JSON.stringify(l.slice(0, 100))); } catch (e) {} }
     var social = false, authMode = false, gv = "home";
-    (function(){var c=document.createElement("style");c.textContent=".akdots{position:fixed;top:calc(env(safe-area-inset-top,0px) + 64px);right:10px;z-index:260;min-width:190px;padding:6px 0;border-radius:14px;background:#0b0b0b;border:1px solid #1c1c1c;box-shadow:0 8px 30px rgba(0,0,0,.6)}.akdots .akdi{display:block;width:100%;text-align:left;background:none;border:0;color:#fff;font:inherit;font-size:14px;padding:11px 18px}.akdots .akdi:active{background:rgba(255,255,255,.08)}html[data-theme=light] .akdots{background:#fff;border-color:#e5e5e5;box-shadow:0 8px 30px rgba(0,0,0,.25)}html[data-theme=light] .akdots .akdi{color:#0f0f0f}.akcam{position:fixed;inset:0;z-index:250;background:#000;color:#fff;display:flex;flex-direction:column;overflow:hidden;padding-top:env(safe-area-inset-top,0px)}.akcview{position:relative;flex:1;min-height:0;overflow:hidden;background:#000}.akcview video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.akcb{border:0;color:#fff;display:flex;align-items:center;justify-content:center;padding:0;border-radius:50%;background:rgba(255,255,255,.12)}.akcx,.akcfl{position:absolute;top:14px;width:50px;height:50px;background:rgba(40,40,40,.65);font-size:22px}.akcx{left:12px}.akcfl{right:12px;font-size:24px}.akcfl.on{background:#f5c518;color:#000}.akctime{position:absolute;top:26px;left:50%;transform:translateX(-50%);background:rgba(200,30,30,.9);padding:4px 12px;border-radius:14px;font-weight:700}.akchandle{height:14px;display:flex;justify-content:center;align-items:center;background:#000;flex:none}.akchandle:before{content:'';width:24px;height:3px;border-radius:2px;background:#fff}.akcstrip{flex:none;height:72px;display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;background:#000;padding:0;scrollbar-width:none;-webkit-overflow-scrolling:touch}.akcstrip::-webkit-scrollbar{display:none}.akcth.v{position:relative}.akcth.v:after{content:'\\25B6';position:absolute;right:4px;bottom:3px;font-size:10px;color:#fff;text-shadow:0 0 3px #000}.akcth{flex:none;width:72px;height:72px;border:0;padding:0;background:#1b1b1b;overflow:hidden;display:flex;align-items:center;justify-content:center}.akcth img,.akcth video{width:100%;height:100%;object-fit:cover}.akcopen{background:#1b1b1b}.akcrow{flex:none;position:relative;height:93px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#140b0d}.akcgal,.akcflip{width:52px;height:52px}.akcwand{position:absolute;left:86px;top:50%;margin-top:-20px;width:40px;height:40px}.akcrow .akcshut{position:absolute;left:50%;top:50%;margin:-35px 0 0 -35px}.akcshut{width:70px;height:70px;border-radius:50%;border:4px solid #fff;background:none;padding:4px;display:flex}.akcshut i{flex:1;border-radius:50%;background:#fff}.akcshut.vid i{background:#e53935}.akcshut.rec i{border-radius:12px;margin:12px;background:#e53935}.akcmodes{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:16px;background:#000;padding:12px 0 calc(env(safe-area-inset-bottom,0px) + 18px)}.akcm{background:none;border:0;color:#fff;font-size:16px;font-weight:600;padding:6px 10px;border-radius:20px;white-space:nowrap}.akcm.on{background:#262626}.akcmodes .akcm:first-child{grid-row:1}.akcmodes .akcm:last-child{grid-row:1}.akcfilters{position:absolute;left:0;right:0;bottom:12px;display:flex;gap:8px;overflow-x:auto;padding:0 12px}.akcf{flex:none;background:rgba(40,40,40,.75);border:0;color:#fff;padding:9px 16px;border-radius:18px;font-size:14px}.akcf.on{background:#1e7f55}.akcrev{position:absolute;inset:0;background:#000;display:flex;flex-direction:column;z-index:2}.akcrev img,.akcrev video{flex:1;min-height:0;width:100%;object-fit:contain;position:static}.akcrevbar{display:flex;gap:12px;padding:14px 16px calc(env(safe-area-inset-bottom,0px) + 16px)}.akcrb{flex:1;padding:15px;border-radius:26px;border:0;background:#1e7f55;color:#fff;font-size:17px;font-weight:700}.akcrb.alt{background:#2a2a2a}";document.head.appendChild(c)})();
+    (function(){var c=document.createElement("style");c.textContent=".akdots{position:fixed;top:calc(env(safe-area-inset-top,0px) + 64px);right:10px;z-index:260;min-width:190px;padding:6px 0;border-radius:14px;background:#0b0b0b;border:1px solid #1c1c1c;box-shadow:0 8px 30px rgba(0,0,0,.6)}.akdots .akdi{display:block;width:100%;text-align:left;background:none;border:0;color:#fff;font:inherit;font-size:14px;padding:11px 18px}.akdots .akdi:active{background:rgba(255,255,255,.08)}html[data-theme=light] .akdots{background:#fff;border-color:#e5e5e5;box-shadow:0 8px 30px rgba(0,0,0,.25)}html[data-theme=light] .akdots .akdi{color:#0f0f0f}.akcam{position:fixed;inset:0;z-index:250;background:#000;color:#fff;display:flex;flex-direction:column;overflow:hidden;padding-top:env(safe-area-inset-top,0px)}.akcview{position:relative;flex:1;min-height:0;overflow:hidden;background:#000}.akcview video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.akcb{border:0;color:#fff;display:flex;align-items:center;justify-content:center;padding:0;border-radius:50%;background:#000}.akcx,.akcfl{position:absolute;top:14px;width:50px;height:50px;background:rgba(0,0,0,.6);font-size:22px}.akcfl.on .sl{display:none}.akcx{left:12px}.akcfl{right:12px;font-size:24px}.akcfl.on{background:#f5c518;color:#000}.akctime{position:absolute;top:26px;left:50%;transform:translateX(-50%);background:rgba(200,30,30,.9);padding:4px 12px;border-radius:14px;font-weight:700}.akchandle{height:14px;display:flex;justify-content:center;align-items:center;background:#000;flex:none}.akchandle:before{content:'';width:24px;height:3px;border-radius:2px;background:#fff}.akcstrip{flex:none;height:72px;display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;background:#000;padding:0;scrollbar-width:none;-webkit-overflow-scrolling:touch}.akcstrip::-webkit-scrollbar{display:none}.akcth.v{position:relative}.akcth.v:after{content:'\\25B6';position:absolute;right:4px;bottom:3px;font-size:10px;color:#fff;text-shadow:0 0 3px #000}.akcth{flex:none;width:72px;height:72px;border:0;padding:0;background:#1b1b1b;overflow:hidden;display:flex;align-items:center;justify-content:center}.akcth img,.akcth video{width:100%;height:100%;object-fit:cover}.akcopen{background:#1b1b1b}.akcrow{flex:none;position:relative;height:93px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#000}.akcgal,.akcflip{width:52px;height:52px}.akcwand{position:absolute;left:86px;top:50%;margin-top:-20px;width:40px;height:40px}.akcrow .akcshut{position:absolute;left:50%;top:50%;margin:-35px 0 0 -35px}.akcshut{width:70px;height:70px;border-radius:50%;border:4px solid #fff;background:none;padding:4px;display:flex}.akcshut i{flex:1;border-radius:50%;background:#fff}.akcshut.vid i{background:#e53935}.akcshut.rec i{border-radius:12px;margin:12px;background:#e53935}.akcmodes{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:16px;background:#000;padding:12px 0 calc(env(safe-area-inset-bottom,0px) + 18px)}.akcm{background:none;border:0;color:#fff;font-size:16px;font-weight:600;padding:6px 10px;border-radius:20px;white-space:nowrap}.akcm.on{background:#262626}.akcmodes .akcm:first-child{grid-row:1}.akcmodes .akcm:last-child{grid-row:1}.akcfilters{position:absolute;left:0;right:0;bottom:12px;display:flex;gap:8px;overflow-x:auto;padding:0 12px}.akcf{flex:none;background:rgba(40,40,40,.75);border:0;color:#fff;padding:9px 16px;border-radius:18px;font-size:14px}.akcf.on{background:#1e7f55}.akcrev{position:absolute;inset:0;background:#000;display:flex;flex-direction:column;z-index:2}.akcrev img,.akcrev video{flex:1;min-height:0;width:100%;object-fit:contain;position:static}.akcrevbar{display:flex;gap:12px;padding:14px 16px calc(env(safe-area-inset-bottom,0px) + 16px)}.akcrb{flex:1;padding:15px;border-radius:26px;border:0;background:#1e7f55;color:#fff;font-size:17px;font-weight:700}.akcrb.alt{background:#2a2a2a}.akcpill{position:absolute;top:22px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;border:0;border-radius:20px;padding:8px 16px;font-weight:800;font-size:14px}.akcrev .akcgrid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:12px;align-content:start}.akcrev .akcg{position:relative;aspect-ratio:3/4;background:#111;border-radius:10px;overflow:hidden}.akcrev .akcg img,.akcrev .akcg video{flex:none;width:100%;height:100%;object-fit:cover}.akcrev .akcrm{position:absolute;top:6px;right:6px;width:34px;height:34px;border-radius:50%;background:#000;color:#fff;border:0;font-size:18px;font-weight:800;display:flex;align-items:center;justify-content:center}";document.head.appendChild(c)})();
     (function(){var c=document.createElement("style");c.textContent=".sheet{z-index:201}.akmeScroll{flex:1;overflow-y:auto;padding:6px 16px 24px}.akmeTop{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 0 18px}.akmeTop b{font-size:20px}.akmeTop small{font-size:13px;color:#9a9a9a}.akmeAv{width:92px;height:92px;border-radius:50%;padding:3px;background:conic-gradient(#2ee58a,#1e7f55,#53bdeb,#2ee58a);display:flex}.akmeAv>*{width:100%;height:100%;border-radius:50%;flex:1}.akmeGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}#akp .akmeTile{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;min-height:92px!important;height:auto!important;width:auto!important;padding:10px 4px!important;border-radius:16px!important;background:#161616!important;border:1px solid #2a2a2a!important;color:#fff!important;font:inherit!important;text-shadow:none!important;box-shadow:none!important;position:static!important}#akp .akmeTile *{text-shadow:none!important;position:static!important;margin:0!important}#akp .akmeTile b{font-size:12px!important;font-weight:600!important;color:inherit!important;order:2}#akp .akmeTile small{font-size:10px!important;color:#9a9a9a!important;order:3}#akp .akmeTile .akti{font-size:28px!important;line-height:1!important;order:1}#akp .akmeDanger b{color:#ff8a7a!important}html[data-theme=light] #akp .akmeTile{background:#f2f2f2!important;border-color:#e5e5e5!important;color:#0f0f0f!important}html[data-theme=light] #akp .akmeDanger b{color:#b3261e!important}html[data-theme=light] .akmeTop small{color:#555}";document.head.appendChild(c)})();
     var PHONE_APP = /[?&]app=phone/.test(location.search) || /\/phone\//.test(location.pathname);
     function installed() { if (PHONE_APP) return true; try { return localStorage.getItem(key("in")) === "1"; } catch (e) { return false; } }
