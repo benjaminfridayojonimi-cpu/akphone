@@ -1195,6 +1195,19 @@ html[data-theme=light] #akc .akpanel:not(.vid) .akmore button{background:#fff;bo
 /* video calls keep white writing over the picture */
 #akc .akhead,#akc .akpanel.vid{color:#fff}
 html[data-theme=dark] #akAi,html[data-theme=light] #akAi{background:var(--bg)}
+/* LIGHT: feed full-video page, downloads page, related reels, scroll arrow */
+html:root[data-theme=light] body #down svg{stroke:#0f0f0f!important}
+html:root[data-theme=light] body :is(#s-watch,#s-watch .scroll,#s-watch.ytmode .scroll,#s-watch #watchBody,#s-watch .ytInfo,#s-watch .ytRel,.reels.wl,.rrel,.dlv,.dlv .dlist,.dlv header){background:#fff!important;background-image:none!important;color:#0f0f0f!important}
+html:root[data-theme=light] body .dlv header{border-bottom:1px solid #e5e5e5}
+html:root[data-theme=light] body #s-watch .ytT,html:root[data-theme=light] body #s-watch .ytR,html:root[data-theme=light] body #s-watch .ytDots,html:root[data-theme=light] body .rrel .dltx b{color:#0f0f0f!important}
+html:root[data-theme=light] body #s-watch .ytM,html:root[data-theme=light] body #s-watch .ytCn,html:root[data-theme=light] body #s-watch .ytRt small,html:root[data-theme=light] body .rrel .rmeta{color:#606060!important}
+html:root[data-theme=light] body #s-watch .ytIc button{color:#0f0f0f!important;filter:grayscale(1)!important}
+html:root[data-theme=light] body #s-watch .ytIc button.on{background:#e5e5e5!important;filter:none!important}
+html:root[data-theme=light] body #s-watch .ytSub{background:#0f0f0f!important;color:#fff!important}
+html:root[data-theme=light] body #s-watch .ytSub.on{background:#f2f2f2!important;color:#0f0f0f!important}
+html:root[data-theme=light] body #s-watch .ytCm{background:#f2f2f2!important;color:#0f0f0f!important}
+html:root[data-theme=light] body .rrel .dlact{color:#0f0f0f!important}
+html:root[data-theme=light] body .dlchip{background:rgba(0,0,0,.08)}
 </style>
 </head>
 <body>
@@ -4878,7 +4891,7 @@ $("storyFile").addEventListener("change", function () {
     function dropAud(x) { try { if (x && x.aud) { x.aud.srcObject = null; x.aud.remove(); x.aud = null; } } catch (e) {} }
     function playAud(x) {
       try {
-        if (!x.aud) { x.aud = document.createElement("audio"); x.aud.autoplay = true; x.aud.playsInline = true; x.aud.style.display = "none"; document.body.appendChild(x.aud); x.aud.srcObject = x.stream; }
+        if (!x.aud) { x.aud = document.createElement("audio"); x.aud.volume = spkVol(); x.aud.autoplay = true; x.aud.playsInline = true; x.aud.style.display = "none"; document.body.appendChild(x.aud); x.aud.srcObject = x.stream; }
         var pr = x.aud.play();
         if (pr && pr.catch) pr.catch(function () {
           var f = function () { try { x.aud.play().catch(function () {}); } catch (e) {} document.removeEventListener("click", f, true); document.removeEventListener("touchend", f, true); };
@@ -4954,7 +4967,7 @@ $("storyFile").addEventListener("change", function () {
       Promise.all([media(), loadIce()]).then(function () { call.incoming = false; save([{ ids: call.members, video: call.video, dir: "in", at: new Date().toISOString() }].concat(load())); call.members.forEach(function (i) { sig(i, "join"); }); screen(); }).catch(function () { end("miss"); alert("Please allow the microphone (and camera)."); });
     }
     function end(dir, msg) {
-      if (!call) return; ring(false); tone(false); try { speechSynthesis.cancel(); } catch (e) {} try { if (vA) vA.pause(); } catch (e) {} clearTimeout(call.ut); clearTimeout(call.timer); clearInterval(call.rt);
+      if (!call) return; ring(false); tone(false); try { if (vA) vA.pause(); } catch (e) {} clearTimeout(call.ut); clearTimeout(call.timer); clearInterval(call.rt);
       var wasIn = !call.incoming;
       if (dir === "miss" || dir === "rej") save([{ ids: [call.from], video: call.video, dir: dir, at: new Date().toISOString() }].concat(load()));
       Object.keys(call.pcs).forEach(function (i) { call.pcs[i].pc.close(); dropAud(call.pcs[i]); });
@@ -4995,48 +5008,29 @@ $("storyFile").addEventListener("change", function () {
         rbF = setTimeout(function () { if (!rbOk && call && !call.since) beep(true); }, 1500);
       } catch (e) { if (on) beep(true); }
     }
-    try { speechSynthesis.getVoices(); } catch (e) {}
-    function bestVoice() {
-      var vs = []; try { vs = speechSynthesis.getVoices() || []; } catch (e) {}
-      function sc(v) {
-        var n = (v.name || "").toLowerCase(), k = 0;
-        if (/natural|neural|premium|enhanced|wavenet|studio/.test(n)) k += 50;
-        if (!v.localService) k += 20;
-        if (/google/.test(n)) k += 15;
-        if (/female|samantha|aria|jenny|zira|libby|sonia|serena|karen|nicole|joanna|emma|hazel/.test(n)) k += 10;
-        if (/en[-_]us/i.test(v.lang)) k += 5; else if (/en[-_]gb/i.test(v.lang)) k += 3;
-        if (/espeak|compact|robot/.test(n)) k -= 40;
-        return k;
-      }
-      vs = vs.filter(function (v) { return /^en/i.test(v.lang); }); vs.sort(function (a, b) { return sc(b) - sc(a); });
-      return vs[0] || null;
-    }
+    function spkVol() { return call && call.spk ? 1 : 0.3; }
     function fmtT() { var t = Math.max(0, Math.floor((Date.now() - call.since) / 1000)); return ("0" + Math.floor(t / 60)).slice(-2) + ":" + ("0" + t % 60).slice(-2); }
     setInterval(function () { if (!call || !call.since) return; var s = fmtT(); [].forEach.call(document.querySelectorAll(".aktm"), function (e) { e.textContent = s; }); }, 1000);
     function alive() {
       if (!call || call.incoming) return;
       clearTimeout(call.ut);
       if (call.note === "Not available") {
-        call.note = ""; try { if (vA) vA.pause(); } catch (e) {} try { speechSynthesis.cancel(); } catch (e) {} screen();
+        call.note = ""; try { if (vA) vA.pause(); } catch (e) {} screen();
       }
     }
     function unavailable() {
       if (!call || call.since || call.ringing || call.incoming) return;
       tone(false); call.note = "Not available"; screen();
-      var done = function () { if (call && call.note === "Not available") { call.members.forEach(function (i) { sig(i, "bye"); }); end(null); } };
-      function speak() {
+      var done = function () { if (call && call.note === "Not available") { call.members.forEach(function (i) { sig(i, "bye"); }); end(null); } }, tries = 0;
+      function play() {
+        if (!call || call.note !== "Not available") return;
         try {
-          var u = new SpeechSynthesisUtterance("The person you are trying to call is not reachable at the moment. Please try again later. Thank you."), bv = bestVoice();
-          if (bv) { u.voice = bv; u.lang = bv.lang; } else u.lang = "en-US";
-          u.rate = 0.9; u.pitch = 1.05; u.volume = 1; u.onend = done; u.onerror = done; speechSynthesis.cancel(); speechSynthesis.speak(u);
-        } catch (e) { done(); }
+          vA = vA || new Audio("ak-unavailable.mp3"); vA.muted = false; vA.volume = 1; vA.currentTime = 0; vA.onended = done;
+          var pr = vA.play(); if (pr && pr.catch) pr.catch(function () { if (++tries < 4) setTimeout(play, 500); });
+        } catch (e) { if (++tries < 4) setTimeout(play, 500); }
       }
-      try {
-        var ok = false; vA = vA || new Audio("ak-unavailable.mp3"); vA.muted = false; vA.volume = 1; vA.currentTime = 0; vA.onplaying = function () { ok = true; }; vA.onended = done; vA.onerror = speak;
-        var pr = vA.play(); if (pr && pr.catch) pr.catch(speak);
-        setTimeout(function () { if (!ok && call && call.note === "Not available") speak(); }, 1500);
-      } catch (e) { speak(); }
-      setTimeout(done, 14000);
+      play();
+      setTimeout(done, 15000);
     }
     var TONES = [["ak", "\uD83D\uDD14 AK Ring (classic)"], ["chime", "\uD83C\uDFB5 Soft chime"], ["digital", "\uD83D\uDCDF Digital beeps"], ["beep", "\uD83D\uDCDE Simple beep"], ["silent", "\uD83D\uDD15 Vibrate only"]];
     function curTone() { try { return localStorage.getItem(key("tone")) || "ak"; } catch (e) { return "ak"; } }
@@ -5094,7 +5088,7 @@ $("storyFile").addEventListener("change", function () {
       function opt(k, label, on, fn) { var b = btn("akopt" + (on ? " on" : ""), ""), c = el("span", "akic"); c.innerHTML = ico(k); b.append(c, el("small", null, label)); b.onclick = fn; return b; }
       ro.append(vid ? opt(cam ? "cam" : "camoff", "Camera", !cam, toggleCam) : opt("kp", "Keypad", false, addPeople),
         opt(a && !a.enabled ? "mute" : "mic", "Mute", a && !a.enabled, function () { if (a) { a.enabled = !a.enabled; screen(); } }),
-        opt("spk", "Speaker", call.spk, function () { call.spk = !call.spk; [].forEach.call(document.querySelectorAll("audio"), function (x) { x.volume = call.spk ? 1 : .6; }); screen(); }),
+        opt("spk", "Speaker", call.spk, function () { call.spk = !call.spk; Object.keys(call.pcs || {}).forEach(function (i) { var x = call.pcs[i]; if (x && x.aud) x.aud.volume = spkVol(); }); screen(); }),
         opt("more", "More", false, addPeople));
       var e = btn("akend", ""); e.innerHTML = ico("end", 38); e.onclick = function () { call.members.forEach(function (i) { sig(i, "bye"); }); end(null); };
       pn.append(ro, e);
@@ -5113,6 +5107,7 @@ $("storyFile").addEventListener("change", function () {
       if (vid && local && vTrack()) { selfBig = false; var m = tile(me.id, local, true, true); m.onclick = function () { selfBig = !selfBig; screen(); }; C.appendChild(m); }
     }
     function screen() {
+      if (call && call.spk === undefined) call.spk = !!call.video;
       if (!call || picks) return; C.hidden = false; C.textContent = "";
       var vid = call.video || (local && vTrack()) || call.members.some(function (i) { var x = call.pcs[i]; return x && x.cam; });
       if (!vid || !call.since) { selfBig = false; return audioScreen(vid); }
@@ -5172,8 +5167,15 @@ $("storyFile").addEventListener("change", function () {
   }
   if (!/[?&]app=phone/.test(location.search) && !/\/phone\//.test(location.pathname)) setTimeout(aiMake, 800);
   function openAi() {
-    aiMake(); aiBox.hidden = false; if (IS_PHONE) aiBox.style.zIndex = 300;
+    aiMake(); aiBox.hidden = false; if (IS_PHONE) aiBox.style.zIndex = 300; aiTheme(); try { aiBox.firstChild.addEventListener("load", aiTheme); } catch (e) {}
     try { var m = aiBox.firstChild.contentDocument.getElementById("chat"); m.scrollTop = m.scrollHeight; } catch (e) {} history.pushState({ ak: "ai" }, "");
+  }
+  function aiTheme() {
+    try {
+      var f = aiBox && aiBox.firstChild, d = f && f.contentDocument; if (!d || !d.head) return;
+      var st = d.getElementById("akLt"); if (!st) { st = d.createElement("style"); st.id = "akLt"; d.head.appendChild(st); }
+      st.textContent = document.documentElement.getAttribute("data-theme") === "light" ? ":root{--bg:#fff;--bar:#fff;--field:#f2f2f2;--bot:#f2f2f2;--me:#d9f5e5;--ink:#0f0f0f;--muted:#606060;color-scheme:light}body{background-image:none!important;background:#fff!important}.msg.me{color:#0f0f0f}.empty p{color:#606060}#toast{background:#0f0f0f;color:#fff}header{border-bottom:1px solid #e5e5e5}" : "";
+    } catch (e) {}
   }
   window.akAiOpen = openAi;
   var IS_PHONE = /[?&]app=phone/.test(location.search) || /\/phone\//.test(location.pathname);
