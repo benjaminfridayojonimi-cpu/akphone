@@ -866,6 +866,7 @@ html[data-theme=light] body nav button{font-weight:800!important}
 #t-feed .thumb.isv video,#t-feed .thumb.isv img{width:100%!important;height:100%!important;object-fit:cover!important}
 #t-feed #posts video{object-fit:cover}
 #mpBox{padding:4px 0 8px}.mpHead{padding:4px 4px 10px}.mpHead b{display:block;font-size:20px;font-weight:800;color:#fff}.mpHead span{color:#9a9a9a;font-size:12.5px}.mpPost{width:100%;padding:12px;border-radius:12px;background:#1e7f55;color:#fff;font-weight:800;font-size:15px;border:0;margin-bottom:12px}.mpGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.mpTile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border-radius:12px;background:#141414;border:1px solid #222;color:#fff;font-size:11.5px;font-weight:600;text-align:center}.mpTile i{font-style:normal;font-size:24px;line-height:1}.mpT{color:#fff;font-size:16px;font-weight:800;text-transform:none;letter-spacing:0;margin:18px 4px 6px}#mpBox .mpTile:hover{border-color:#1e7f55}
+.vmute{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.6);border:0;z-index:3;display:flex;align-items:center;justify-content:center;padding:0}.vprog{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.3);z-index:3;pointer-events:none}.vprog i{display:block;height:100%;width:0;background:#f00}.ytTop{position:relative}.wov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:44px;z-index:4}.wov button{width:56px;height:56px;border-radius:50%;background:rgba(0,0,0,.55);border:0;color:#fff;display:flex;align-items:center;justify-content:center;padding:0}.wov button.wp{width:68px;height:68px}
 </style>
 <style id="akfix">
 /* videos in the feed show the whole picture (no cropping) */
@@ -3754,12 +3755,26 @@ $("storyFile").addEventListener("change", function () {
   $("cText").addEventListener("input", ready); $("evName").addEventListener("input", ready);
   $("cVid").addEventListener("change", function () { addPicked(this); });
   $("cMedia").addEventListener("change", function () { addPicked(this); });
+  function landscapeOK(f) {
+    return new Promise(function (res) {
+      var u = URL.createObjectURL(f), v = document.createElement("video");
+      v.preload = "metadata"; v.muted = true;
+      v.onloadedmetadata = function () { var w = v.videoWidth, h = v.videoHeight; URL.revokeObjectURL(u); res(w > 0 && h > 0 && w / h >= 1.6 && w / h <= 1.9); };
+      v.onerror = function () { URL.revokeObjectURL(u); res(false); };
+      v.src = u;
+    });
+  }
   function addPicked(inp) {
     var list = [].slice.call(inp.files).map(fixType); inp.value = "";
     var MAX = 50 * 1024 * 1024;
     var big = list.filter(function (f) { return f.size > MAX; }).length;
     var good = list.filter(function (f) { return okFile(f) && f.size <= MAX; });
-    draft.files = draft.files.concat(good).slice(0, 10); drawDraft();
+    var vids = good.filter(isVideo), rest = good.filter(function (f) { return !isVideo(f); });
+    Promise.all(vids.map(landscapeOK)).then(function (ok) {
+      var okV = vids.filter(function (f, i) { return ok[i]; }), bad = vids.length - okV.length;
+      draft.files = draft.files.concat(rest, okV).slice(0, 10); drawDraft();
+      if (bad) say($("createForm"), bad === 1 ? "One video was not posted: only landscape 16:9 videos can be posted." : bad + " videos were not posted: only landscape 16:9 videos can be posted.");
+    });
     say($("createForm"), big ? "Files above 50 MB can't be uploaded yet. Pick a smaller one." : good.length < list.length ? "Some files were skipped. Choose photos or videos." : "");
   }
   $("cMusic").addEventListener("change", function () { var f = this.files[0]; this.value = ""; if (!f) return; if (!(/^audio\//.test(f.type) || /\.(mp3|m4a|aac|wav|ogg|opus|amr|flac)$/i.test(f.name || ""))) return say($("createForm"), "That isn't an audio file. For a video, use the Videos button."); if (f.size > 15 * 1024 * 1024) return say($("createForm"), "Music must be 15 MB or less."); draft.music = f; drawDraft(); });
@@ -6582,6 +6597,86 @@ window.addEventListener("appinstalled",function(){var d=document.getElementById(
     t.onclick=function(){ if(c[1]==='Post ad'){ var p=document.getElementById('ycPost'); if(p) p.click(); } else { var n=document.getElementById('mpNote'); if(n){ n.textContent=c[1]+' listings are coming next.'; n.hidden=false; } } };
     g.appendChild(t);});
   var mpp=document.getElementById('mpPost'); if(mpp) mpp.onclick=function(){var p=document.getElementById('ycPost'); if(p) p.click();};
+})();
+</script>
+<script>
+(function(){
+  var POS = {}, feedMuted = true, current = null;
+  var ICON_ON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="#fff"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 12a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>';
+  var ICON_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="#fff"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M3 3l18 18" stroke="#fff" stroke-width="2"/></svg>';
+  var PLAY = '<svg viewBox="0 0 24 24" width="28" height="28" fill="#fff"><path d="M8 5v14l11-7z"/></svg>';
+  var PAUSE = '<svg viewBox="0 0 24 24" width="28" height="28" fill="#fff"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+  var BACK = '<svg viewBox="0 0 24 24" width="26" height="26" fill="#fff"><path d="M11 6V2L5 8l6 6v-4c3.3 0 6 2.7 6 6s-2.7 6-6 6-6-2.7-6-6H4c0 4.4 3.6 8 8 8s8-3.6 8-8-3.6-8-8-8z"/></svg>';
+  var FWD = '<svg viewBox="0 0 24 24" width="26" height="26" fill="#fff"><path d="M13 6V2l6 6-6 6v-4c-3.3 0-6 2.7-6 6s2.7 6 6 6 6-2.7 6-6h2c0 4.4-3.6 8-8 8s-8-3.6-8-8 3.6-8 8-8z"/></svg>';
+  function keyOf(v) { return (v.currentSrc || v.src || "").split("#")[0]; }
+  function inWatch(v) { return !!v.closest && !!v.closest("#s-watch"); }
+  function inFeed(v) { return !!v.closest && !!v.closest("#posts"); }
+  function pauseOthers(keep) { document.querySelectorAll("#posts video, #s-watch video").forEach(function (x) { if (x !== keep && !x.paused) x.pause(); }); }
+  function updateBar(v) { var pg = v.parentNode && v.parentNode.querySelector(".vprog i"); if (pg && isFinite(v.duration) && v.duration > 0) pg.style.width = (v.currentTime / v.duration * 100) + "%"; }
+  function applyMute() {
+    document.querySelectorAll("#posts video").forEach(function (x) { x.muted = feedMuted; });
+    document.querySelectorAll(".vmute").forEach(function (b) { b.innerHTML = feedMuted ? ICON_OFF : ICON_ON; b.setAttribute("aria-label", feedMuted ? "Unmute" : "Mute"); });
+  }
+  function track(v) {
+    if (v.__tracked) return; v.__tracked = 1;
+    v.addEventListener("loadedmetadata", function () { var t = POS[keyOf(v)]; if (t && isFinite(v.duration) && t < v.duration - 2) { try { v.currentTime = t; } catch (e) {} } updateBar(v); });
+    v.addEventListener("timeupdate", function () { if (v.currentTime > 0.5) POS[keyOf(v)] = v.currentTime; updateBar(v); });
+    v.addEventListener("play", function () { if (inWatch(v) || inFeed(v)) pauseOthers(v); });
+  }
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      var v = e.target.querySelector("video"); if (!v) return;
+      clearTimeout(v.__t);
+      if (e.isIntersecting && e.intersectionRatio >= 0.6) {
+        v.__t = setTimeout(function () {
+          if (!v.isConnected) return;
+          if (current && current !== v) current.pause();
+          current = v; v.muted = feedMuted;
+          var p = v.play(); if (p && p.catch) p.catch(function () { v.muted = true; v.play().catch(function () {}); });
+        }, 3000);
+      } else if (current === v) { v.pause(); current = null; }
+    });
+  }, { threshold: [0, 0.6] });
+  function decorateFeed(root) {
+    root.querySelectorAll(".thumb.isv").forEach(function (th) {
+      if (th.__deco) return; th.__deco = 1;
+      var v = th.querySelector("video"); if (!v) return;
+      track(v); v.muted = feedMuted;
+      var m = document.createElement("button"); m.type = "button"; m.className = "vmute";
+      m.addEventListener("click", function (ev) { ev.preventDefault(); ev.stopPropagation(); feedMuted = !feedMuted; applyMute(); });
+      var pg = document.createElement("div"); pg.className = "vprog"; pg.innerHTML = "<i></i>";
+      th.appendChild(m); th.appendChild(pg); applyMute();
+      io.observe(th);
+    });
+  }
+  function decorateWatch(v) {
+    if (v.__w) return; v.__w = 1;
+    var top = v.parentNode; if (!top || !top.classList || !top.classList.contains("ytTop")) return;
+    v.controls = false; track(v);
+    var pg = document.createElement("div"); pg.className = "vprog"; pg.innerHTML = "<i></i>"; top.appendChild(pg);
+    var ov = document.createElement("div"); ov.className = "wov";
+    ov.innerHTML = '<button type="button" class="wb" aria-label="Back 10 seconds">' + BACK + '</button><button type="button" class="wp" aria-label="Play or pause">' + PLAY + '</button><button type="button" class="wb" aria-label="Forward 10 seconds">' + FWD + '</button>';
+    var bs = ov.querySelectorAll("button"), pp = bs[1];
+    function toggle() { if (v.paused) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } else v.pause(); }
+    bs[0].onclick = function (e) { e.stopPropagation(); try { v.currentTime = Math.max(0, v.currentTime - 10); } catch (x) {} };
+    bs[2].onclick = function (e) { e.stopPropagation(); try { v.currentTime = Math.min(v.duration || 0, v.currentTime + 10); } catch (x) {} };
+    pp.onclick = function (e) { e.stopPropagation(); toggle(); };
+    ov.addEventListener("click", function (e) { if (e.target === ov) toggle(); });
+    v.addEventListener("play", function () { pp.innerHTML = PAUSE; });
+    v.addEventListener("pause", function () { pp.innerHTML = PLAY; });
+    top.appendChild(ov);
+  }
+  function scan(root) {
+    if (root.nodeType !== 1) return;
+    if (root.matches && root.matches("#posts")) decorateFeed(root);
+    if (root.closest && root.closest("#posts")) decorateFeed(root.closest("#posts"));
+    if (root.matches && root.matches("video.ytV")) decorateWatch(root);
+    if (root.querySelectorAll) root.querySelectorAll("video.ytV").forEach(decorateWatch);
+    var f = document.getElementById("posts"); if (f) decorateFeed(f);
+  }
+  var mo = new MutationObserver(function (muts) { muts.forEach(function (m) { m.addedNodes.forEach(scan); }); });
+  mo.observe(document.body, { childList: true, subtree: true });
+  scan(document.body);
 })();
 </script>
 </body>
