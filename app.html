@@ -892,6 +892,23 @@ article.post .ptext{font-size:19px!important;line-height:1.4}
 #hBell svg,#findBtn svg{width:24px;height:24px;stroke-width:2.6}
 #findBtn{margin-left:-8px}
 #hBell{margin-right:0}
+
+/* ---- AK-Tube page: light mode. Overrides the dark-only colours used earlier. ---- */
+html[data-theme=light] .ptext,html[data-theme=light] article.post .bgtext{color:#0f0f0f!important}
+html[data-theme=light] article.post .phead .info small{color:#606060}
+html[data-theme=light] .ytT,html[data-theme=light] .ytD{color:#0f0f0f!important}
+html[data-theme=light] .vbar button{color:#0f0f0f!important}
+html[data-theme=light] .vbar button.on{background:rgba(30,127,85,.14)!important;color:#1e7f55!important}
+html[data-theme=light] .vbar button.dn.on{background:rgba(229,57,53,.12)!important;color:#c62828!important}
+html[data-theme=light] #ytChips .ych{background:#eeeeee;color:#0f0f0f}
+html[data-theme=light] #ytChips .ych[aria-pressed=true]{background:#0f0f0f;color:#fff}
+html[data-theme=light] #ytChips .ycp{background:#0f0f0f;color:#fff}
+html[data-theme=light] .mpHead b{color:#0f0f0f}
+html[data-theme=light] .mpHead span{color:#606060}
+html[data-theme=light] .mpTile{background:#f2f2f2;border:1px solid #e0e0e0;color:#0f0f0f}
+html[data-theme=light] .mpT{color:#0f0f0f}
+html[data-theme=light] #s-watch .ytRow{background:#fff}
+html[data-theme=light] #main > header{background:#1e7f55;color:#fff}
 </style>
 <style id="akfix">
 /* videos in the feed show the whole picture (no cropping) */
