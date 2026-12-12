@@ -865,6 +865,7 @@ html[data-theme=light] body nav button{font-weight:800!important}
 #t-feed .thumb.isv{aspect-ratio:16/9!important;width:100%!important;background:#000!important}
 #t-feed .thumb.isv video,#t-feed .thumb.isv img{width:100%!important;height:100%!important;object-fit:cover!important}
 #t-feed #posts video{object-fit:cover}
+#mpBox{padding:4px 0 8px}.mpHead{padding:4px 4px 10px}.mpHead b{display:block;font-size:20px;font-weight:800;color:#fff}.mpHead span{color:#9a9a9a;font-size:12.5px}.mpPost{width:100%;padding:12px;border-radius:12px;background:#1e7f55;color:#fff;font-weight:800;font-size:15px;border:0;margin-bottom:12px}.mpGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.mpTile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border-radius:12px;background:#141414;border:1px solid #222;color:#fff;font-size:11.5px;font-weight:600;text-align:center}.mpTile i{font-style:normal;font-size:24px;line-height:1}.mpT{color:#fff;font-size:16px;font-weight:800;text-transform:none;letter-spacing:0;margin:18px 4px 6px}#mpBox .mpTile:hover{border-color:#1e7f55}
 </style>
 <style id="akfix">
 /* videos in the feed show the whole picture (no cropping) */
@@ -1396,6 +1397,7 @@ html:root[data-theme=light] body .dlchip{background:rgba(0,0,0,.08)}
       <div id="ytChips"><button class="ycp" id="ycPost" type="button">Post</button><button class="ych" data-yk="all" aria-pressed="true" type="button">All</button><button class="ych" data-yk="video" aria-pressed="false" type="button">Video</button><button class="ych" data-yk="picture" aria-pressed="false" type="button">Photo</button><button class="ych" data-yk="product" aria-pressed="false" type="button">Marketplace</button></div>
       <div id="findBox" hidden><label class="field"><svg><use href="#i-search"/></svg><input id="fq" type="search" placeholder="Search the feed" aria-label="Search the feed"></label>
       <div class="chips" id="kinds" style="margin-bottom:10px"><button class="small gray" data-k="all" aria-pressed="true">All</button><button class="small gray" data-k="video" aria-pressed="false">Videos</button><button class="small gray" data-k="picture" aria-pressed="false">Photos</button><button class="small gray" data-k="product" aria-pressed="false">Products</button></div></div>
+      <div id="mpBox" hidden><div class="mpHead"><b>AK Marketplace</b><span>Buy, sell, rent and find services near you</span></div><button type="button" class="mpPost" id="mpPost">+ Post an ad</button><div class="mpGrid" id="mpGrid"></div><p id="mpNote" hidden style="color:#9a9a9a;font-size:12.5px;margin:10px 4px 0"></p><h3 class="mpT">Trending ads</h3></div>
       <div id="posts"></div>
     </div>
     <div id="t-contacts" hidden>
@@ -3261,7 +3263,7 @@ function closePM() { var o = document.querySelector(".pmv"); if (o) o.remove(); 
     }
     if (p.event) c.appendChild(el("div", "evt", "📅 " + p.event.name + (p.event.when ? " · " + new Date(p.event.when).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "")));
     if (p.price) c.appendChild(el("div", "evt price", "🛍️ " + naira(p.price)));
-    if (p.files.length && !full) c.appendChild(gallery(p));
+    var gal0 = null; if (p.files.length && !full) { gal0 = gallery(p); c.appendChild(gal0); }
     if (p.embed && SOC[p.embed.platform]) c.appendChild(embedEl(p.embed));
     if (p.music) { var au = el("audio", "bgm"); au.hidden = true; au.loop = true; au.preload = "auto"; au.src = src(p.music); c.appendChild(au); }
     if (p.related) c.appendChild(btn("evt linkbtn", "▶ Watch related video", function () { load().then(function (d) { var r = d.posts.filter(function (q) { return q.id === p.related; })[0]; if (r) watch(r, 0); else toast("That video was deleted."); }); }));
@@ -3277,6 +3279,7 @@ function closePM() { var o = document.querySelector(".pmv"); if (o) o.remove(); 
       btn("", p.commentsOn === false ? "💬 Comments off" : "💬 " + count(p.comments.length, "comment"), function () { openPost(p); }),
       el("span", "meta", count(p.views || 0, "view")));
     if (p.files.some(isVideo)) { var dbn = btn("", "⬇️", function () { downloadPost(p); }); dbn.setAttribute("aria-label", "Download video"); bar.insertBefore(dbn, bar.children[2]); }
+    if (gal0 && p.files.some(isVideo)) c.insertBefore(h, gal0.nextSibling);
     c.appendChild(bar); return c;
   }
   function openPost(p) {
@@ -6570,8 +6573,15 @@ window.addEventListener("appinstalled",function(){var d=document.getElementById(
       chips.forEach(function(x){x.setAttribute("aria-pressed", x===b?"true":"false");});
       var k=document.querySelector('#kinds [data-k="'+b.getAttribute("data-yk")+'"]');
       if(k) k.click();
+      var mp=document.getElementById('mpBox'); if(mp) mp.hidden = b.getAttribute('data-yk')!=='product';
     };
   });
+  var cats=[['🛒','Post ad'],['🔥','Trending'],['🚗','Vehicles'],['🏠','Property'],['📱','Phones & Tablets'],['💻','Electronics'],['🛋️','Home & Furniture'],['👗','Fashion'],['💄','Beauty'],['🔧','Services'],['🏗️','Repair'],['💼','Jobs']];
+  var g=document.getElementById('mpGrid');
+  if(g) cats.forEach(function(c){var t=document.createElement('button');t.type='button';t.className='mpTile';t.innerHTML='<i>'+c[0]+'</i>'+c[1];
+    t.onclick=function(){ if(c[1]==='Post ad'){ var p=document.getElementById('ycPost'); if(p) p.click(); } else { var n=document.getElementById('mpNote'); if(n){ n.textContent=c[1]+' listings are coming next.'; n.hidden=false; } } };
+    g.appendChild(t);});
+  var mpp=document.getElementById('mpPost'); if(mpp) mpp.onclick=function(){var p=document.getElementById('ycPost'); if(p) p.click();};
 })();
 </script>
 </body>
