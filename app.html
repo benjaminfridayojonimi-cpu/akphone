@@ -4835,6 +4835,7 @@ $("storyFile").addEventListener("change", function () {
         sig(id, "ringing"); loadIce(); need(call.members).then(screen, screen); screen(); ring(true); call.timer = setTimeout(function () { end("miss"); }, 40000); return;
       }
       if (!call || m.call !== call.id) return;
+      alive();
       if (m.t === "ringing") { if (!call.incoming && !call.ringing && !call.since) { call.ringing = true; clearTimeout(call.ut); tone(true); screen(); } return; }
       var x = call.pcs[id];
       if (m.t === "join" && !call.incoming) { if (call.members.indexOf(id) < 0) call.members.push(id); need([id]).then(screen, screen); offer(id); }
@@ -4936,6 +4937,13 @@ $("storyFile").addEventListener("change", function () {
       }
       vs = vs.filter(function (v) { return /^en/i.test(v.lang); }); vs.sort(function (a, b) { return sc(b) - sc(a); });
       return vs[0] || null;
+    }
+    function alive() {
+      if (!call || call.incoming) return;
+      clearTimeout(call.ut);
+      if (call.note === "Not available") {
+        call.note = ""; try { if (vA) vA.pause(); } catch (e) {} try { speechSynthesis.cancel(); } catch (e) {} screen();
+      }
     }
     function unavailable() {
       if (!call || call.since || call.ringing || call.incoming) return;
