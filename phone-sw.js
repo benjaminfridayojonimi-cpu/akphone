@@ -1,6 +1,6 @@
 /* AK Phone: lets the app open with no internet.
    The app page always loads the newest version first. The saved copy is used only when there is no internet or the network is slow. */
-var PAGES = "akphone-pages-v1", LIBS = "akphone-libs-v1", IMGS = "akphone-imgs-v1";
+var PAGES = "akphone-pages-v2", LIBS = "akphone-libs-v1", IMGS = "akphone-imgs-v1";
 
 self.addEventListener("install", function () { self.skipWaiting(); });
 self.addEventListener("activate", function (e) {
@@ -21,6 +21,7 @@ self.addEventListener("fetch", function (e) {
   var req = e.request;
   if (req.method !== "GET") return;
   var url = new URL(req.url);
+  if (/\.(mp3|ogg|wav)$/i.test(url.pathname)) return;
 
   /* the app itself: newest version first, saved copy only if offline or slow */
   if (url.origin === self.location.origin) {

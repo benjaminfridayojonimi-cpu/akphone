@@ -4858,7 +4858,7 @@ $("storyFile").addEventListener("change", function () {
     function start(ids, v) {
       if (call) return; if (PREVIEW || OFFLINE || !sb) return warn("Calls need an internet connection and a signed-in account.");
       if (!navigator.mediaDevices || !window.RTCPeerConnection) return alert("This browser cannot make calls.");
-      ids = ids.slice(0, 5); call = { id: String(Date.now()) + Math.random().toString(36).slice(2), video: v, members: ids.slice(), pcs: {} };
+      prime(); ids = ids.slice(0, 5); call = { id: String(Date.now()) + Math.random().toString(36).slice(2), video: v, members: ids.slice(), pcs: {} };
       save([{ ids: ids, video: v, dir: "out", at: new Date().toISOString() }].concat(load())); screen();
       Promise.all([media(), loadIce()]).then(function () { ids.forEach(ring1); call.rt = setInterval(function () { if (!call || call.incoming || call.since) return; call.members.forEach(function (i) { if (!call.pcs[i]) sig(i, "ring", { video: call.video, members: [me.id].concat(call.members) }); }); }, 4000); screen(); call.ut = setTimeout(unavailable, 10000); call.timer = setTimeout(function () { if (call && !call.since) end(null, "No answer"); }, 40000); }).catch(function () { end(null); alert("Please allow the microphone (and camera) to make calls."); });
     }
@@ -4889,11 +4889,37 @@ $("storyFile").addEventListener("change", function () {
       draw(); if (msg) note(msg, 3000);
     }
     var ringT, actx, rbA, vA;
-    function tone(on) {
+    var rbT, rbCtx, rbOk, rbF;
+    function beep(on) {
+      clearInterval(rbT); if (!on) return;
+      function burst() {
+        try {
+          rbCtx = rbCtx || new AudioContext(); if (rbCtx.state === "suspended") rbCtx.resume();
+          [0, 1].forEach(function (k) {
+            var t = rbCtx.currentTime + k * 0.9, g = rbCtx.createGain();
+            g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.05); g.gain.setValueAtTime(0.3, t + 0.65); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.75);
+            g.connect(rbCtx.destination);
+            [440, 480].forEach(function (f) { var o = rbCtx.createOscillator(); o.frequency.value = f; o.connect(g); o.start(t); o.stop(t + 0.8); });
+          });
+        } catch (e) {}
+      }
+      burst(); rbT = setInterval(burst, 4500);
+    }
+    function prime() {
       try {
-        if (!rbA) { rbA = new Audio("ak-ring.mp3"); rbA.loop = true; rbA.volume = 0.9; }
-        if (on) { rbA.currentTime = 0; var pr = rbA.play(); if (pr && pr.catch) pr.catch(function () {}); } else rbA.pause();
+        rbA = rbA || new Audio("ak-ring.mp3"); rbA.loop = true; vA = vA || new Audio("ak-unavailable.mp3");
+        [rbA, vA].forEach(function (a) { a.muted = true; var pr = a.play(); if (pr && pr.then) pr.then(function () { a.pause(); a.currentTime = 0; a.muted = false; }).catch(function () { a.muted = false; }); });
       } catch (e) {}
+    }
+    function tone(on) {
+      clearTimeout(rbF); beep(false);
+      try {
+        rbA = rbA || new Audio("ak-ring.mp3"); rbA.loop = true;
+        if (!on) { rbA.pause(); return; }
+        rbOk = false; rbA.muted = false; rbA.volume = 0.9; rbA.currentTime = 0; rbA.onplaying = function () { rbOk = true; }; rbA.onerror = function () { if (call && !call.since) beep(true); };
+        var pr = rbA.play(); if (pr && pr.catch) pr.catch(function () { if (call && !call.since) beep(true); });
+        rbF = setTimeout(function () { if (!rbOk && call && !call.since) beep(true); }, 1500);
+      } catch (e) { if (on) beep(true); }
     }
     try { speechSynthesis.getVoices(); } catch (e) {}
     function bestVoice() {
@@ -4922,7 +4948,11 @@ $("storyFile").addEventListener("change", function () {
           u.rate = 0.9; u.pitch = 1.05; u.volume = 1; u.onend = done; u.onerror = done; speechSynthesis.cancel(); speechSynthesis.speak(u);
         } catch (e) { done(); }
       }
-      try { vA = new Audio("ak-unavailable.mp3"); vA.volume = 1; vA.onended = done; vA.onerror = speak; var pr = vA.play(); if (pr && pr.catch) pr.catch(speak); } catch (e) { speak(); }
+      try {
+        var ok = false; vA = vA || new Audio("ak-unavailable.mp3"); vA.muted = false; vA.volume = 1; vA.currentTime = 0; vA.onplaying = function () { ok = true; }; vA.onended = done; vA.onerror = speak;
+        var pr = vA.play(); if (pr && pr.catch) pr.catch(speak);
+        setTimeout(function () { if (!ok && call && call.note === "Not available") speak(); }, 1500);
+      } catch (e) { speak(); }
       setTimeout(done, 14000);
     }
     function ring(on) {
