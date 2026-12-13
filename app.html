@@ -6,7 +6,7 @@
 
 
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1e7f55">
 <title>AK Phone</title>
 <link rel="manifest" href="phone.webmanifest">
@@ -948,6 +948,10 @@ html[data-theme=light] .akcam .akcstrip{background:#ffffff!important}
 html[data-theme=light] .akcam .akcf{background:#ececec!important;color:#0f0f0f!important}
 html[data-theme=light] .akcam .akcf.on{background:#0f0f0f!important;color:#ffffff!important}
 .ced{z-index:300!important}
+#down{z-index:30!important}
+html,body,#app{touch-action:pan-x pan-y}
+.ced-stage{position:relative;aspect-ratio:16/9;width:100%;overflow:hidden}
+.ced-stage canvas{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover}
 </style>
 <style id="akfix">
 /* videos in the feed show the whole picture (no cropping) */
@@ -1599,7 +1603,7 @@ html:root[data-theme=light] body .dlchip{background:rgba(0,0,0,.08)}
 <meta charset="utf-8">
 <title>AK AI</title>
 <meta name="claude:search" content="AK AI is a mobile-style chat page with a dark green look. You type a message and a test bot replies after a short typing pause. It shows a greeting before the first message, then message bubbles. It resembles a messaging app and is a first prototype for a chatbot.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <style>
 :root{
@@ -3938,7 +3942,7 @@ $("storyFile").addEventListener("change", function () {
     var d = draft, f = d.files[0]; if (!f) return say($("createForm"), "Choose a video or picture first.");
     if (CE) return;
     var vid = isVideo(f), url = URL.createObjectURL(f), root = el("div", "ced"), W = CE_W, H = CE_H, PW = 640, PH = 360, fi = 0, raf = 0, dur = 0, zoom = 1, ox = 0, oy = 0, src = null, sw = 0, sh = 0, v = null, own = null, extraUrl = "";
-    root.innerHTML = '<header><button type="button" class="ced-x" aria-label="Cancel">✕</button><h2></h2><button type="button" class="linkbtn ced-ok">Done</button></header>' +
+    root.innerHTML = '<header><h2></h2><button type="button" class="linkbtn ced-ok">Done</button></header>' +
       '<div class="ced-body"><div class="ced-stage"><canvas></canvas><button type="button" class="ced-play" aria-label="Play video preview">▶</button></div>' +
       '<div class="ced-row ced-vrow"><span>🎞️</span><input class="ced-seek" type="range" min="0" max="1000" value="0" aria-label="Pick a moment in the video"></div>' +
       '<div class="ced-row"><span>🔍</span><input class="ced-zoom" type="range" min="100" max="400" value="100" aria-label="Zoom"></div>' +
@@ -4010,7 +4014,7 @@ $("storyFile").addEventListener("change", function () {
     function up(e) { delete ptr[e.pointerId]; pd = 0; } cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
     function close() { CE = null; try { if (v) { v.removeAttribute("src"); v.load(); } } catch (e) {} URL.revokeObjectURL(url); if (extraUrl) URL.revokeObjectURL(extraUrl); root.remove(); }
     CE = { close: close };
-    q(".ced-x").onclick = close;
+    CE.pushed = 1; try { history.pushState({ ak: "cover" }, ""); } catch (e) {}
     q(".ced-skip").onclick = function () { d.doneFor = f; close(); if (d === draft) drawDraft(); if (done) done(); };
     q(".ced-ok").onclick = function () {
       if (!src || !sw) { q(".ced-msg").textContent = "Please wait for the preview to load."; return; }
@@ -4026,7 +4030,7 @@ $("storyFile").addEventListener("change", function () {
     $("app").appendChild(root);
   }
   /* phone Back button closes the editor first */
-  window.addEventListener("popstate", function (e) { if (CE) { e.stopImmediatePropagation(); CE.close(); history.pushState({ ak: "layer" }, ""); } }, true);
+  window.addEventListener("popstate", function (e) { if (CE) { e.stopImmediatePropagation(); CE.close(); } }, true);
   $("cCoverBtn").addEventListener("click", function (e) { e.preventDefault(); openEditor(); });
   function toDetails(e) {
     if (e) e.preventDefault(); if ($("cNext").disabled) return;
