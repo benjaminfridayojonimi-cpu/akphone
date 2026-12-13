@@ -17,7 +17,7 @@ jobs:
       - name: Prepare web files
         run: |
           mkdir -p www
-          cp *.png www/
+          cp *.png *.mp3 www/
           python3 - <<'PY'
           s = open('app.html', encoding='utf-8').read()
           s = s.replace('<head>', '<head><script>history.replaceState(null,"","?app=phone")</script>', 1)
