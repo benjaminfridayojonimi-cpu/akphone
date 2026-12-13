@@ -927,9 +927,9 @@ html[data-theme=light] #s-watch .ytIc button{color:#0f0f0f!important}
 html[data-theme=light] #s-watch .ytCh,html[data-theme=light] #s-watch .ytCn{color:#0f0f0f!important}
 
 /* ---- Private chat, light mode: plain white room, AK AI colours for the bubbles (colour only) ---- */
-html[data-theme=light] #room,html[data-theme=light] #app #msgs{background:#ffffff!important;background-image:none!important}
-html[data-theme=light] #app #msgs .bub{background:#f2f2f2!important;color:#111111!important;border-color:#f2f2f2!important}
-html[data-theme=light] #app #msgs .bub.me{background:#d9f7e5!important;color:#111111!important;border-color:#d9f7e5!important}
+html[data-theme=light] #room,html[data-theme=light] #app #msgs{background:#e4e9ee!important;background-image:none!important}
+html[data-theme=light] #app #msgs .bub{background:#ffffff!important;color:#111111!important;border-color:#c5ced6!important}
+html[data-theme=light] #app #msgs .bub.me{background:#c9f2d9!important;color:#111111!important;border-color:#9fdcb9!important}
 html[data-theme=light] #app #msgs .bub.me small,html[data-theme=light] #app #msgs .bub small{color:#555555!important}
 </style>
 <style id="akfix">
@@ -4800,7 +4800,7 @@ $("storyFile").addEventListener("change", function () {
     syncPeerMenu();
   })();
   var hideFrom = {};
-  function onlineLabel() { var n = Object.keys(hideFrom).length; $("onlineName").textContent = hideOn() ? "Hidden" : (n ? "Hidden from " + n : "Shown"); }
+  function onlineLabel() { $("onlineName").textContent = hideOn() ? "Hidden" : "Shown"; }
   function loadHideFrom() {
     if (!me || PREVIEW || OFFLINE || !sb) return Promise.resolve();
     return sb.from("status_hidden_from").select("viewer").eq("owner", me.id).then(function (r) {
@@ -4839,15 +4839,7 @@ $("storyFile").addEventListener("change", function () {
       } };
     }));
   }
-  $("mOnline").onclick = function () {
-    if (!me) return;
-    var all = hideOn(), n = Object.keys(hideFrom).length;
-    actSheet("Who can see when you are online?", [
-      { t: (!all && !n ? "✅ " : "") + "Everyone", fn: function () { clearHideFrom(); if (all) setHideAll(false); else toast("Your online status is shown to everyone."); loadOnline(); } },
-      { t: (all ? "✅ " : "") + "Nobody", fn: function () { if (!all) setHideAll(true); } },
-      { t: (!all && n ? "✅ " : "") + "Everyone except…" + (n ? " (" + n + ")" : ""), fn: function () { if (all) setHideAll(false); pickHidden(); } }
-    ]);
-  };
+  $("mOnline").onclick = function () { if (!me) return; setHideAll(!hideOn()); };
 
   /* ---------- fingerprint lock (this phone only) and push notifications ---------- */
   var lockedNow = true, hiddenAt = 0, VAPID_PUB = "BF6_Ul-CcHWqPrwZetWqX_F7LJJBRn_WonIn_4I-jTChFzI2pHp0OOayqY5XceE-qwS1zs0gL4x1bl2RbMcr4cY";
@@ -5111,7 +5103,7 @@ $("storyFile").addEventListener("change", function () {
       }
       tile("\uD83D\uDDBC\uFE0F", "Picture", "", function () { $("pic").click(); });
       tile("\uD83C\uDF13", "Theme", "themeName", function () { $("mTheme").click(); });
-      tile("\uD83D\uDFE2", "Online", "onlineName", function () { $("mOnline").click(); });
+      tile(hideOn() ? "\u26AB" : "\uD83D\uDFE2", "Online", "onlineName", function () { $("mOnline").click(); });
       tile("\uD83D\uDD12", "Lock", "lockName", function () { $("mLock").click(); });
       tile("\uD83D\uDD14", "Alerts", "pushName", function () { $("mPush").click(); });
       tile("\uD83D\uDCE4", "Share", "", function () { $("mShare").click(); });
