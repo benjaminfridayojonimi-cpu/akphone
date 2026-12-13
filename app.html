@@ -953,6 +953,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
 /* ---- Videos in the post screens fill a 16:9 frame (no black bars) ---- */
 #cFiles .thumb,#dThumb .thumb{aspect-ratio:16/9!important;width:100%}
 #cFiles .thumb video,#dThumb .thumb video,#cFiles .thumb img,#dThumb .thumb img{width:100%!important;height:100%!important;object-fit:cover!important}
+#cFiles .thumb video,#dThumb .thumb video{object-fit:fill!important}
 </style>
 <style id="akfix">
 /* videos in the feed show the whole picture (no cropping) */
@@ -2975,6 +2976,7 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
   closeAll = function () { var was = layerOpen; _closeAll(); if (was && $("room").hidden) { layerOpen = false; history.back(); } };
   window.addEventListener("popstate", function () {
     if (skipPop > 0) { skipPop--; return; }
+    if (CE) { CE.close(); return; }
     if (camOpen()) { camClose(); return; }
     if (lbxOpen) { closeLightbox(true); return; }
     if (document.querySelector(".reels") && layerOpen) {
@@ -3961,16 +3963,30 @@ $("storyFile").addEventListener("change", function () {
     function paint(g2, w, h, bake) {
       g2.fillStyle = "#000"; g2.fillRect(0, 0, w, h); if (!src || !sw || !sh) return;
       var css = CE_CSS[fi], canF = ("filter" in g2), bw, bh;
-      if (vid && !own) { bw = w; bh = h; } else { var s0 = Math.max(w / sw, h / sh); bw = sw * s0; bh = sh * s0; }
+      var cx = 0, cy = 0, cw = sw, ch = sh;
+      if (vid && !own) { bw = w; bh = h; cx = sw * barX; cy = sh * barY; cw = sw - 2 * cx; ch = sh - 2 * cy; } else { var s0 = Math.max(w / sw, h / sh); bw = sw * s0; bh = sh * s0; }
       var k = w / CE_W, dw = bw * zoom, dh = bh * zoom, mx = Math.max(0, (dw - w) / 2), my = Math.max(0, (dh - h) / 2);
       var px = clamp(ox * k, -mx, mx), py = clamp(oy * k, -my, my); ox = px / k; oy = py / k;
       if (bake && css !== "none" && canF) g2.filter = css;
-      try { g2.drawImage(src, w / 2 + px - dw / 2, h / 2 + py - dh / 2, dw, dh); } catch (e) {}
+      try { g2.drawImage(src, cx, cy, cw, ch, w / 2 + px - dw / 2, h / 2 + py - dh / 2, dw, dh); } catch (e) {}
       if (bake && canF) g2.filter = "none"; else if (bake) applyLook(g2, w, h, CE_F[fi][1]);
       var t = title.value.trim();
       if (t) { var fs = Math.round(w * 0.075); g2.font = "800 " + fs + "px sans-serif"; while (g2.measureText(t).width > w * 0.88 && fs > 14) { fs -= 2; g2.font = "800 " + fs + "px sans-serif"; } g2.textAlign = "center"; g2.fillStyle = "#fff"; g2.shadowColor = "rgba(0,0,0,.75)"; g2.shadowBlur = fs * 0.35; g2.fillText(t, w / 2, h - h * 0.07); g2.shadowBlur = 0; }
     }
-    function draw() { paint(g, PW, PH, false); cv.style.setProperty("--cef", CE_CSS[fi]); }
+    /* black bars inside the video picture: keep the smallest seen, so one dark scene can't cause over-cropping */
+    var barX = 0, barY = 0, minX = 1, minY = 1;
+    function findBars() {
+      if (!v || own || !v.videoWidth) return;
+      var N = 160, M = 90, c = document.createElement("canvas"); c.width = N; c.height = M;
+      var x = c.getContext("2d"), d; try { x.drawImage(v, 0, 0, N, M); d = x.getImageData(0, 0, N, M).data; } catch (e) { return; }
+      function lit(i, j) { var k = (j * N + i) * 4; return Math.max(d[k], d[k + 1], d[k + 2]) > 32; }
+      function dark(p, col) { var n = col ? M : N, hit = 0; for (var q2 = 0; q2 < n; q2++) if (col ? lit(p, q2) : lit(q2, p)) hit++; return hit < n * 0.03; }
+      function edge(size, col) { var a = 0, b = 0; while (a < size / 2 && dark(a, col)) a++; while (b < size / 2 && dark(size - 1 - b, col)) b++; return a >= size / 2 ? null : Math.min(a, b) / size; }
+      var ex = edge(N, true), ey = edge(M, false); if (ex === null || ey === null) return;
+      minX = Math.min(minX, ex); minY = Math.min(minY, ey);
+      barX = minX > 0.03 && minX < 0.35 ? minX + 1 / N : 0; barY = minY > 0.03 && minY < 0.35 ? minY + 1 / M : 0;
+    }
+    function draw() { findBars(); paint(g, PW, PH, false); cv.style.setProperty("--cef", CE_CSS[fi]); }
     function sched() { if (raf) return; raf = requestAnimationFrame(function () { raf = 0; draw(); }); }
     cv.width = PW; cv.height = PH; cv.style.aspectRatio = "16 / 9";
     function setRatio() { ox = oy = 0; draw(); }
@@ -4015,8 +4031,9 @@ $("storyFile").addEventListener("change", function () {
     function up(e) { delete ptr[e.pointerId]; pd = 0; } cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
     function close() { CE = null; try { if (v) { v.removeAttribute("src"); v.load(); } } catch (e) {} URL.revokeObjectURL(url); if (extraUrl) URL.revokeObjectURL(extraUrl); root.remove(); }
     CE = { close: close };
-    CE.pushed = 1; try { history.pushState({ ak: "cover" }, ""); } catch (e) {}
-    q(".ced-skip").onclick = function () { d.doneFor = f; close(); if (d === draft) drawDraft(); if (done) done(); };
+    try { history.pushState({ ak: "cover" }, ""); } catch (e) {}
+    function leave() { close(); skipPop++; history.back(); } /* remove the editor's own Back step */
+    q(".ced-skip").onclick = function () { d.doneFor = f; leave(); if (d === draft) drawDraft(); if (done) done(); };
     q(".ced-ok").onclick = function () {
       if (!src || !sw) { q(".ced-msg").textContent = "Please wait for the preview to load."; return; }
       if (v) v.pause();
@@ -4025,7 +4042,7 @@ $("storyFile").addEventListener("change", function () {
         if (!b) { q(".ced-msg").textContent = "Couldn't make the picture. Try again."; return; }
         if (vid) { d.cover = b; d.coverFor = f; }
         else { var nf = new File([b], (f.name || "photo").replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" }); var at = d.files.indexOf(f); if (at >= 0) d.files[at] = nf; d.doneFor = nf; }
-        close(); if (d === draft) drawDraft(); if (done) done();
+        leave(); if (d === draft) drawDraft(); if (done) done();
       }, "image/jpeg", 0.86);
     };
     $("app").appendChild(root);
