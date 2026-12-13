@@ -1314,6 +1314,22 @@ html:root[data-theme=light] body .dlchip{background:rgba(0,0,0,.08)}
 </style>
 </head>
 <body>
+<style>
+#akad{--b:#101412;--c:#1c2320;--t:#eef5f1;--l:#2c3833;--m:#a3b3aa;position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;background:var(--b);color:var(--t)}
+html[data-theme=light] #akad{--b:#f4f7f5;--c:#fff;--t:#14241c;--l:#cfded5;--m:#55665d}
+#akad [hidden]{display:none!important}
+#akad header{display:flex;align-items:center;gap:14px;background:#1e7f55;color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 16px 14px}
+#akad header h2{margin:0;font-size:22px;color:#fff}#akad header button{background:none;border:0;color:#fff;font-size:26px}
+#akad .adb{flex:1;overflow-y:auto;padding:8px 8px calc(24px + env(safe-area-inset-bottom))}
+#akad .adg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#akad h3{grid-column:1/-1;margin:12px 4px 2px;font-size:14px;color:var(--t)}
+#akad .adg button{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:68px;padding:8px 2px;border-radius:12px;background:var(--c);border:1px solid var(--l);color:var(--t);font-size:10.5px;font-weight:700;line-height:1.2;text-align:center}
+#akad .adg i{font-style:normal;font-size:20px}
+#akad .adg button.lock{border-style:dashed;color:var(--m)}
+#akad .adr{white-space:pre-wrap;word-break:break-word;background:var(--c);border:1px solid var(--l);border-radius:10px;padding:10px;margin:6px 0;font-size:13px}
+#akad p{color:var(--m);font-size:13px}
+</style>
+
 <style>#akd{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;background:#1c1e22;color:#e3e3e3;font-family:Roboto,system-ui,sans-serif;padding-top:env(safe-area-inset-top)}
 #akd[hidden]{display:none}#akd *{box-sizing:border-box}
 #akd button{background:none;border:0;color:inherit;font:inherit;padding:0;cursor:pointer}
@@ -3120,21 +3136,60 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
     $("pName").value = me.full_name; $("pEmail").value = mail; $("pPhone").value = phone; $("pUser").value = me.username; $("pBio").value = me.bio; $("pOnline").checked = me.show_online;
     $("pEmail").readOnly = !PREVIEW; say($("pf"), ""); sheet("s-settings");
   };
+  /* ----- admin panel: own screen above the Calls screen, so it shows in AK Phone too ----- */
+  var AD = null, adSub = false;
+  function adTables() { return [["👤","Users","profiles"],["📇","Contacts","contacts"],["➕","Follows","follows"],["💬","Chats","messages"],["👥","Groups","groups"],["🧑‍🤝‍🧑","Group people","group_members"],["🗨️","Group chats","group_messages"],["👁️","Group reads","group_reads"],["📝","Comments","post_comments"],["🏛️","Societies","societies"],["🪪","Society people","society_members"],["🔗","Society groups","society_groups"],["📢","News","society_announcements"],["🙈","Hidden status","status_hidden_from"]]; }
+  function adCount(t) { if (PREVIEW || !sb) return Promise.resolve("–"); return sb.from(t).select("*", { count: "exact", head: true }).then(function (r) { return r.error || r.count == null ? "–" : r.count; }, function () { return "–"; }); }
+  function adRows(t) { if (PREVIEW || !sb) return Promise.reject(); return sb.from(t).select("*").limit(500).then(function (r) { must(r); return r.data || []; }); }
+  function adPage(title) { adSub = true; history.pushState({ ak: "admin" }, ""); AD.querySelector("h2").textContent = title; AD.querySelector(".adg").hidden = true; var o = AD.querySelector(".ado"); o.hidden = false; o.textContent = "Loading…"; AD.querySelector(".adb").scrollTop = 0; return o; }
+  function adList(title, t) {
+    var o = adPage(title);
+    adRows(t).then(function (rows) {
+      o.textContent = ""; o.appendChild(el("p", null, rows.length + " shown (only what your account is allowed to see)"));
+      rows.forEach(function (r) { o.appendChild(el("div", "adr", Object.keys(r).filter(function (k) { return !/key|token|secret|pass|p256|endpoint/i.test(k) && r[k] != null && r[k] !== ""; }).slice(0, 6).map(function (k) { return k + ": " + String(r[k]).slice(0, 60); }).join("\n"))); });
+    }).catch(function () { o.textContent = "Couldn't load this list. The server may not allow it yet."; });
+  }
+  function adCsv(t) {
+    adRows(t).then(function (rows) {
+      if (!rows.length) return toast("Nothing to export.");
+      var k = Object.keys(rows[0]).filter(function (x) { return !/key|token|secret|pass/i.test(x); });
+      var txt = [k].concat(rows.map(function (r) { return k.map(function (x) { return r[x]; }); })).map(function (a) { return a.map(function (v) { v = String(v == null ? "" : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; }).join(","); }).join("\n");
+      var a = el("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/csv" })); a.download = t + ".csv"; a.click();
+    }).catch(function () { toast("Export failed."); });
+  }
+  function adStats() {
+    var o = adPage("Overview"), all = adTables();
+    Promise.all(all.map(function (x) { return adCount(x[2]); })).then(function (n) { o.textContent = ""; all.forEach(function (x, i) { o.appendChild(el("div", "adr", x[0] + " " + x[1] + ": " + n[i])); }); });
+  }
+  function adClose() { AD.remove(); AD = null; }
+  window.addEventListener("popstate", function (e) {
+    var c = $("akc"); if (!AD || (c && !c.hidden)) return; e.stopImmediatePropagation();
+    if (adSub) { adSub = false; AD.querySelector("h2").textContent = "Admin Panel"; AD.querySelector(".adg").hidden = false; AD.querySelector(".ado").hidden = true; } else adClose();
+  }, true);
   $("mAdmin").onclick = function () {
-    if (!isAdmin()) return;
-    var box = $("adminBody"); box.textContent = "";
-    box.appendChild(el("div", "note", PREVIEW ? "Preview: these figures come from this device only. Real users and transactions need the backend." : "The admin backend is not connected yet."));
-    if (PREVIEW) {
-      var all = txs(), st = el("div", "stats");
-      var sum = function (t) { return naira(all.filter(function (x) { return x.type === t; }).reduce(function (a, x) { return a + x.amount; }, 0)); };
-      [["Accounts on this device", sb.wallet.accounts()], ["Messages", sb.wallet.count()], ["Deposits", sum("deposit")], ["Withdrawals", sum("withdraw")], ["Transfers", sum("transfer")], ["Balance", naira(balance())]].forEach(function (r) {
-        var d = el("div", null, r[0]); d.prepend(el("b", null, String(r[1]))); st.appendChild(d);
-      });
-      box.append(st, el("h3", null, "All transactions"));
-      all.forEach(function (x) { box.appendChild(txRow(x)); });
-      if (!all.length) box.appendChild(el("div", "empty", "No transactions yet."));
-    }
-    sheet("s-admin");
+    if (!isAdmin() || AD) return;
+    AD = el("div"); AD.id = "akad"; adSub = false;
+    AD.innerHTML = '<header><button type="button" aria-label="Back">←</button><h2>Admin Panel</h2></header><div class="adb"><div class="adg"></div><div class="ado" hidden></div></div>';
+    AD.querySelector("header button").onclick = function () { history.back(); };
+    var g = AD.querySelector(".adg");
+    function head(t) { g.appendChild(el("h3", null, t)); }
+    function add(i, label, fn) { var b = btn(fn ? "" : "lock", "", fn || function () { toast(label + " needs the server setup first."); }); b.append(el("i", null, fn ? i : "🔒"), el("span", null, label)); g.appendChild(b); }
+    head("View"); add("📊", "Overview", adStats);
+    adTables().forEach(function (x) { add(x[0], x[1], function () { adList(x[1], x[2]); }); });
+    head("Tools");
+    add("☀️", "Light", function () { theme("light"); });
+    add("🌙", "Dark", function () { theme("dark"); });
+    add("🔄", "Reload", function () { location.reload(); });
+    add("🧹", "Clear cache", function () { if (!window.caches) return location.reload(); caches.keys().then(function (k) { return Promise.all(k.map(function (n) { return caches.delete(n); })); }).then(function () { location.reload(); }); });
+    add("📶", "Test server", function () { adCount("profiles").then(function (n) { toast(n === "–" ? "Server not reachable." : "Server is working."); }); });
+    add("🔗", "Copy link", function () { navigator.clipboard.writeText(location.href.split("#")[0]).then(function () { toast("Link copied."); }); });
+    add("⬇️", "Export users", function () { adCsv("profiles"); });
+    add("⬇️", "Export groups", function () { adCsv("groups"); });
+    add("⬇️", "Export societies", function () { adCsv("societies"); });
+    head("Control (locked until server setup)");
+    ["Ban user","Unban user","Suspend user","Delete user","Verify user","Reset password","Force logout","Warn user","Mute user","Make admin","Remove admin","Edit user","Delete post","Delete comment","Delete message","Delete status","Delete group","Delete society","Remove member","Broadcast","Maintenance","Stop sign-ups","Stop calls","Stop video calls","Stop posting","Stop uploads","Stop group creation","View reports","Block words","Activity log","Set app notice"].forEach(function (l) { add("", l); });
+    document.body.insertBefore(AD, $("akc"));
+    history.pushState({ ak: "admin" }, "");
   };
   function saveMe(change) { return sb.from("profiles").update(change).eq("id", me.id).then(function (r) { must(r); Object.assign(me, change); }); }
   onSubmit("pf", function (f) {
