@@ -30,18 +30,56 @@ jobs:
           echo '{"name":"ak-phone","version":"1.0.0","private":true}' > package.json
       - run: npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
       - run: npx cap add android
-      - name: Add direct calling and permissions
+      - name: Add direct calling, dialer role and call screen
         run: |
-          for p in CALL_PHONE CAMERA RECORD_AUDIO MODIFY_AUDIO_SETTINGS; do
+          for p in CALL_PHONE CAMERA RECORD_AUDIO MODIFY_AUDIO_SETTINGS USE_FULL_SCREEN_INTENT POST_NOTIFICATIONS; do
             sed -i "s#</manifest>#<uses-permission android:name=\"android.permission.$p\" />\n</manifest>#" android/app/src/main/AndroidManifest.xml
           done
+          python3 - <<'PY'
+          p = 'android/app/src/main/AndroidManifest.xml'
+          s = open(p, encoding='utf-8').read()
+          filters = '''
+              <intent-filter>
+                <action android:name="android.intent.action.DIAL" />
+                <category android:name="android.intent.category.DEFAULT" />
+              </intent-filter>
+              <intent-filter>
+                <action android:name="android.intent.action.DIAL" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="tel" />
+              </intent-filter>
+              <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="tel" />
+              </intent-filter>
+          '''
+          extra = '''
+            <service android:name=".AKInCallService" android:permission="android.permission.BIND_INCALL_SERVICE" android:exported="true">
+              <meta-data android:name="android.telecom.IN_CALL_SERVICE_UI" android:value="true" />
+              <intent-filter>
+                <action android:name="android.telecom.InCallService" />
+              </intent-filter>
+            </service>
+            <activity android:name=".InCallActivity" android:exported="false" android:launchMode="singleTask" android:taskAffinity="" android:excludeFromRecents="true" />
+          '''
+          assert '</activity>' in s and '</application>' in s
+          s = s.replace('</activity>', filters + '</activity>', 1)
+          s = s.replace('</application>', extra + '</application>', 1)
+          open(p, 'w', encoding='utf-8').write(s)
+          PY
           cat > android/app/src/main/java/com/akphone/app/MainActivity.java <<'JAVA'
           package com.akphone.app;
           import android.Manifest;
           import android.app.AlertDialog;
+          import android.app.role.RoleManager;
+          import android.content.Context;
           import android.content.Intent;
+          import android.content.SharedPreferences;
           import android.content.pm.PackageManager;
           import android.net.Uri;
+          import android.os.Build;
           import android.os.Bundle;
           import android.webkit.JavascriptInterface;
           import com.getcapacitor.BridgeActivity;
@@ -52,6 +90,35 @@ jobs:
               super.onCreate(b);
               getBridge().getWebView().addJavascriptInterface(this, "AKNative");
               getBridge().getWebView().reload();
+              askDialer();
+            }
+            private void askDialer() {
+              if (Build.VERSION.SDK_INT < 29) return;
+              RoleManager rm = (RoleManager) getSystemService(Context.ROLE_SERVICE);
+              SharedPreferences sp = getSharedPreferences("ak", MODE_PRIVATE);
+              if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_DIALER)
+                  && !rm.isRoleHeld(RoleManager.ROLE_DIALER) && !sp.getBoolean("asked", false)) {
+                sp.edit().putBoolean("asked", true).apply();
+                startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_DIALER), 99);
+              } else {
+                askNotif();
+              }
+            }
+            private void askNotif() {
+              if (Build.VERSION.SDK_INT >= 33
+                  && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 78);
+              }
+            }
+            @Override protected void onActivityResult(int req, int res, Intent data) {
+              super.onActivityResult(req, res, data);
+              if (req == 99) askNotif();
+            }
+            @JavascriptInterface public void makeDefault() {
+              runOnUiThread(() -> {
+                getSharedPreferences("ak", MODE_PRIVATE).edit().putBoolean("asked", false).apply();
+                askDialer();
+              });
             }
             @JavascriptInterface public void call(final String n) {
               runOnUiThread(() -> new AlertDialog.Builder(this).setMessage("Call " + n + "?")
@@ -70,6 +137,185 @@ jobs:
             @Override public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
               super.onRequestPermissionsResult(code, perms, res);
               if (code == 77 && res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) dial();
+            }
+          }
+          JAVA
+          cat > android/app/src/main/java/com/akphone/app/AKInCallService.java <<'JAVA'
+          package com.akphone.app;
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.telecom.Call;
+          import android.telecom.InCallService;
+
+          public class AKInCallService extends InCallService {
+            static AKInCallService inst;
+            static Call current;
+
+            @Override public void onCallAdded(Call call) {
+              super.onCallAdded(call);
+              inst = this;
+              current = call;
+              Intent i = new Intent(this, InCallActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+              if (call.getState() == Call.STATE_RINGING && Build.VERSION.SDK_INT >= 26) {
+                Uri h = call.getDetails().getHandle();
+                String num = h == null ? "Unknown" : h.getSchemeSpecificPart();
+                NotificationManager nm = getSystemService(NotificationManager.class);
+                NotificationChannel ch = new NotificationChannel("akcall", "Calls", NotificationManager.IMPORTANCE_HIGH);
+                ch.setSound(null, null);
+                nm.createNotificationChannel(ch);
+                PendingIntent pi = PendingIntent.getActivity(this, 0, i,
+                  PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+                Notification n = new Notification.Builder(this, "akcall")
+                  .setSmallIcon(android.R.drawable.sym_call_incoming)
+                  .setContentTitle("Incoming call")
+                  .setContentText(num)
+                  .setCategory(Notification.CATEGORY_CALL)
+                  .setOngoing(true)
+                  .setContentIntent(pi)
+                  .setFullScreenIntent(pi, true)
+                  .build();
+                nm.notify(1, n);
+              }
+              try { startActivity(i); } catch (Exception e) { }
+            }
+
+            @Override public void onCallRemoved(Call call) {
+              super.onCallRemoved(call);
+              if (current == call) current = null;
+              getSystemService(NotificationManager.class).cancel(1);
+            }
+          }
+          JAVA
+          cat > android/app/src/main/java/com/akphone/app/InCallActivity.java <<'JAVA'
+          package com.akphone.app;
+          import android.app.Activity;
+          import android.app.NotificationManager;
+          import android.graphics.Color;
+          import android.net.Uri;
+          import android.os.Bundle;
+          import android.telecom.Call;
+          import android.telecom.CallAudioState;
+          import android.telecom.VideoProfile;
+          import android.view.Gravity;
+          import android.view.View;
+          import android.view.WindowManager;
+          import android.widget.Button;
+          import android.widget.LinearLayout;
+          import android.widget.TextView;
+
+          public class InCallActivity extends Activity {
+            private TextView who, status;
+            private Button answer, end, mute, spk;
+            private boolean muted, speaker;
+            private final Call.Callback cb = new Call.Callback() {
+              @Override public void onStateChanged(Call c, int s) { refresh(); }
+            };
+
+            private Button btn(String t, int color) {
+              Button b = new Button(this);
+              b.setText(t);
+              b.setTextColor(Color.WHITE);
+              b.setBackgroundColor(color);
+              LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 150);
+              lp.setMargins(60, 20, 60, 20);
+              b.setLayoutParams(lp);
+              return b;
+            }
+
+            @Override protected void onCreate(Bundle b) {
+              super.onCreate(b);
+              getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+                | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                | WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD);
+              getSystemService(NotificationManager.class).cancel(1);
+              LinearLayout root = new LinearLayout(this);
+              root.setOrientation(LinearLayout.VERTICAL);
+              root.setGravity(Gravity.CENTER);
+              root.setBackgroundColor(Color.BLACK);
+              who = new TextView(this);
+              who.setTextColor(Color.WHITE);
+              who.setTextSize(34);
+              who.setGravity(Gravity.CENTER);
+              status = new TextView(this);
+              status.setTextColor(Color.LTGRAY);
+              status.setTextSize(18);
+              status.setGravity(Gravity.CENTER);
+              status.setPadding(0, 10, 0, 80);
+              answer = btn("Answer", Color.rgb(30, 150, 60));
+              mute = btn("Mute", Color.DKGRAY);
+              spk = btn("Speaker", Color.DKGRAY);
+              end = btn("End call", Color.rgb(200, 40, 40));
+              root.addView(who);
+              root.addView(status);
+              root.addView(answer);
+              root.addView(mute);
+              root.addView(spk);
+              root.addView(end);
+              setContentView(root);
+
+              answer.setOnClickListener(v -> {
+                Call c = AKInCallService.current;
+                if (c != null) c.answer(VideoProfile.STATE_AUDIO_ONLY);
+              });
+              end.setOnClickListener(v -> {
+                Call c = AKInCallService.current;
+                if (c == null) { finish(); return; }
+                if (c.getState() == Call.STATE_RINGING) c.reject(false, null);
+                else c.disconnect();
+              });
+              mute.setOnClickListener(v -> {
+                if (AKInCallService.inst == null) return;
+                muted = !muted;
+                AKInCallService.inst.setMuted(muted);
+                mute.setText(muted ? "Unmute" : "Mute");
+              });
+              spk.setOnClickListener(v -> {
+                if (AKInCallService.inst == null) return;
+                speaker = !speaker;
+                AKInCallService.inst.setAudioRoute(speaker ? CallAudioState.ROUTE_SPEAKER : CallAudioState.ROUTE_EARPIECE);
+                spk.setText(speaker ? "Earpiece" : "Speaker");
+              });
+            }
+
+            @Override protected void onStart() {
+              super.onStart();
+              Call c = AKInCallService.current;
+              if (c == null) { finish(); return; }
+              c.registerCallback(cb);
+              refresh();
+            }
+
+            @Override protected void onStop() {
+              super.onStop();
+              Call c = AKInCallService.current;
+              if (c != null) c.unregisterCallback(cb);
+            }
+
+            private void refresh() {
+              Call c = AKInCallService.current;
+              if (c == null) { finish(); return; }
+              int s = c.getState();
+              if (s == Call.STATE_DISCONNECTED) { finish(); return; }
+              Uri h = c.getDetails().getHandle();
+              who.setText(h == null ? "Unknown" : h.getSchemeSpecificPart());
+              String t = "Calling...";
+              if (s == Call.STATE_RINGING) t = "Incoming call";
+              else if (s == Call.STATE_ACTIVE) t = "In call";
+              else if (s == Call.STATE_HOLDING) t = "On hold";
+              status.setText(t);
+              boolean ring = s == Call.STATE_RINGING;
+              answer.setVisibility(ring ? View.VISIBLE : View.GONE);
+              mute.setVisibility(ring ? View.GONE : View.VISIBLE);
+              spk.setVisibility(ring ? View.GONE : View.VISIBLE);
+              end.setText(ring ? "Decline" : "End call");
             }
           }
           JAVA
