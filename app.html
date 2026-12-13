@@ -925,6 +925,12 @@ html[data-theme=light] #s-watch .ytDur{background:rgba(0,0,0,.8)!important;color
 html[data-theme=light] #s-watch .ytCa{background:#1c3a66!important;color:#fff!important}
 html[data-theme=light] #s-watch .ytIc button{color:#0f0f0f!important}
 html[data-theme=light] #s-watch .ytCh,html[data-theme=light] #s-watch .ytCn{color:#0f0f0f!important}
+
+/* ---- Private chat, light mode: plain white room, AK AI colours for the bubbles (colour only) ---- */
+html[data-theme=light] #room,html[data-theme=light] #app #msgs{background:#ffffff!important;background-image:none!important}
+html[data-theme=light] #app #msgs .bub{background:#f2f2f2!important;color:#111111!important;border-color:#f2f2f2!important}
+html[data-theme=light] #app #msgs .bub.me{background:#d9f7e5!important;color:#111111!important;border-color:#d9f7e5!important}
+html[data-theme=light] #app #msgs .bub.me small,html[data-theme=light] #app #msgs .bub small{color:#555555!important}
 </style>
 <style id="akfix">
 /* videos in the feed show the whole picture (no cropping) */
@@ -3847,26 +3853,12 @@ $("storyFile").addEventListener("change", function () {
   $("cText").addEventListener("input", ready); $("evName").addEventListener("input", ready);
   $("cVid").addEventListener("change", function () { addPicked(this); });
   $("cMedia").addEventListener("change", function () { addPicked(this); });
-  function landscapeOK(f) {
-    return new Promise(function (res) {
-      var u = URL.createObjectURL(f), v = document.createElement("video");
-      v.preload = "metadata"; v.muted = true;
-      v.onloadedmetadata = function () { var w = v.videoWidth, h = v.videoHeight; URL.revokeObjectURL(u); res(w > 0 && h > 0 && w / h >= 1.6 && w / h <= 1.9); };
-      v.onerror = function () { URL.revokeObjectURL(u); res(false); };
-      v.src = u;
-    });
-  }
   function addPicked(inp) {
     var list = [].slice.call(inp.files).map(fixType); inp.value = "";
     var MAX = 50 * 1024 * 1024;
     var big = list.filter(function (f) { return f.size > MAX; }).length;
     var good = list.filter(function (f) { return okFile(f) && f.size <= MAX; });
-    var vids = good.filter(isVideo), rest = good.filter(function (f) { return !isVideo(f); });
-    Promise.all(vids.map(landscapeOK)).then(function (ok) {
-      var okV = vids.filter(function (f, i) { return ok[i]; }), bad = vids.length - okV.length;
-      draft.files = draft.files.concat(rest, okV).slice(0, 10); drawDraft();
-      if (bad) say($("createForm"), bad === 1 ? "One video was not posted: only landscape 16:9 videos can be posted." : bad + " videos were not posted: only landscape 16:9 videos can be posted.");
-    });
+    draft.files = draft.files.concat(good).slice(0, 10); drawDraft();
     say($("createForm"), big ? "Files above 50 MB can't be uploaded yet. Pick a smaller one." : good.length < list.length ? "Some files were skipped. Choose photos or videos." : "");
   }
   $("cMusic").addEventListener("change", function () { var f = this.files[0]; this.value = ""; if (!f) return; if (!(/^audio\//.test(f.type) || /\.(mp3|m4a|aac|wav|ogg|opus|amr|flac)$/i.test(f.name || ""))) return say($("createForm"), "That isn't an audio file. For a video, use the Videos button."); if (f.size > 15 * 1024 * 1024) return say($("createForm"), "Music must be 15 MB or less."); draft.music = f; drawDraft(); });
@@ -3922,6 +3914,10 @@ $("storyFile").addEventListener("change", function () {
     return /^image\/(jpeg|png|webp)$/.test(f.type) && draft.doneFor !== f;
   }
   function openEditor(done) {
+    if (CE) { try { CE.close(); } catch (e) {} CE = null; }
+    try { return openEditorInner(done); } catch (e) { say($("createForm"), "The video cover editor could not open. Please pick the video again."); }
+  }
+  function openEditorInner(done) {
     var d = draft, f = d.files[0]; if (!f) return say($("createForm"), "Choose a video or picture first.");
     if (CE) return;
     var vid = isVideo(f), url = URL.createObjectURL(f), root = el("div", "ced"), W = CE_W, H = CE_H, PW = 640, PH = 360, fi = 0, raf = 0, dur = 0, zoom = 1, ox = 0, oy = 0, src = null, sw = 0, sh = 0, v = null, own = null, extraUrl = "";
