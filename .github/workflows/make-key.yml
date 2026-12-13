@@ -1,0 +1,25 @@
+name: Make signing key (run once)
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Make key
+        env:
+          AK_SIGN_PASSWORD: ${{ secrets.AK_SIGN_PASSWORD }}
+        run: |
+          test ! -f ak-sign.p12 || { echo "Key already exists. Nothing changed."; exit 0; }
+          test ${#AK_SIGN_PASSWORD} -ge 20 || { echo "Password missing or too short"; exit 1; }
+          keytool -genkeypair -keystore ak-sign.p12 -storetype PKCS12 -storepass:env AK_SIGN_PASSWORD -alias akphone -keyalg RSA -keysize 4096 -validity 10950 -dname "CN=AK Phone"
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add ak-sign.p12
+          git commit -m "Add locked signing key"
+          git push
