@@ -4206,10 +4206,23 @@ $("storyFile").addEventListener("change", function () {
     if (j.room && people[j.room]) openRoom(people[j.room]);
     toast("The app restarted while you were choosing a file. Please choose it again.");
   }
+  var reconnecting = false, reconAt = 0;
+  function reconnect() {
+    if (!OFFLINE || reconnecting || Date.now() - reconAt < 20000) return;
+    var real = null;
+    try { real = window.supabase && SUPABASE_URL && SUPABASE_KEY ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { detectSessionInUrl: false } }) : null; } catch (e) {}
+    if (!real) return;
+    reconnecting = true; reconAt = Date.now();
+    var off = sb; sb = real; OFFLINE = false;
+    real.auth.getSession().then(function (r) {
+      if (r.data && r.data.session) return enter(r.data.session);
+      sb = off; OFFLINE = true;
+    }).catch(function () { sb = off; OFFLINE = true; }).then(function () { reconnecting = false; });
+  }
   window.addEventListener("offline", function () { if (me) netShow(); });
-  setInterval(function () { if (!OFFLINE || document.hidden || !SUPABASE_URL) return; fetch(SUPABASE_URL + "/auth/v1/health", { mode: "no-cors", cache: "no-store" }).then(function () { var t0 = +sessionStorage.getItem("ak_rl") || 0; if (Date.now() - t0 < 60000) return; try { sessionStorage.setItem("ak_rl", String(Date.now())); } catch (x) {} location.reload(); }).catch(function () {}); }, 15000);
+  setInterval(function () { if (!OFFLINE || document.hidden || !SUPABASE_URL) return; fetch(SUPABASE_URL + "/auth/v1/health", { mode: "no-cors", cache: "no-store" }).then(function () { reconnect(); }).catch(function () {}); }, 15000);
   window.addEventListener("online", function () {
-    if (OFFLINE) { location.reload(); return; }
+    if (OFFLINE) { reconnect(); return; }
     var nb = $("netbar"); if (nb) nb.hidden = true;
     if (me) { flushOutbox(); refresh(); loadStories(); loadFollowing(); loadNotifCount(); }
   });
@@ -5085,6 +5098,52 @@ $("storyFile").addEventListener("change", function () {
     function av(id) { return avatar(people[id] || { full_name: "?" }); }
     function t9(s) { return s.toLowerCase().replace(/[a-z]/g, function (c) { return "22233344455566677778889999"[c.charCodeAt(0) - 97]; }); }
 
+
+    var navPushed = false, rTab = "airtime", rNet = "MTN", rNum = "", rAmt = 0, rCust = "", rDur = "Best offers", rPlan = null;
+    var NETS = ["MTN", "Airtel", "Glo", "9mobile"], AMTS = [50, 100, 200, 500, 1000, 2000];
+    var PLANS = [["110MB", "1 day", 100], ["1GB", "1 day", 500], ["2GB", "2 days", 750], ["3.2GB", "2 days", 1000], ["3.5GB", "7 days", 1500], ["11GB", "7 days", 3500]];
+    var DURS = { "Best offers": PLANS, "Daily": PLANS.slice(0, 4), "Weekly": PLANS.slice(4) };
+    function wal() { var w = {}; try { w = JSON.parse(localStorage.getItem(key("wal"))) || {}; } catch (e) {} if (typeof w.bal !== "number") w.bal = 0; if (typeof w.acct !== "string") w.acct = "0123456789"; return w; }
+    function walSave(w) { try { localStorage.setItem(key("wal"), JSON.stringify(w)); } catch (e) {} }
+    function naira(n) { return "\u20A6" + Number(n).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function openRech() { history.pushState({ ak: "phone" }, ""); view = "rech"; draw(); }
+    function pay(amount) {
+      var num = rNum.replace(/\D/g, "");
+      if (num.length < 10 || num.length > 13) return warn("Enter a valid phone number.");
+      if (!amount || amount < 50) return warn("Choose an amount or a plan first.");
+      if (wal().bal < amount) return warn("Insufficient balance. Fund your wallet and try again.");
+      warn("Demo mode: recharge will work when the payment service is connected.");
+    }
+    function drawRech() {
+      P.textContent = "";
+      var h2 = el("div", "akhd"), bk = btn("go", "\u2190", function () { if (PHONE_APP) history.back(); else { view = "home"; draw(); } });
+      var bc = el("div", "akbal"), br = el("div", "akbr"); br.append(el("span", "akbn", naira(wal().bal))); bc.append(br, el("div", "aksub", "Wallet balance"));
+      h2.append(bk, bc, el("span")); 
+      var box = el("div", "aklist");
+      var nets = el("div", "akrow"); nets.style.overflowX = "auto";
+      NETS.forEach(function (n) { nets.appendChild(btn("chip" + (rNet === n ? " on" : ""), n, function () { rNet = n; drawRech(); })); });
+      var nr = el("div", "akrow"), ni = el("input"); ni.type = "tel"; ni.inputMode = "tel"; ni.placeholder = "Phone number"; ni.value = rNum; ni.oninput = function () { rNum = ni.value; }; nr.append(ni);
+      var tabs = el("div", "akrow"); tabs.style.justifyContent = "center";
+      [["airtime", "Airtime"], ["data", "Data"]].forEach(function (t) { tabs.appendChild(btn("chip" + (rTab === t[0] ? " on" : ""), t[1], function () { rTab = t[0]; drawRech(); })); });
+      P.append(h2, nets, nr, tabs, box);
+      var grid = el("div", "akpl");
+      if (rTab === "airtime") {
+        AMTS.forEach(function (a) { var c = btn("akpc" + (rAmt === a && !rCust ? " on" : ""), "", function () { rAmt = a; rCust = ""; drawRech(); }); c.append(el("b", null, "\u20A6" + a.toLocaleString("en-NG"))); grid.appendChild(c); });
+        var cr = el("div", "akrow"), ci = el("input"); ci.type = "number"; ci.inputMode = "numeric"; ci.placeholder = "\u20A6 50 - 50,000"; ci.value = rCust; ci.oninput = function () { rCust = ci.value; rAmt = +ci.value || 0; pb.textContent = rAmt ? "Pay \u20A6" + rAmt.toLocaleString("en-NG") : "Pay"; }; cr.append(ci);
+        var pb = btn("chip on", rAmt ? "Pay \u20A6" + rAmt.toLocaleString("en-NG") : "Pay", function () { pay(rCust ? +rCust : rAmt); });
+        cr.append(pb); box.append(grid, cr);
+      } else {
+        var dr = el("div", "akrow"); dr.style.overflowX = "auto";
+        Object.keys(DURS).forEach(function (d) { dr.appendChild(btn("chip" + (rDur === d ? " on" : ""), d, function () { rDur = d; rPlan = null; drawRech(); })); });
+        DURS[rDur].forEach(function (pl) { var c = btn("akpc" + (rPlan === pl ? " on" : ""), "", function () { rPlan = pl; drawRech(); }); c.append(el("b", null, pl[0]), el("small", null, pl[1]), el("span", null, "\u20A6" + pl[2].toLocaleString("en-NG"))); grid.appendChild(c); });
+        var pb2 = btn("chip on", rPlan ? "Pay \u20A6" + rPlan[2].toLocaleString("en-NG") : "Pay", function () { pay(rPlan ? rPlan[2] : 0); }); pb2.style.margin = "12px 14px";
+        box.append(dr, grid, pb2);
+      }
+      box.append(el("p", "akh", "Demo screen: plans and prices are samples until the recharge service is connected."));
+    }
+
+
+    (function () { var c = document.createElement("style"); c.textContent = "#akp .akhd{gap:8px}#akp .akhd>div:first-child b{font-size:24px!important}#akp .akbal{flex:1;min-width:0;text-align:center;color:#fff}#akp .akbr{display:flex;align-items:center;justify-content:center;gap:6px}#akp .akbn{font-size:22px;font-weight:700;white-space:nowrap}#akp .akgen{background:rgba(255,255,255,.22)!important;border:0!important;color:#fff!important;width:26px;height:26px;border-radius:50%!important;padding:0!important;font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center}#akp .aksub{font-size:11px;opacity:.92;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#akp .akpl{display:flex;flex-wrap:wrap;gap:10px;padding:6px 14px}#akp .akpc{flex:1 1 calc(50% - 10px);min-width:120px;border:1.5px solid rgba(127,127,127,.35)!important;background:rgba(127,127,127,.12)!important;border-radius:14px!important;padding:14px 8px!important;text-align:center;color:inherit!important}#akp .akpc.on{border-color:#1e7f55!important;background:rgba(30,127,85,.24)!important}#akp .akpc b{display:block;font-size:19px!important}#akp .akpc small{display:block;opacity:.75;font-size:12px}#akp .akpc span{display:block;margin-top:6px;color:#1e7f55;font-weight:600}"; document.head.appendChild(c); })();
     function open(v) {
       if (!me) return; social = false; video = v; view = "home"; chip = "All"; q = ""; fq = fmsg = ""; found = []; picks = null;
       pin = peer ? { name: nm(peer), ids: peer.isGroup ? ((gGet(peer.id) || {}).members || []).filter(function (i) { return i !== me.id; }) : [peer.id] } : null;
@@ -5225,17 +5284,21 @@ $("storyFile").addEventListener("change", function () {
       P.append(h, box);
     }
     function draw() {
-      if (P.hidden) return; if (!me) return drawGuest(); if (!installed()) return install(); if (view === "hist" && !picks) return drawHist(); if (view === "tone" && !picks) return drawTone(); if (view === "me" && !picks) return drawMe();
+      if (P.hidden) return; if (!me) return drawGuest(); if (!installed()) return install(); if (view === "hist" && !picks) return drawHist(); if (view === "tone" && !picks) return drawTone(); if (view === "me" && !picks) return drawMe(); if (view === "rech" && !picks) return drawRech();
       var typing = document.activeElement && document.activeElement.id === "akFind";
       P.textContent = "";
       var top = el("div", "akrow"), s = el("input"); s.placeholder = "Search contacts"; s.value = q; s.oninput = function () { q = s.value.trim().toLowerCase(); list(); };
       var mb = btn("go", "⋮", function () { history.pushState({ ak: "phone" }, ""); view = "hist"; histTab = "audio"; draw(); });
       top.append(s);
-      var hd = el("div", "akhd"), tt = el("div"); tt.append(el("small", null, "AK PHONE"), el("b", null, "Calls")); hd.append(tt, mb);
+      var hd = el("div", "akhd"), tt = el("div"); tt.append(el("small", null, "AK PHONE"), el("b", null, "Calls"));
+      var w0 = wal(), bc = el("div", "akbal"), br = el("div", "akbr"); br.append(el("span", "akbn", naira(w0.bal)));
+      if (!w0.acct) br.append(btn("akgen", "\u21BB", function () { w0.acct = "9" + String(Math.floor(Math.random() * 1e9)).padStart(9, "0"); walSave(w0); draw(); }));
+      bc.append(br, el("div", "aksub", w0.acct ? w0.acct + " \u00B7 Demo account" : "No account number yet")); hd.append(tt, bc, mb);
       var sw = el("div", "akrow aksw");
       [false, true].forEach(function (v) { sw.appendChild(btn("chip" + (video === v ? " on" : ""), v ? "🎥 Video call" : "📞 Audio call", function () { video = v; draw(); })); });
       var chips = el("div", "akrow"); chips.style.overflowX = "auto";
       ["All", "Missed", "Rejected"].forEach(function (c) { chips.appendChild(btn("chip" + (chip === c ? " on" : ""), c, function () { chip = c; view = "home"; draw(); })); });
+      chips.appendChild(btn("chip", "\uD83D\uDCF6 Recharge", openRech));
       var fav = el("div", "akfav"), fids = known().filter(function (i) { return people[i]; }).slice(0, 5);
       if (fids.length) { fav.append(el("p", "akh", "Favourites")); var fr2 = el("div", "akfr"); fids.forEach(function (i) { var f = btn("akf", ""); f.append(av(i), el("span", null, name(i).replace(/^@/, "").split(" ")[0])); f.onclick = function () { start([i], video); }; fr2.append(f); }); fav.append(fr2); } else fav.style.display = "none";
       box = el("div", "aklist"); P.append(hd, top, sw, fav, chips, box);
@@ -5252,7 +5315,7 @@ $("storyFile").addEventListener("change", function () {
       }
       var nav = el("div", picks ? "akrow" : "aknav"); nav.style.justifyContent = "space-around";
       if (picks) nav.append(btn("chip", "Cancel", function () { picks = null; P.hidden = true; screen(); }));
-      else [["home", "🕘", "Home"], ["con", "👥", "Contacts"], ["keys", "⌨️", "Keypad"]].forEach(function (v) { var on = v[0] === "keys" ? view === "keys" : view === "home" && (v[0] === "con") === (chip === "Contacts"); var nb = btn("navb" + (on ? " on" : ""), ""); var ic = el("i"); ic.innerHTML = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + { home: '<path d="M3 11.5L12 4l9 7.5"/><path d="M5.5 10v10h5v-6h3v6h5V10"/>', con: '<circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/><path d="M21 21v-2a4 4 0 0 0-3-3.85"/>', keys: '<g fill="currentColor" stroke="none"><circle cx="6" cy="6" r="1.5"/><circle cx="12" cy="6" r="1.5"/><circle cx="18" cy="6" r="1.5"/><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/><circle cx="6" cy="18" r="1.5"/><circle cx="12" cy="18" r="1.5"/><circle cx="18" cy="18" r="1.5"/></g>' }[v[0]] + "</svg>"; nb.append(ic, el("span", null, v[2])); nb.onclick = function () { if (v[0] !== "keys") { chip = v[0] === "con" ? "Contacts" : "All"; q = ""; } view = v[0] === "keys" ? "keys" : "home"; fq = fmsg = ""; found = []; draw(); if (view === "keys") { $("akFind").focus(); need(known()).then(list, function () {}); } if (v[0] === "con") need(known()).then(list, function () {}); }; nav.appendChild(nb); });
+      else [["home", "🕘", "Home"], ["con", "👥", "Contacts"], ["keys", "⌨️", "Keypad"]].forEach(function (v) { var on = v[0] === "keys" ? view === "keys" : view === "home" && (v[0] === "con") === (chip === "Contacts"); var nb = btn("navb" + (on ? " on" : ""), ""); var ic = el("i"); ic.innerHTML = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + { home: '<path d="M3 11.5L12 4l9 7.5"/><path d="M5.5 10v10h5v-6h3v6h5V10"/>', con: '<circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/><path d="M21 21v-2a4 4 0 0 0-3-3.85"/>', keys: '<g fill="currentColor" stroke="none"><circle cx="6" cy="6" r="1.5"/><circle cx="12" cy="6" r="1.5"/><circle cx="18" cy="6" r="1.5"/><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/><circle cx="6" cy="18" r="1.5"/><circle cx="12" cy="18" r="1.5"/><circle cx="18" cy="18" r="1.5"/></g>' }[v[0]] + "</svg>"; nb.append(ic, el("span", null, v[2])); nb.onclick = function () { if (PHONE_APP) { var away = v[0] === "keys" || v[0] === "con"; if (away && !navPushed) { navPushed = true; history.pushState({ ak: "phone" }, ""); } else if (!away && navPushed) { history.back(); return; } } if (v[0] !== "keys") { chip = v[0] === "con" ? "Contacts" : "All"; q = ""; } view = v[0] === "keys" ? "keys" : "home"; fq = fmsg = ""; found = []; draw(); if (view === "keys") { $("akFind").focus(); need(known()).then(list, function () {}); } if (v[0] === "con") need(known()).then(list, function () {}); }; nav.appendChild(nb); });
       P.appendChild(nav); list(); if (typing && finder) finder.focus();
     }
 
@@ -5518,7 +5581,8 @@ $("storyFile").addEventListener("change", function () {
       if (aiBox && !aiBox.hidden) return;
       if (!me && !P.hidden && gv === "hist") { e.stopImmediatePropagation(); gv = "home"; drawGuest(); return; }
       if (!me && authMode) { e.stopImmediatePropagation(); authMode = false; return; }
-      if (PHONE_APP && !P.hidden && C.hidden && !picks && (view === "hist" || view === "tone" || view === "me")) { e.stopImmediatePropagation(); stopTone(); view = (view === "tone" || view === "me") ? "hist" : "home"; draw(); return; }
+      if (PHONE_APP && !P.hidden && C.hidden && !picks && navPushed && (view === "keys" || chip === "Contacts")) { e.stopImmediatePropagation(); navPushed = false; view = "home"; chip = "All"; q = ""; fq = fmsg = ""; found = []; draw(); return; }
+      if (PHONE_APP && !P.hidden && C.hidden && !picks && (view === "hist" || view === "tone" || view === "me" || view === "rech")) { e.stopImmediatePropagation(); stopTone(); view = (view === "tone" || view === "me") ? "hist" : "home"; draw(); return; }
       if ((P.hidden || PHONE_APP) && C.hidden && !picks) return; e.stopImmediatePropagation();
       if (call) { history.pushState({ ak: "phone" }, ""); if (picks) { picks = null; P.hidden = true; screen(); } } else P.hidden = true;
     }, true);
