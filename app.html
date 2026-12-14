@@ -1321,7 +1321,10 @@ html:root[data-theme=light] body .dlchip{background:rgba(0,0,0,.08)}
 .mini.show .mbar{display:flex!important;position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.72)!important}
 .dlbtn.busy::after,.upring::after,.aplayer.up button::after,.aplayer button.busy::after,.aplayer button.ring::after{display:none!important;content:none!important;border:0!important;animation:none!important}
 .mini{outline:0!important;box-shadow:0 4px 16px rgba(0,0,0,.5)!important}.mini video{outline:0!important;border:0!important}
-.mini .mbar button{outline:0!important;box-shadow:none!important}
+.mini .mbar button{outline:0!important;box-shadow:none!important;width:28px!important;height:26px!important;font-size:15px!important}
+.mini{width:176px!important;height:auto!important;aspect-ratio:16/9;border-radius:10px!important;background:#000!important;touch-action:none}
+.mini video{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-height:none!important;object-fit:contain!important;background:#000}
+.mini .mbar{padding:3px 4px!important}
 .aplayer.up button,.aplayer button.busy{box-shadow:none!important;outline:0!important}
 .pendpost{display:flex;gap:12px;align-items:center;padding:12px 14px;margin:8px 0;border-radius:14px;background:var(--soft,#161616)}
 .pendth{flex:none;width:84px;height:84px;border-radius:10px;overflow:hidden;background:#111;display:flex;align-items:center;justify-content:center;font-size:30px}
@@ -1957,6 +1960,7 @@ footer{display:flex;align-items:center;gap:8px;padding:8px 10px 10px;flex:none}
   document.addEventListener("visibilitychange", function () {
     if (!document.hidden) return;
     var m = document.querySelector(".mini video");
+    try { var nb = window.AKNative || window.Android || window.AndroidInterface; if (m && !m.paused && nb) { var fn = nb.enterPip || nb.enterPictureInPicture || nb.startPip; if (typeof fn === "function") fn.call(nb); } } catch (z) {}
     if (m && !m.paused && !document.pictureInPictureElement && m.requestPictureInPicture) {
       m.requestPictureInPicture().catch(function () {});
     }
