@@ -37,12 +37,18 @@ jobs:
           for p in CAMERA RECORD_AUDIO MODIFY_AUDIO_SETTINGS; do
             sed -i "s#</manifest>#<uses-permission android:name=\"android.permission.$p\" />\n</manifest>#" android/app/src/main/AndroidManifest.xml
           done
+          sed -i '0,/<activity/s#<activity#<activity android:supportsPictureInPicture="true"#' android/app/src/main/AndroidManifest.xml
           cat > android/app/src/main/java/com/akphone/app/MainActivity.java <<'JAVA'
           package com.akphone.app;
+          import android.app.PictureInPictureParams;
+          import android.content.res.Configuration;
           import android.graphics.Color;
+          import android.os.Build;
           import android.os.Bundle;
+          import android.util.Rational;
           import android.view.View;
           import android.view.Window;
+          import android.webkit.JavascriptInterface;
           import android.webkit.WebView;
           import androidx.activity.OnBackPressedCallback;
           import androidx.core.graphics.Insets;
@@ -53,8 +59,35 @@ jobs:
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {
+            private volatile boolean videoOn = false;
+            public class AKBridge {
+              @JavascriptInterface public void setVideo(boolean on) { videoOn = on; }
+              @JavascriptInterface public void enterPip() { runOnUiThread(() -> goPip()); }
+            }
+            private void goPip() {
+              if (Build.VERSION.SDK_INT >= 26 && !isInPictureInPictureMode()) {
+                try {
+                  enterPictureInPictureMode(new PictureInPictureParams.Builder().setAspectRatio(new Rational(16, 9)).build());
+                } catch (Exception e) { }
+              }
+            }
+            @Override protected void onUserLeaveHint() {
+              super.onUserLeaveHint();
+              if (videoOn) goPip();
+            }
+            @Override public void onPictureInPictureModeChanged(boolean inPip, Configuration cfg) {
+              super.onPictureInPictureModeChanged(inPip, cfg);
+              try { getBridge().getWebView().evaluateJavascript("window.akPip&&window.akPip(" + inPip + ")", null); } catch (Exception e) { }
+            }
+            @Override public void onPause() {
+              super.onPause();
+              if (videoOn) {
+                try { WebView wv = getBridge().getWebView(); wv.onResume(); wv.resumeTimers(); } catch (Exception e) { }
+              }
+            }
             @Override public void onCreate(Bundle b) {
               super.onCreate(b);
+              try { getBridge().getWebView().addJavascriptInterface(new AKBridge(), "AKNative"); } catch (Exception e) { }
               int green = Color.parseColor("#1E7F55");
               Window w = getWindow();
               w.setStatusBarColor(green);
