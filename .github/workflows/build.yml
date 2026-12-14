@@ -43,6 +43,8 @@ jobs:
           import android.os.Bundle;
           import android.view.View;
           import android.view.Window;
+          import android.webkit.WebView;
+          import androidx.activity.OnBackPressedCallback;
           import androidx.core.graphics.Insets;
           import androidx.core.view.ViewCompat;
           import androidx.core.view.WindowCompat;
@@ -62,6 +64,14 @@ jobs:
               WindowInsetsControllerCompat c = WindowCompat.getInsetsController(w, decor);
               c.setAppearanceLightStatusBars(false);
               c.setAppearanceLightNavigationBars(false);
+              getBridge().getWebView().getSettings().setTextZoom(120);
+              getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+                @Override public void handleOnBackPressed() {
+                  WebView wv = getBridge().getWebView();
+                  if (wv != null && wv.canGoBack()) wv.goBack();
+                  else moveTaskToBack(true);
+                }
+              });
               View content = findViewById(android.R.id.content);
               ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
                 Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
