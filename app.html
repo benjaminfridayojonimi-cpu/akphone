@@ -5099,14 +5099,34 @@ $("storyFile").addEventListener("change", function () {
     function t9(s) { return s.toLowerCase().replace(/[a-z]/g, function (c) { return "22233344455566677778889999"[c.charCodeAt(0) - 97]; }); }
 
 
-    var navPushed = false, rTab = "airtime", rNet = "MTN", rNum = "", rAmt = 0, rCust = "", rDur = "Best offers", rPlan = null;
+    var navPushed = false, rTab = "data", rNet = "MTN", rNum = "", rAmt = 0, rCust = "", rDur = "Best offers", rPlan = null;
     var NETS = ["MTN", "Airtel", "Glo", "9mobile"], AMTS = [50, 100, 200, 500, 1000, 2000];
-    var PLANS = [["110MB", "1 day", 100], ["1GB", "1 day", 500], ["2GB", "2 days", 750], ["3.2GB", "2 days", 1000], ["3.5GB", "7 days", 1500], ["11GB", "7 days", 3500]];
-    var DURS = { "Best offers": PLANS, "Daily": PLANS.slice(0, 4), "Weekly": PLANS.slice(4) };
-    function wal() { var w = {}; try { w = JSON.parse(localStorage.getItem(key("wal"))) || {}; } catch (e) {} if (typeof w.bal !== "number") w.bal = 0; if (typeof w.acct !== "string") w.acct = "0123456789"; return w; }
+    var DEFAULT_PLANS = [
+      { name: "110MB", validity: "1 day", category: "Daily", price: 100, best: true }, { name: "1GB", validity: "1 day", category: "Daily", price: 500, best: true },
+      { name: "2GB", validity: "2 days", category: "Daily", price: 750, best: true }, { name: "3.2GB", validity: "2 days", category: "Daily", price: 1000, best: true },
+      { name: "3.5GB", validity: "7 days", category: "Weekly", price: 1500, best: true }, { name: "11GB", validity: "7 days", category: "Weekly", price: 3500, best: true },
+      { name: "6GB", validity: "30 days", category: "Monthly", price: 3000, best: false }, { name: "11GB", validity: "30 days", category: "Monthly", price: 4500, best: false }, { name: "20GB", validity: "30 days", category: "Monthly", price: 7500, best: false },
+      { name: "40GB", validity: "60 days", category: "2 Months", price: 10000, best: false }, { name: "75GB", validity: "60 days", category: "2 Months", price: 15000, best: false },
+      { name: "250GB", validity: "365 days", category: "1 Year", price: 50000, best: false }, { name: "500GB", validity: "365 days", category: "1 Year", price: 90000, best: false }
+    ];
+    var CATS = ["Daily", "Weekly", "Monthly", "2 Months", "1 Year"], DUR_NAMES = ["Best offers"].concat(CATS);
+    var PLANS = DEFAULT_PLANS.slice(), planRows = [], planErr = "";
+    try { var cp = JSON.parse(localStorage.getItem("ak_plans")); if (cp && cp.length) PLANS = cp; } catch (e) {}
+    function plansIn(d) { return PLANS.filter(function (p) { return d === "Best offers" ? p.best : p.category === d; }); }
+    function loadPlans(done) {
+      if (!sb || PREVIEW) { if (done) done(); return; }
+      sb.from("data_plans").select("*").order("sort", { ascending: true }).order("id", { ascending: true }).then(function (r) {
+        if (r.error) { planErr = r.error.message || "error"; if (done) done(); return; }
+        planErr = ""; planRows = r.data || [];
+        var act = planRows.filter(function (x) { return x.active; });
+        if (planRows.length) { PLANS = act.map(function (x) { return { name: x.name, validity: x.validity, category: x.category, price: x.price, best: !!x.best }; }); try { localStorage.setItem("ak_plans", JSON.stringify(PLANS)); } catch (e) {} }
+        if (done) done();
+      }, function () { if (done) done(); });
+    }
+    function wal() { var w = {}; try { w = JSON.parse(localStorage.getItem(key("wal"))) || {}; } catch (e) {} if (typeof w.bal !== "number") w.bal = 0; if (typeof w.acct !== "string" || w.acct === "0123456789") w.acct = ""; if (typeof w.kind !== "string") w.kind = ""; return w; }
     function walSave(w) { try { localStorage.setItem(key("wal"), JSON.stringify(w)); } catch (e) {} }
     function naira(n) { return "\u20A6" + Number(n).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-    function openRech() { history.pushState({ ak: "phone" }, ""); view = "rech"; draw(); }
+    function openRech() { history.pushState({ ak: "phone" }, ""); view = "rech"; draw(); loadPlans(function () { if (view === "rech" && !P.hidden) drawRech(); }); }
     function pay(amount) {
       var num = rNum.replace(/\D/g, "");
       if (num.length < 10 || num.length > 13) return warn("Enter a valid phone number.");
@@ -5114,17 +5134,74 @@ $("storyFile").addEventListener("change", function () {
       if (wal().bal < amount) return warn("Insufficient balance. Fund your wallet and try again.");
       warn("Demo mode: recharge will work when the payment service is connected.");
     }
+    /* Demo account service. When the VTU provider is connected, replace this one function with a call to a Supabase edge function (keep the provider key in Supabase secrets). */
+    function requestAccount(kind, details) {
+      return new Promise(function (ok) { setTimeout(function () { ok({ acct: (kind === "permanent" ? "7" : "9") + String(Math.floor(Math.random() * 1e9)).padStart(9, "0"), bank: "Wema Bank" }); }, 500); });
+    }
+    function drawKyc() {
+      if (wal().kind === "permanent") { view = "home"; return draw(); }
+      P.textContent = ""; var h2 = el("div", "akhd"); h2.append(el("b", null, "Permanent account")); h2.querySelector("b").style.fontSize = "26px";
+      var sc = el("div", "akmeScroll"), idType = "NIN", form = el("div", "akdaform");
+      sc.append(el("p", "akh", "Add your NIN or BVN to get your own account number that you can fund again and again. Your details are only used to create the account."));
+      var tr = el("div", "akrow"), idIn = el("input"), ph = el("input"), dob = el("input"), msg = el("p", "akh");
+      ["NIN", "BVN"].forEach(function (t) { tr.append(btn("chip" + (t === idType ? " on" : ""), t, function () { idType = t; [].forEach.call(tr.children, function (x) { x.classList.toggle("on", x.textContent === t); }); idIn.placeholder = t + " (11 digits)"; })); });
+      idIn.placeholder = "NIN (11 digits)"; idIn.type = "tel"; idIn.inputMode = "numeric"; idIn.maxLength = 11; idIn.autocomplete = "off";
+      ph.placeholder = "Phone number linked to it"; ph.type = "tel"; ph.inputMode = "tel"; ph.autocomplete = "off";
+      dob.type = "date"; dob.setAttribute("aria-label", "Date of birth");
+      var go = btn("chip on", "Create my account", function () {
+        var id = idIn.value.replace(/\D/g, ""), pn = ph.value.replace(/\D/g, "");
+        if (id.length !== 11) return warn("Enter your 11-digit " + idType + ".");
+        if (pn.length < 10 || pn.length > 13) return warn("Enter the phone number linked to your " + idType + ".");
+        if (!dob.value) return warn("Choose your date of birth.");
+        go.disabled = true; msg.textContent = "Creating your account...";
+        requestAccount("permanent", { type: idType, id: id, phone: pn, dob: dob.value }).then(function (r) {
+          idIn.value = ph.value = dob.value = ""; var w1 = wal(); w1.acct = r.acct; w1.kind = "permanent"; w1.bank = r.bank; walSave(w1); history.back();
+        }).catch(function () { msg.textContent = "Could not create the account. Try again."; go.disabled = false; });
+      });
+      form.append(tr, idIn, ph, el("p", "akh", "Date of birth"), dob, go, msg); sc.append(form); P.append(h2, sc);
+    }
+    function drawDAdmin() {
+      P.textContent = ""; var h2 = el("div", "akhd"); h2.append(el("b", null, "Data admin")); h2.querySelector("b").style.fontSize = "26px";
+      var sc = el("div", "akmeScroll");
+      function reload() { loadPlans(function () { if (view === "dadmin" && !P.hidden) drawDAdmin(); }); }
+      function fail(e) { warn("Could not save: " + ((e && e.message) || "the server refused. Run the plans setup in Supabase first.")); }
+      sc.append(el("p", "akh", "Plans you add here show on the Recharge page for everyone."));
+      if (planErr) sc.append(el("p", "akh", "The plans table is not set up yet (" + planErr + "). Run the plans setup in Supabase first."));
+      var form = el("div", "akdaform"), nm_ = el("input"), vl = el("input"), pr = el("input"); nm_.placeholder = "Data size, for example 2GB"; vl.placeholder = "Validity, for example 30 days"; pr.placeholder = "Price in \u20A6"; pr.type = "number"; pr.inputMode = "numeric";
+      var cat = "Monthly", best = false, cr = el("div", "akrow"); cr.style.overflowX = "auto";
+      CATS.forEach(function (c) { cr.append(btn("chip" + (c === cat ? " on" : ""), c, function () { cat = c; [].forEach.call(cr.children, function (x) { x.classList.toggle("on", x.textContent === c); }); })); });
+      var bb = btn("chip", "Show in Best offers", function () { best = !best; bb.classList.toggle("on", best); });
+      var add = btn("chip on", "Add plan", function () {
+        var n = nm_.value.trim(), v = vl.value.trim(), pc = Math.round(+pr.value);
+        if (!n || !v || !(pc > 0)) return warn("Fill the data size, validity and price.");
+        add.disabled = true;
+        sb.from("data_plans").insert({ name: n, validity: v, category: cat, price: pc, best: best, active: true, sort: planRows.length + 1 }).then(function (r) { if (r.error) throw r.error; nm_.value = vl.value = pr.value = ""; reload(); }).catch(fail).then(function () { add.disabled = false; });
+      });
+      form.append(nm_, vl, pr, cr, bb, add); sc.append(form);
+      if (!planRows.length && !planErr) sc.append(btn("chip", "Load the sample plans", function () {
+        sb.from("data_plans").insert(DEFAULT_PLANS.map(function (d, i) { return { name: d.name, validity: d.validity, category: d.category, price: d.price, best: d.best, active: true, sort: i + 1 }; })).then(function (r) { if (r.error) throw r.error; reload(); }).catch(fail);
+      }));
+      CATS.forEach(function (c) {
+        var rows = planRows.filter(function (x) { return x.category === c; }); if (!rows.length) return;
+        sc.append(el("p", "akh", c));
+        rows.forEach(function (x) {
+          var r = el("div", "akdarow"); r.append(el("span", null, x.name + " \u00B7 " + x.validity + " \u00B7 \u20A6" + Number(x.price).toLocaleString("en-NG") + (x.best ? " \u2605" : "") + (x.active ? "" : " (hidden)")));
+          r.append(btn("chip", x.active ? "Hide" : "Show", function () { sb.from("data_plans").update({ active: !x.active }).eq("id", x.id).then(function (q) { if (q.error) throw q.error; reload(); }).catch(fail); }));
+          r.append(btn("chip", "Delete", function () { if (!confirm("Delete " + x.name + "?")) return; sb.from("data_plans").delete().eq("id", x.id).then(function (q) { if (q.error) throw q.error; reload(); }).catch(fail); }));
+          sc.append(r);
+        });
+      });
+      P.append(h2, sc);
+    }
     function drawRech() {
       P.textContent = "";
-      var h2 = el("div", "akhd"), bk = btn("go", "\u2190", function () { if (PHONE_APP) history.back(); else { view = "home"; draw(); } });
-      var bc = el("div", "akbal"), br = el("div", "akbr"); br.append(el("span", "akbn", naira(wal().bal))); bc.append(br, el("div", "aksub", "Wallet balance"));
-      h2.append(bk, bc, el("span")); 
+      var h2 = el("div", "akhd"); h2.append(el("b", null, "Recharge")); h2.querySelector("b").style.fontSize = "26px";
       var box = el("div", "aklist");
       var nets = el("div", "akrow"); nets.style.overflowX = "auto";
       NETS.forEach(function (n) { nets.appendChild(btn("chip" + (rNet === n ? " on" : ""), n, function () { rNet = n; drawRech(); })); });
       var nr = el("div", "akrow"), ni = el("input"); ni.type = "tel"; ni.inputMode = "tel"; ni.placeholder = "Phone number"; ni.value = rNum; ni.oninput = function () { rNum = ni.value; }; nr.append(ni);
       var tabs = el("div", "akrow"); tabs.style.justifyContent = "center";
-      [["airtime", "Airtime"], ["data", "Data"]].forEach(function (t) { tabs.appendChild(btn("chip" + (rTab === t[0] ? " on" : ""), t[1], function () { rTab = t[0]; drawRech(); })); });
+      [["data", "Data"], ["airtime", "Airtime"]].forEach(function (t) { tabs.appendChild(btn("chip" + (rTab === t[0] ? " on" : ""), t[1], function () { rTab = t[0]; drawRech(); })); });
       P.append(h2, nets, nr, tabs, box);
       var grid = el("div", "akpl");
       if (rTab === "airtime") {
@@ -5134,16 +5211,17 @@ $("storyFile").addEventListener("change", function () {
         cr.append(pb); box.append(grid, cr);
       } else {
         var dr = el("div", "akrow"); dr.style.overflowX = "auto";
-        Object.keys(DURS).forEach(function (d) { dr.appendChild(btn("chip" + (rDur === d ? " on" : ""), d, function () { rDur = d; rPlan = null; drawRech(); })); });
-        DURS[rDur].forEach(function (pl) { var c = btn("akpc" + (rPlan === pl ? " on" : ""), "", function () { rPlan = pl; drawRech(); }); c.append(el("b", null, pl[0]), el("small", null, pl[1]), el("span", null, "\u20A6" + pl[2].toLocaleString("en-NG"))); grid.appendChild(c); });
-        var pb2 = btn("chip on", rPlan ? "Pay \u20A6" + rPlan[2].toLocaleString("en-NG") : "Pay", function () { pay(rPlan ? rPlan[2] : 0); }); pb2.style.margin = "12px 14px";
+        DUR_NAMES.forEach(function (d) { dr.appendChild(btn("chip" + (rDur === d ? " on" : ""), d, function () { rDur = d; rPlan = null; drawRech(); })); });
+        plansIn(rDur).forEach(function (pl) { var c = btn("akpc" + (rPlan === pl ? " on" : ""), "", function () { rPlan = pl; drawRech(); }); c.append(el("b", null, pl.name), el("small", null, pl.validity), el("span", null, "\u20A6" + pl.price.toLocaleString("en-NG"))); grid.appendChild(c); });
+        if (!plansIn(rDur).length) box.append(el("p", "akh", "No plans in this group yet."));
+        var pb2 = btn("chip on", rPlan ? "Pay \u20A6" + rPlan.price.toLocaleString("en-NG") : "Pay", function () { pay(rPlan ? rPlan.price : 0); }); pb2.style.margin = "12px 14px";
         box.append(dr, grid, pb2);
       }
       box.append(el("p", "akh", "Demo screen: plans and prices are samples until the recharge service is connected."));
     }
 
 
-    (function () { var c = document.createElement("style"); c.textContent = "#akp .akhd{gap:8px}#akp .akhd>div:first-child b{font-size:24px!important}#akp .akbal{flex:1;min-width:0;text-align:center;color:#fff}#akp .akbr{display:flex;align-items:center;justify-content:center;gap:6px}#akp .akbn{font-size:22px;font-weight:700;white-space:nowrap}#akp .akgen{background:rgba(255,255,255,.22)!important;border:0!important;color:#fff!important;width:26px;height:26px;border-radius:50%!important;padding:0!important;font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center}#akp .aksub{font-size:11px;opacity:.92;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#akp .akpl{display:flex;flex-wrap:wrap;gap:10px;padding:6px 14px}#akp .akpc{flex:1 1 calc(50% - 10px);min-width:120px;border:1.5px solid rgba(127,127,127,.35)!important;background:rgba(127,127,127,.12)!important;border-radius:14px!important;padding:14px 8px!important;text-align:center;color:inherit!important}#akp .akpc.on{border-color:#1e7f55!important;background:rgba(30,127,85,.24)!important}#akp .akpc b{display:block;font-size:19px!important}#akp .akpc small{display:block;opacity:.75;font-size:12px}#akp .akpc span{display:block;margin-top:6px;color:#1e7f55;font-weight:600}"; document.head.appendChild(c); })();
+    (function () { var c = document.createElement("style"); c.textContent = "#akp .akhd{gap:8px}#akp .akhd>div:first-child b{font-size:24px!important}#akp .akhd:has(.akbal){position:relative}#akp .akbal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);min-width:0;text-align:center;color:#fff}#akp .akacct{color:#fff!important;opacity:1!important;font-weight:600;font-size:13px!important}#akp .akbank{color:#fff!important;opacity:.9!important;font-size:11px!important}#akp .akdaform{display:flex;flex-direction:column;gap:10px;padding:6px 0 14px}#akp .akhd:has(.akbal){min-height:96px;box-sizing:border-box}#akp .akacctrow{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:3px}#akp .akbn{position:relative;display:inline-block}#akp .akgenpos{position:absolute;right:100%;top:43px;transform:translateY(-50%);margin-right:6px;width:22px;height:22px}#akp .akeye{position:absolute;right:100%;top:50%;transform:translateY(-50%);margin-right:6px;width:22px;height:22px}#akp .akgo{position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:6px;width:22px;height:22px;font-size:17px;font-weight:700}#akp .akdaform input{background:#161616;border:.5px solid #2a2a2a;border-radius:22px;padding:13px 18px;color:#fff;font:inherit;width:100%;box-sizing:border-box}html[data-theme=light] #akp .akdaform input{background:#f2f2f2;border-color:#e5e5e5;color:#0f0f0f}#akp .akdarow{display:flex;align-items:center;gap:8px;padding:8px 0}#akp .akdarow span{flex:1;font-size:14px}#akp .akbr{display:flex;align-items:center;justify-content:center;gap:6px}#akp .akbn{font-size:22px;font-weight:700;white-space:nowrap}#akp .akgen{background:rgba(255,255,255,.22)!important;border:0!important;color:#fff!important;width:26px;height:26px;border-radius:50%!important;padding:0!important;font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center}#akp .aksub{font-size:11px;opacity:.92;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#akp .akpl{display:flex;flex-wrap:wrap;gap:10px;padding:6px 14px}#akp .akpc{flex:1 1 calc(50% - 10px);min-width:120px;border:1.5px solid rgba(127,127,127,.35)!important;background:rgba(127,127,127,.12)!important;border-radius:14px!important;padding:14px 8px!important;text-align:center;color:inherit!important}#akp .akpc.on{border-color:#1e7f55!important;background:rgba(30,127,85,.24)!important}#akp .akpc b{display:block;font-size:19px!important}#akp .akpc small{display:block;opacity:.75;font-size:12px}#akp .akpc span{display:block;margin-top:6px;color:#1e7f55;font-weight:600}"; document.head.appendChild(c); })();
     function open(v) {
       if (!me) return; social = false; video = v; view = "home"; chip = "All"; q = ""; fq = fmsg = ""; found = []; picks = null;
       pin = peer ? { name: nm(peer), ids: peer.isGroup ? ((gGet(peer.id) || {}).members || []).filter(function (i) { return i !== me.id; }) : [peer.id] } : null;
@@ -5262,7 +5340,7 @@ $("storyFile").addEventListener("change", function () {
       tile("\uD83D\uDD14", "Alerts", "pushName", function () { $("mPush").click(); });
       tile("\uD83D\uDCE4", "Share", "", function () { $("mShare").click(); });
       tile("\u2699\uFE0F", "Settings", "", function () { $("mSet").click(); });
-      if (isAdmin()) tile("\uD83D\uDEE1\uFE0F", "Admin", "", function () { $("mAdmin").click(); });
+      if (isAdmin()) { tile("\uD83D\uDEE1\uFE0F", "Admin", "", function () { $("mAdmin").click(); }); tile("\uD83D\uDCF6", "Data Admin", "", function () { history.pushState({ ak: "phone" }, ""); view = "dadmin"; draw(); loadPlans(function () { if (view === "dadmin" && !P.hidden) drawDAdmin(); }); }); }
       tile("\uD83D\uDD11", "Password", "", function () { view = "home"; $("mForgot").click(); });
       tile("\uD83D\uDEAA", "Log out", "", function () { view = "home"; $("logout").click(); });
       tile("\uD83D\uDDD1\uFE0F", "Delete", "", function () { $("mDel").click(); }, "akmeDanger");
@@ -5284,16 +5362,27 @@ $("storyFile").addEventListener("change", function () {
       P.append(h, box);
     }
     function draw() {
-      if (P.hidden) return; if (!me) return drawGuest(); if (!installed()) return install(); if (view === "hist" && !picks) return drawHist(); if (view === "tone" && !picks) return drawTone(); if (view === "me" && !picks) return drawMe(); if (view === "rech" && !picks) return drawRech();
+      if (P.hidden) return; if (!me) return drawGuest(); if (!installed()) return install(); if (view === "hist" && !picks) return drawHist(); if (view === "tone" && !picks) return drawTone(); if (view === "me" && !picks) return drawMe(); if (view === "rech" && !picks) return drawRech(); if (view === "dadmin" && !picks) return drawDAdmin(); if (view === "kyc" && !picks) return drawKyc();
       var typing = document.activeElement && document.activeElement.id === "akFind";
       P.textContent = "";
       var top = el("div", "akrow"), s = el("input"); s.placeholder = "Search contacts"; s.value = q; s.oninput = function () { q = s.value.trim().toLowerCase(); list(); };
       var mb = btn("go", "⋮", function () { history.pushState({ ak: "phone" }, ""); view = "hist"; histTab = "audio"; draw(); });
       top.append(s);
       var hd = el("div", "akhd"), tt = el("div"); tt.append(el("small", null, "AK PHONE"), el("b", null, "Calls"));
-      var w0 = wal(), bc = el("div", "akbal"), br = el("div", "akbr"); br.append(el("span", "akbn", naira(w0.bal)));
-      if (!w0.acct) br.append(btn("akgen", "\u21BB", function () { w0.acct = "9" + String(Math.floor(Math.random() * 1e9)).padStart(9, "0"); walSave(w0); draw(); }));
-      bc.append(br, el("div", "aksub", w0.acct ? w0.acct + " \u00B7 Demo account" : "No account number yet")); hd.append(tt, bc, mb);
+      var w0 = wal(), bc = el("div", "akbal"), br = el("div", "akbr"); var hid = false; try { hid = localStorage.getItem(key("hidebal")) === "1"; } catch (e) {}
+      var bal = el("span", "akbn", hid ? "\u20A6 \u2022\u2022\u2022\u2022" : naira(w0.bal)); br.append(bal);
+      var eye = btn("akgen akeye", "", function () { try { localStorage.setItem(key("hidebal"), hid ? "0" : "1"); } catch (e) {} draw(); });
+      eye.setAttribute("aria-label", hid ? "Show balance" : "Hide balance");
+      eye.innerHTML = hid ? '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.5 6.5C3.7 8.4 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.4 4.5-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>' : '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+      bal.append(eye);
+      var ar = el("div", "akacctrow"), gen = btn("akgen", "\u21BB", function () { gen.disabled = true; requestAccount("onetime", null).then(function (r) { var w1 = wal(); w1.acct = r.acct; w1.kind = "onetime"; w1.bank = r.bank; walSave(w1); draw(); }).catch(function () { warn("Could not create the account number. Try again."); gen.disabled = false; }); });
+      gen.setAttribute("aria-label", "Generate account number");
+      if (w0.kind !== "permanent") { gen.classList.add("akgenpos"); bal.append(gen); }
+      ar.append(el("span", "aksub akacct", w0.acct ? (hid ? "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022" : w0.acct) : "Get account number"));
+      if (w0.kind !== "permanent") { var vb = btn("akgen akgo", "\u203A", function () { history.pushState({ ak: "phone" }, ""); view = "kyc"; draw(); }); vb.setAttribute("aria-label", "Verify to get a permanent account number"); bal.append(vb); }
+      bc.append(br, ar);
+      if (w0.acct) bc.append(el("div", "aksub akbank", hid ? "\u2022\u2022\u2022\u2022\u2022\u2022" : (w0.bank || "Wema Bank") + (w0.kind === "onetime" ? " \u00B7 one-time" : "")));
+      hd.append(tt, bc, mb);
       var sw = el("div", "akrow aksw");
       [false, true].forEach(function (v) { sw.appendChild(btn("chip" + (video === v ? " on" : ""), v ? "🎥 Video call" : "📞 Audio call", function () { video = v; draw(); })); });
       var chips = el("div", "akrow"); chips.style.overflowX = "auto";
@@ -5580,9 +5669,9 @@ $("storyFile").addEventListener("change", function () {
     window.addEventListener("popstate", function (e) {
       if (aiBox && !aiBox.hidden) return;
       if (!me && !P.hidden && gv === "hist") { e.stopImmediatePropagation(); gv = "home"; drawGuest(); return; }
-      if (!me && authMode) { e.stopImmediatePropagation(); authMode = false; return; }
+      if (!me && authMode) { var vv = document.querySelector("#auth .view:not([hidden])"), hh = location.hash; if (!vv || vv.id !== "v-email" || (hh && hh !== "#email" && hh !== "#")) return; e.stopImmediatePropagation(); authMode = false; return; }
       if (PHONE_APP && !P.hidden && C.hidden && !picks && navPushed && (view === "keys" || chip === "Contacts")) { e.stopImmediatePropagation(); navPushed = false; view = "home"; chip = "All"; q = ""; fq = fmsg = ""; found = []; draw(); return; }
-      if (PHONE_APP && !P.hidden && C.hidden && !picks && (view === "hist" || view === "tone" || view === "me" || view === "rech")) { e.stopImmediatePropagation(); stopTone(); view = (view === "tone" || view === "me") ? "hist" : "home"; draw(); return; }
+      if (PHONE_APP && !P.hidden && C.hidden && !picks && (view === "hist" || view === "tone" || view === "me" || view === "rech" || view === "dadmin" || view === "kyc")) { e.stopImmediatePropagation(); stopTone(); view = (view === "tone" || view === "me") ? "hist" : view === "dadmin" ? "me" : "home"; draw(); return; }
       if ((P.hidden || PHONE_APP) && C.hidden && !picks) return; e.stopImmediatePropagation();
       if (call) { history.pushState({ ak: "phone" }, ""); if (picks) { picks = null; P.hidden = true; screen(); } } else P.hidden = true;
     }, true);
