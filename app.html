@@ -1325,6 +1325,12 @@ html:root[data-theme=light] body .dlchip{background:rgba(0,0,0,.08)}
 .mini{width:176px!important;height:auto!important;aspect-ratio:16/9;border-radius:10px!important;background:#000!important;touch-action:none}
 .mini video{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-height:none!important;object-fit:contain!important;background:#000}
 .mini .mbar{padding:3px 4px!important}
+.mini{--x:0}
+html.akpip body>*:not(.mini){visibility:hidden!important}
+html.akpip,html.akpip body{background:#000!important}
+html.akpip .mini{left:0!important;top:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;aspect-ratio:auto!important;border-radius:0!important;box-shadow:none!important;transform:none!important}
+html.akpip .mini .mbar{display:none!important}
+
 .aplayer.up button,.aplayer button.busy{box-shadow:none!important;outline:0!important}
 .pendpost{display:flex;gap:12px;align-items:center;padding:12px 14px;margin:8px 0;border-radius:14px;background:var(--soft,#161616)}
 .pendth{flex:none;width:84px;height:84px;border-radius:10px;overflow:hidden;background:#111;display:flex;align-items:center;justify-content:center;font-size:30px}
@@ -7656,6 +7662,17 @@ window.addEventListener("appinstalled",function(){var d=document.getElementById(
   window.addEventListener("offline", function () { scanAll(document.body); });
   window.addEventListener("online", function () { gRun(); });
   scanAll(document.body);
+})();
+</script>
+<script id="akPipBridge">
+(function () {
+  var last = null;
+  window.akPip = function (on) { document.documentElement.classList.toggle("akpip", !!on); var v = document.querySelector(".mini video"); if (v && on && v.paused) { try { v.play(); } catch (e) {} } };
+  setInterval(function () {
+    var v = document.querySelector(".mini video"), on = !!(v && !v.paused && !v.ended);
+    if (on === last) return; last = on;
+    try { if (window.AKNative && AKNative.setVideo) AKNative.setVideo(on); } catch (e) {}
+  }, 700);
 })();
 </script>
 </body>
