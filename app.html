@@ -1177,7 +1177,9 @@ html .ced-stage canvas{filter:var(--cef,none)!important}
 html:not(#_a):not(#_b):not(#_c) body .tick,
 html:not(#_a):not(#_b):not(#_c) body .tick::before{font-size:var(--tk)!important;line-height:1!important;letter-spacing:-2px!important;font-weight:700!important}
 html:not(#_a):not(#_b):not(#_c) body .tick{margin-left:2px!important}
-html:not(#_a):not(#_b):not(#_c) body .pendclk svg{width:8px!important;height:8px!important}
+html:not(#_a):not(#_b):not(#_c) body .pendclk svg{width:13px!important;height:13px!important}
+html:not(#_a):not(#_b):not(#_c) body #app #t-chats .meta .tline .pendclk svg{width:14px!important;height:14px!important}
+html:not(#_a):not(#_b):not(#_c) body #app #msgs .bub.mo.pho>small .pendclk svg{width:11px!important;height:11px!important}
 /* received photo / video: unclear until downloaded */
 .mw{overflow:hidden;border-radius:12px}
 .mw .dlpend{filter:blur(18px) brightness(.85);transform:scale(1.12);pointer-events:none}
@@ -1612,7 +1614,7 @@ html[data-theme=light] #akad{--b:#f4f7f5;--c:#fff;--t:#14241c;--l:#cfded5;--m:#5
 </div>
 
 <div id="lockScr" hidden><img id="lockLogo" alt=""><h2>Unlock to use AKchaty</h2><p id="lockMsg">Use your fingerprint or screen lock.</p><button id="lockGo" type="button">🔒 Unlock</button><button id="lockOut" class="alt" type="button">Log out instead</button></div>
-<style>#akAi{position:fixed;inset:0;z-index:150;display:flex;background:#0b141b;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}#akAi[hidden]{display:none}#akAi iframe{flex:1;width:100%;border:0}</style>
+<style>#akAi{position:fixed;inset:0;z-index:150;display:flex;background:linear-gradient(to bottom,#1e7f55 env(safe-area-inset-top,0px),#0b141b env(safe-area-inset-top,0px));padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}#akAi[hidden]{display:none}#akAi iframe{flex:1;width:100%;border:0}</style>
 <!-- AK AI: the whole AI page is below. Edit it here. -->
 <script type="text/html" id="akAiSrc">
 <!DOCTYPE html>
@@ -1626,7 +1628,7 @@ html[data-theme=light] #akad{--b:#f4f7f5;--c:#fff;--t:#14241c;--l:#cfded5;--m:#5
 <style>
 :root{
   --bg:#0b141b; --bar:#0f1b22; --field:#16252d; --bot:#1b2830; --me:#196644;
-  --ink:#eef6f3; --muted:#8aa3a0; --accent:#196644; --ring-hi:#37674f; --accent-ink:#ffffff; --blue:#3b9bff;
+  --ban:#1e7f55; --ink:#eef6f3; --muted:#8aa3a0; --accent:#196644; --ring-hi:#37674f; --accent-ink:#ffffff; --blue:#3b9bff;
   color-scheme:dark; box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
   background:var(--bg);
@@ -1639,15 +1641,17 @@ body{
   background-image:url("data:image/png;base64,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");
   background-size:150px 150px;
 }
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bar);z-index:10}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--ban);z-index:10}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 button:focus-visible{outline:2px solid var(--ring-hi);outline-offset:2px}
-header{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--bar);flex:none}
+header{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--ban);color:#fff;flex:none}
+header .ic svg{stroke:#fff}
 .ic{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;flex:none}
 .ic svg{width:24px;height:24px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .logo{width:44px;height:44px;flex:none}
 .who{flex:1;min-width:0}
-.name{display:flex;align-items:center;gap:6px;font-size:19px;font-weight:650}
+.name{display:flex;align-items:center;gap:6px;font-size:19px;font-weight:650;color:#fff}
+.st{float:right;display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#cfe5da;margin:7px 0 -3px 12px;line-height:1;white-space:nowrap}.st svg{display:block;width:15px;height:15px}.msg.me::after{content:"";display:block;clear:both}.st.bad{color:#ff8a80}
 .name svg{width:18px;height:18px}
 .status{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:14px}
 .status i{width:9px;height:9px;border-radius:50%;background:var(--ring-hi)}
@@ -1700,7 +1704,6 @@ footer{display:flex;align-items:center;gap:8px;padding:8px 10px 10px;flex:none}
     <div class="name">AK AI
       <svg viewBox="0 0 24 24" aria-label="Verified"><circle cx="12" cy="12" r="11" fill="#3b9bff"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </div>
-    <div class="status"><i></i>Online</div>
   </div>
 </header>
 
@@ -1750,10 +1753,12 @@ footer{display:flex;align-items:center;gap:8px;padding:8px 10px 10px;flex:none}
   function sid(){var k='ak_ai_session',v=null;try{v=localStorage.getItem(k);if(!v){v=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2);localStorage.setItem(k,v)}}catch(e){}return v||'anon-'+Date.now()}
   var session=sid();
   function ask(t){
+    if(navigator.onLine===false) return Promise.resolve({net:true});
     if(!CONFIG.SUPABASE_URL){return new Promise(function(res){setTimeout(function(){res({answer:replies[n++%replies.length],kid:null})},1000)})}
-    return fetch(CONFIG.SUPABASE_URL+'/functions/v1/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+CONFIG.SUPABASE_ANON_KEY,'apikey':CONFIG.SUPABASE_ANON_KEY},body:JSON.stringify({session_id:session,message:t})})
-      .then(function(r){return r.json()}).then(function(j){return {answer:j.answer||j.error||'Something went wrong. Try again.',kid:j.kid||null,small:!!j.small}})
-      .catch(function(){return {answer:'I can’t reach the server. Check your connection and try again.',kid:null,err:true}});
+    var ctl=window.AbortController?new AbortController():null,tm=ctl?setTimeout(function(){ctl.abort()},40000):0;
+    return fetch(CONFIG.SUPABASE_URL+'/functions/v1/chat',{method:'POST',signal:ctl?ctl.signal:undefined,headers:{'Content-Type':'application/json','Authorization':'Bearer '+CONFIG.SUPABASE_ANON_KEY,'apikey':CONFIG.SUPABASE_ANON_KEY},body:JSON.stringify({session_id:session,message:t})})
+      .then(function(r){clearTimeout(tm);return r.json()}).then(function(j){return {answer:j.answer||j.error||'Something went wrong. Try again.',kid:j.kid||null,small:!!j.small}})
+      .catch(function(){clearTimeout(tm);return {net:true}});
   }
 
   var IC={
@@ -1817,38 +1822,64 @@ footer{display:flex;align-items:center;gap:8px;padding:8px 10px 10px;flex:none}
     [/\b(angry|annoyed|frustrated|upset|fed up)\b/i,'That sounds frustrating.'],
     [/\b(happy|excited|glad|passed my)\b/i,'That’s good to hear!']
   ];
-  function reply(c,t,q){
-    var ty=document.createElement('div'); ty.className='msg bot typing'; ty.innerHTML='<i></i><i></i><i></i>';
-    chat.appendChild(ty); chat.scrollTop=chat.scrollHeight;
-    ask(t).then(function(r){
-      ty.remove();
-      var mood=MOODS.filter(function(x){return x[0].test(t)})[0], text=(mood&&!r.err?mood[1]+'\n\n':'')+r.answer;
-      keep(c,'bot',text); if(c!==cur)return;
-      var m=add('bot',text); if(!r.err) rate(m,r.kid,q,r.small);
+  var marks=[];
+  function stFor(e){for(var i=marks.length-1;i>=0;i--)if(marks[i].e===e)return marks[i].el}
+  function addSt(bubble,e){var d=document.createElement('span');d.className='st';bubble.appendChild(d);marks.push({e:e,el:d});paintSt(e)}
+  function paintSt(e){
+    var d=stFor(e);if(!d)return;
+    d.className='st';var tm=e[3]?new Date(e[3]).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'';d.textContent='';if(tm){var ts=document.createElement('span');ts.textContent=tm;d.appendChild(ts)}var ic=document.createElement('span');ic.className='ic';if(e[2]==='p'){ic.innerHTML='<svg viewBox=\"0 0 16 16\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" aria-label=\"Waiting to send\"><circle cx=\"8\" cy=\"8\" r=\"6.5\"/><path d=\"M8 4.5V8l2.5 1.5\"/></svg>'}else{ic.textContent='✓'}d.appendChild(ic)
+  }
+  function reply(c,t,q,e){
+    var ty=null;
+    if(c===cur){ty=document.createElement('div');ty.className='msg bot typing';ty.innerHTML='<i></i><i></i><i></i>';chat.appendChild(ty);chat.scrollTop=chat.scrollHeight}
+    if(e){e.busy=true;paintSt(e,true)}
+    return ask(t).then(function(r){
+      if(ty)ty.remove();
+      if(e)e.busy=false;
+      if(r.net){if(e)paintSt(e);else say('No data connection');return false}
+      if(e){e[2]='d';persist();paintSt(e)}
+      var mood=MOODS.filter(function(x){return x[0].test(t)})[0],text=(mood?mood[1]+'\n\n':'')+r.answer;
+      keep(c,'bot',text);if(c!==cur)return true;
+      var m=add('bot',text);rate(m,r.kid,q,r.small);return true;
     });
   }
+  var flushing=false;
+  function flush(){
+    if(flushing||navigator.onLine===false)return;
+    var job=null;
+    for(var i=chats.length-1;i>=0&&!job;i--){for(var k=0;k<chats[i].m.length;k++){var x=chats[i].m[k];if(x[0]==='me'&&x[2]==='p'&&!x.busy&&typeof x[1]==='string'&&!/^(📷|📎)/.test(x[1])){job={c:chats[i],e:x};break}}}
+    if(!job)return;
+    flushing=true;
+    reply(job.c,job.e[1],job.e[1],job.e).then(function(ok){flushing=false;if(ok)flush()},function(){flushing=false});
+  }
+  window.addEventListener('online',function(){setTimeout(flush,500)});
+  window.addEventListener('offline',function(){marks.forEach(function(m){if(m.e[2]==='p')paintSt(m.e)})});
+  setInterval(flush,10000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)flush()});
+  setTimeout(flush,800);
 
   function send(){
     var t=box.value.trim(); if(!t) return;
     var c=cur; $('emojis').hidden=true;
-    var e=document.getElementById('empty'); if(e) e.remove();
-    add('me',t); keep(c,'me',t); box.value=''; go.classList.remove('typed'); go.setAttribute('aria-label','Voice message');
-    reply(c,t,t);
+    var em=document.getElementById('empty'); if(em) em.remove();
+    var b=add('me',t),e=keep(c,'me',t,'p'); addSt(b,e); box.value=''; go.classList.remove('typed'); go.setAttribute('aria-label','Voice message');
+    if(navigator.onLine===false){paintSt(e);return}
+    reply(c,t,t,e);
   }
 
   function $(id){return document.getElementById(id)}
   $('exit').onclick=function(){if(window.speechSynthesis)speechSynthesis.cancel();if(rec)rec.stop();parent.history.back()};
   var blank=$('empty').outerHTML,chats=[],cur={m:[]};
   try{chats=JSON.parse(localStorage.getItem('ak_ai_chats'))||[]}catch(e){}
-  function keep(c,who,text){
-    c.m.push([who,text]); chats=chats.filter(function(x){return x!==c}); chats.unshift(c); chats=chats.slice(0,20);
-    while(chats.length){try{localStorage.setItem('ak_ai_chats',JSON.stringify(chats));break}catch(e){if(chats.length===1)break;chats.pop()}}
+  function persist(){while(chats.length){try{localStorage.setItem('ak_ai_chats',JSON.stringify(chats));break}catch(e){if(chats.length===1)break;chats.pop()}}}
+  function keep(c,who,text,flag){
+    var e=flag?[who,text,flag,Date.now()]:[who,text]; c.m.push(e); chats=chats.filter(function(x){return x!==c}); chats.unshift(c); chats=chats.slice(0,20); persist(); return e;
   }
   function open(c){
-    cur=c; chat.innerHTML=c.m.length?'':blank; $('past').hidden=true;
+    cur=c; marks=[]; chat.innerHTML=c.m.length?'':blank; $('past').hidden=true;
     var q='';c.m.forEach(function(x){
       if(x[0]==='img'){var p=add('me','');p.classList.add('pic');var i=new Image();i.alt='Photo';i.onload=function(){chat.scrollTop=chat.scrollHeight};i.src=x[1];p.appendChild(i);q='📷 Photo';return}
-      var m=add(x[0],x[1]);if(x[0]==='me')q=x[1];else rate(m,null,q)});
+      var m=add(x[0],x[1]);if(x[0]==='me'){q=x[1];if(x[2])addSt(m,x)}else rate(m,null,q)});
   }
   if(chats[0]) open(chats[0]);
   $('new').onclick=function(){open({m:[]})};
@@ -2656,13 +2687,49 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
 
   var boot = false, lastGP = null;
   var snapSig = "";
+  /* ---- Chats filters: All, Favourites (chosen automatically from who you chat with most), Unread, Blocked ---- */
+  var cf = "all", favS = {}, blkTried = {};
+  function FAV_K() { return "ak_fav_" + (me ? me.id : ""); }
+  function favNote(id, list) {
+    if (!me || !id || isG(id) || !list || !list.length) return;
+    var all = lsGet(FAV_K()), f = all[id] || { n: 0, l: 0 }, base = f.l, top = base, ch = false;
+    list.forEach(function (m) { var k = +m.id; if (!isFinite(k)) k = Date.parse(m.created_at) || 0; if (k > base) { f.n++; ch = true; if (k > top) top = k; } });
+    if (!ch) return; f.l = top; all[id] = f; lsSet(FAV_K(), all);
+  }
+  function favCalc() {
+    var all = lsGet(FAV_K()); favS = {};
+    Object.keys(all).filter(function (i) { return all[i].n >= 5 && !isBlocked(i); }).sort(function (a, b) { return all[b].n - all[a].n; }).slice(0, 5).forEach(function (i) { favS[i] = 1; });
+  }
+  function syncCF() {
+    var r = $("chatFilters"); if (!r) return; var nb = Object.keys(lsGet(BLK_K())).length;
+    [].forEach.call(r.children, function (b) { b.setAttribute("aria-pressed", b.dataset.f === cf); if (b.dataset.f === "blocked") b.textContent = nb ? "Blocked (" + nb + ")" : "Blocked"; });
+  }
+  (function () {
+    var host = $("csearch"); if (!host || $("chatFilters")) return;
+    var r = el("div", "chips"); r.id = "chatFilters"; r.style.cssText = "flex:none;flex-wrap:nowrap;overflow-x:auto;padding:0 14px 6px;margin:0;scrollbar-width:none";
+    [["all", "All"], ["fav", "Favourites"], ["unread", "Unread"], ["blocked", "Blocked"]].forEach(function (f) {
+      var b = el("button", "small gray", f[1]); b.type = "button"; b.dataset.f = f[0]; b.style.flex = "none"; b.setAttribute("aria-pressed", f[0] === "all");
+      b.onclick = function () { cf = f[0]; drawChats(); }; r.appendChild(b);
+    });
+    host.after(r);
+  })();
+  function drawBlocked(box, cq) {
+    var ids = Object.keys(lsGet(BLK_K())), miss = ids.filter(function (i) { return !people[i] && !blkTried[i]; }), n = 0;
+    if (miss.length && !OFFLINE) { miss.forEach(function (i) { blkTried[i] = 1; }); need(miss).then(function () { if (cf === "blocked") drawChats(); }).catch(function () {}); }
+    ids.forEach(function (i) {
+      var p = people[i]; if (!p) return; if (cq && [nm(p), p.full_name, p.username].join(" ").toLowerCase().indexOf(cq) < 0) return;
+      var w = row(p, "Blocked"), b = el("button", "small", "Unblock"); b.type = "button"; b.onclick = function (e) { e.stopPropagation(); unblockUser(i); };
+      w.appendChild(b); box.appendChild(w); n++;
+    });
+    if (!n) box.appendChild(empty("\u2705", "No blocked people", "People you block will show here, and you can unblock them anytime."));
+  }
   function drawChats() {
     if (boot) return;
     if (me && !OFFLINE && !PREVIEW) { try { var pp = {}; chats.forEach(function (c) { if (people[c.peer]) pp[c.peer] = people[c.peer]; }); var gl = gCache.filter(function (g) { return g.srv; }).map(function (g) { return Object.assign({}, g, { msgs: (g.msgs || []).slice(-30) }); }); var sg = JSON.stringify({ chats: chats, ppl: pp, groups: gl, con: contacts }); if (sg !== snapSig && sg.length < 900000) { snapSig = sg; localStorage.setItem("ak_cc_" + me.id, sg); } } catch (e) {} }
-    var box = $("t-chats"), total = 0, items = [], cq = ($("chatQ").value || "").trim().toLowerCase(), seen = {}; box.textContent = ""; gMigrate();
+    var box = $("t-chats"), total = 0, items = [], cq = ($("chatQ").value || "").trim().toLowerCase(), seen = {}; box.textContent = ""; gMigrate(); favCalc(); syncCF();
     function hit(p) { return [nm(p), p.full_name, p.username].join(" ").toLowerCase().indexOf(cq) >= 0; }
     pendMerge(chats).forEach(function (c) {
-      var p = people[c.peer]; if (!p) return; seen[c.peer] = 1; if (cq && !hit(p)) { if (+c.unread) total += +c.unread; return; }
+      var p = people[c.peer]; if (!p) return; seen[c.peer] = 1; if (cf === "blocked" || (cf === "fav" && !favS[c.peer]) || (cf === "unread" && !+c.unread)) { if (+c.unread) total += +c.unread; return; } if (cq && !hit(p)) { if (+c.unread) total += +c.unread; return; }
       var w = row(p, isTyping(c.peer) ? (typeRec[c.peer] ? "recording audio..." : "typing...") : (c.deleted ? "Message deleted" : (c.mine ? "You: " : "") + pv(c.body))), m = el("div", "meta");
       if (isTyping(c.peer)) w.querySelector("small").classList.add("typg");
       var ln = el("div", "tline");
@@ -2673,11 +2740,14 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
       m.style.cursor = "pointer"; m.onclick = function () { openRoom(p); };
       w.appendChild(m); attachLP(w, p); items.push({ t: new Date(c.created_at).getTime() || 0, n: w });
     });
-    gMine().filter(function (g) { return g.show !== false; }).forEach(function (g) { var r = gRow(g); total += r.unread; if (!cq || String(g.name || "").toLowerCase().indexOf(cq) >= 0) items.push({ t: r.t, n: r.n }); });
+    gMine().filter(function (g) { return g.show !== false; }).forEach(function (g) { var r = gRow(g); total += r.unread; if (cf === "fav" || cf === "blocked" || (cf === "unread" && !r.unread)) return; if (!cq || String(g.name || "").toLowerCase().indexOf(cq) >= 0) items.push({ t: r.t, n: r.n }); });
     items.sort(function (x, y) { return y.t - x.t; }).forEach(function (i) { box.appendChild(i.n); });
     var extra = 0;
-    if (cq) Object.keys(contacts).map(function (i) { return people[i]; }).filter(function (p) { return p && !seen[p.id] && p.id !== me.id && hit(p); }).forEach(function (p) { box.appendChild(row(p, "Contact")); extra++; });
-    if (!items.length && !extra) box.appendChild(cq ? empty("🔍", "No contact found", "Check the spelling and try again.") : empty("💬", "No chats yet", "Tap + and enter a friend's email address to start chatting, or create a group."));
+    if (cq && cf === "all") Object.keys(contacts).map(function (i) { return people[i]; }).filter(function (p) { return p && !seen[p.id] && p.id !== me.id && hit(p); }).forEach(function (p) { box.appendChild(row(p, "Contact")); extra++; });
+    if (cf === "blocked") drawBlocked(box, cq);
+    else if (!items.length && !extra && cf === "fav") box.appendChild(empty("\u2B50", "No favourites yet", "People you chat with the most will show here automatically."));
+    else if (!items.length && !extra && cf === "unread") box.appendChild(empty("\u2705", "No unread messages", "You\u2019re all caught up."));
+    else if (!items.length && !extra) box.appendChild(cq ? empty("🔍", "No contact found", "Check the spelling and try again.") : empty("💬", "No chats yet", "Tap + and enter a friend's email address to start chatting, or create a group."));
     $("unread").textContent = total > 99 ? "99+" : total; $("unread").hidden = !total;
     var su = sCache.reduce(function (a, x) { return a + socUnread(x); }, 0); $("sunread").textContent = su > 99 ? "99+" : su; $("sunread").hidden = !su;
   }
@@ -2756,7 +2826,7 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
     $("hBack").hidden = t !== "contacts"; tabHistory(t); $("fab").hidden = t !== "chats"; $("aiFab").hidden = t !== "chats"; if (t === "society") drawSociety();
     $("findBtn").hidden = t !== "feed"; $("hBell").hidden = t !== "feed"; $("mark").hidden = t === "profile" || t === "contacts"; $("meBtn").hidden = t !== "profile";
     if (t === "chats") { $("mark").hidden = true; $("title").innerHTML = "<b><span class=\"ak\">AK</span><span class=\"ch\">chaty</span></b>"; } $("camBtn").hidden = t !== "chats"; $("dotBtn").hidden = t !== "chats"; $("hpill").hidden = t !== "chats"; $("socCreate").hidden = t !== "society";
-    $("csearch").hidden = t !== "chats";
+    $("csearch").hidden = t !== "chats"; if ($("chatFilters")) $("chatFilters").hidden = t !== "chats";
     if (t === "chats") drawChats();
     if (t === "contacts") drawMine();
     if (t === "feed") drawFeed();
@@ -2849,7 +2919,7 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
     return null;
   }
   function rcSet(id, list) {
-    var keep = list.slice(-150); roomCache[id] = keep;
+    var keep = list.slice(-150); roomCache[id] = keep; try { favNote(id, list); } catch (e) {}
     try { localStorage.setItem(rcKey(id), JSON.stringify(keep.filter(function (m) { return !m.body || m.body.length < 3000; }))); } catch (e) {}
   }
   function prefetchRooms() {
@@ -3084,6 +3154,11 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
     add("⬇️", "Export societies", function () { adCsv("societies"); });
     head("Control (locked until server setup)");
     ["Ban user","Unban user","Suspend user","Delete user","Verify user","Reset password","Force logout","Warn user","Mute user","Make admin","Remove admin","Edit user","Delete post","Delete comment","Delete message","Delete status","Delete group","Delete society","Remove member","Broadcast","Maintenance","Stop sign-ups","Stop calls","Stop video calls","Stop posting","Stop uploads","Stop group creation","View reports","Block words","Activity log","Set app notice"].forEach(function (l) { add("", l); });
+    [["More user tools", ["Restore user","Ban by phone","Ban by email","Ban device","Shadow ban","Unmute user","Unsuspend user","Lock account","Unlock account","Reset username","Reset bio","Remove profile picture","Change user email","Change user phone","Merge accounts","Verify phone","Verify email","Remove verification","Set user limit","View user devices"]],
+     ["More content tools", ["Hide post","Restore post","Pin post","Feature post","Delete story","Review flagged posts","Delete video","Remove music","Resolve report","Review appeal"]],
+     ["More group and society tools", ["Lock group","Unlock group","Rename group","Transfer group owner","Lock society","Pin announcement","Edit society","Archive group"]],
+     ["More app control", ["Force update","Stop messaging","Stop profile edits","Stop status posting","Read-only mode","Send push notification","Welcome message","Rate limits","Blocked countries","Backup data","Admin audit log","Server health"]]
+    ].forEach(function (s) { head(s[0] + " (locked until server setup)"); s[1].forEach(function (l) { add("", l); }); });
     document.body.insertBefore(AD, $("akc"));
     history.pushState({ ak: "admin" }, "");
   };
@@ -5100,7 +5175,7 @@ $("storyFile").addEventListener("change", function () {
 
 
     var navPushed = false, rTab = "data", rNet = "MTN", rNum = "", rAmt = 0, rCust = "", rDur = "Best offers", rPlan = null;
-    var NETS = ["MTN", "Airtel", "Glo", "9mobile"], AMTS = [50, 100, 200, 500, 1000, 2000];
+    var NETS = ["MTN", "Airtel", "Glo", "9mobile"];
     var DEFAULT_PLANS = [
       { name: "110MB", validity: "1 day", category: "Daily", price: 100, best: true }, { name: "1GB", validity: "1 day", category: "Daily", price: 500, best: true },
       { name: "2GB", validity: "2 days", category: "Daily", price: 750, best: true }, { name: "3.2GB", validity: "2 days", category: "Daily", price: 1000, best: true },
@@ -5110,29 +5185,48 @@ $("storyFile").addEventListener("change", function () {
       { name: "250GB", validity: "365 days", category: "1 Year", price: 50000, best: false }, { name: "500GB", validity: "365 days", category: "1 Year", price: 90000, best: false }
     ];
     var CATS = ["Daily", "Weekly", "Monthly", "2 Months", "1 Year"], DUR_NAMES = ["Best offers"].concat(CATS);
-    var PLANS = DEFAULT_PLANS.slice(), planRows = [], planErr = "";
+    var PLANS = [], planRows = [], planErr = ""; /* only plans the admin has set up are ever shown */
     try { var cp = JSON.parse(localStorage.getItem("ak_plans")); if (cp && cp.length) PLANS = cp; } catch (e) {}
     function plansIn(d) { return PLANS.filter(function (p) { return d === "Best offers" ? p.best : p.category === d; }); }
+    function plansLocal() { try { return JSON.parse(localStorage.getItem("ak_plans_rows")) || []; } catch (e) { return []; } }
+    function plansLocalSave(r) { try { localStorage.setItem("ak_plans_rows", JSON.stringify(r)); } catch (e) {} }
+    function plansToShow(rows) { return rows.filter(function (x) { return x.active; }).map(function (x) { return { name: x.name, validity: x.validity, category: x.category, price: x.price, best: !!x.best }; }); }
     function loadPlans(done) {
-      if (!sb || PREVIEW) { if (done) done(); return; }
+      if (!sb || PREVIEW) { planErr = ""; planRows = plansLocal(); PLANS = plansToShow(planRows); if (done) done(); return; }
       sb.from("data_plans").select("*").order("sort", { ascending: true }).order("id", { ascending: true }).then(function (r) {
         if (r.error) { planErr = r.error.message || "error"; if (done) done(); return; }
         planErr = ""; planRows = r.data || [];
-        var act = planRows.filter(function (x) { return x.active; });
-        if (planRows.length) { PLANS = act.map(function (x) { return { name: x.name, validity: x.validity, category: x.category, price: x.price, best: !!x.best }; }); try { localStorage.setItem("ak_plans", JSON.stringify(PLANS)); } catch (e) {} }
+        PLANS = plansToShow(planRows); try { localStorage.setItem("ak_plans", JSON.stringify(PLANS)); } catch (e) {}
         if (done) done();
       }, function () { if (done) done(); });
     }
     function wal() { var w = {}; try { w = JSON.parse(localStorage.getItem(key("wal"))) || {}; } catch (e) {} if (typeof w.bal !== "number") w.bal = 0; if (typeof w.acct !== "string" || w.acct === "0123456789") w.acct = ""; if (typeof w.kind !== "string") w.kind = ""; return w; }
     function walSave(w) { try { localStorage.setItem(key("wal"), JSON.stringify(w)); } catch (e) {} }
     function naira(n) { return "\u20A6" + Number(n).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-    function openRech() { history.pushState({ ak: "phone" }, ""); view = "rech"; draw(); loadPlans(function () { if (view === "rech" && !P.hidden) drawRech(); }); }
+    /* ---- recharge settings the admin controls (kept on this device until the server is connected) ---- */
+    var RCFG_K = "ak_rch_cfg", RBLK_K = "ak_rch_block", RALW_K = "ak_rch_allow";
+    function rpk(x) { var d = String(x || "").replace(/\D/g, ""); return d.length >= 10 ? d.slice(-10) : d; }
+    function rmap(k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } }
+    function rcfg() {
+      var c = {}; try { c = JSON.parse(localStorage.getItem(RCFG_K)) || {}; } catch (e) {}
+      return { nets: c.nets || {}, airtime: Array.isArray(c.airtime) ? c.airtime.map(Number).filter(function (n) { return n > 0; }) : [], custom: !!c.custom, min: +c.min || 50, max: +c.max || 50000, dataOn: c.dataOn !== false, airOn: c.airOn !== false, paused: !!c.paused, notice: c.notice || "", gateway: String(c.gateway || ""), ussd: String(c.ussd || "") };
+    }
+    function rcfgSave(c) { try { localStorage.setItem(RCFG_K, JSON.stringify(c)); } catch (e) {} }
+    /* the phone number the user registered the account with: it always fills the recharge box */
+    function regNum() { return String(phone || (me && me.phone) || "").trim(); }
+    function blocked() { var k = rpk(regNum()); return !!k && !!rmap(RBLK_K)[k]; }
+    function granted() { var k = rpk(regNum()); return !!k && !!rmap(RALW_K)[k]; }
+    function openRech() { pollOrders(); rNum = regNum(); rAmt = 0; rCust = ""; rPlan = null; history.pushState({ ak: "phone" }, ""); view = "rech"; draw(); loadPlans(function () { if (view === "rech" && !P.hidden) drawRech(); }); }
+    function rechDone() { rNum = regNum(); rAmt = 0; rCust = ""; rPlan = null; if (view === "rech" && !P.hidden) drawRech(); }
     function pay(amount) {
-      var num = rNum.replace(/\D/g, "");
+      var cfg = rcfg(), num = rNum.replace(/\D/g, "");
+      if (blocked() && !isAdmin()) return warn("Recharge access is blocked on your account.");
+      if (cfg.paused) return warn("Recharge is paused right now. Please try again later.");
       if (num.length < 10 || num.length > 13) return warn("Enter a valid phone number.");
       if (!amount || amount < 50) return warn("Choose an amount or a plan first.");
-      if (wal().bal < amount) return warn("Insufficient balance. Fund your wallet and try again.");
-      warn("Demo mode: recharge will work when the payment service is connected.");
+      if (rTab === "airtime" && rCust && (amount < cfg.min || amount > cfg.max)) return warn("Enter an amount from \u20A6" + cfg.min.toLocaleString("en-NG") + " to \u20A6" + cfg.max.toLocaleString("en-NG") + ".");
+      if (!pinGet()) { warn("Set your recharge PIN first."); return openPin(); }
+      askPay(amount, rTab === "airtime" ? "airtime" : (rPlan ? rPlan.name + " " + rPlan.validity : "data"));
     }
     /* Demo account service. When the VTU provider is connected, replace this one function with a call to a Supabase edge function (keep the provider key in Supabase secrets). */
     function requestAccount(kind, details) {
@@ -5160,12 +5254,206 @@ $("storyFile").addEventListener("change", function () {
       });
       form.append(tr, idIn, ph, el("p", "akh", "Date of birth"), dob, go, msg); sc.append(form); P.append(h2, sc);
     }
+    /* ---- recharge PIN, pay pop-up and offline orders ---- */
+    var padEl = null, padSwallow = false;
+    (function () { var c = document.createElement("style"); c.textContent = "#akp .akpinov{position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.62);display:flex;align-items:flex-end;justify-content:center}#akp .akpinov.mid{align-items:center}#akp .akpincard{position:relative;width:100%;max-width:420px;box-sizing:border-box;background:#161616;border-radius:24px 24px 0 0;padding:22px 20px calc(30px + env(safe-area-inset-bottom));text-align:center;color:#fff}#akp .akpinov.mid .akpincard{border-radius:24px;margin:0 18px;width:auto;padding-bottom:22px}#akp .akpincard h3{margin:0 0 4px;font-size:19px;font-weight:600}#akp .akpincard p{margin:0;color:#9a9a9a;font-size:14px}#akp .akpindots{display:flex;justify-content:center;gap:16px;margin:20px 0 6px}#akp .akpindots i{width:15px;height:15px;border-radius:50%;border:2px solid #666}#akp .akpindots i.on{background:#fff;border-color:#fff}#akp .akpincard p.akpinmsg{min-height:18px;color:#f2736a;font-size:13px;margin:4px 0 8px}#akp .akpinkeys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:300px;margin:0 auto}#akp .akpinkeys button{height:58px;border-radius:29px;background:#222;color:#fff;font-size:22px}#akp .akpinkeys button:active{background:#333}#akp .akpinx{position:absolute;top:12px;right:14px;width:34px;height:34px;border-radius:50%;background:#222;color:#fff;font-size:16px}#akp .akpinfg{position:absolute;right:14px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:11px;color:#6b6b6b;text-decoration:underline;padding:6px}#akp .akpinspin{width:44px;height:44px;border-radius:50%;border:4px solid #333;border-top-color:#2ee58a;margin:6px auto 14px;animation:akspin 1s linear infinite}@keyframes akspin{to{transform:rotate(360deg)}}#akp .akpinrow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}#akp .akpinin{width:100%;box-sizing:border-box;margin-top:14px;border-radius:22px;border:.5px solid #333;background:#0d0d0d;color:#fff;padding:12px 16px;font-size:16px}"; document.head.appendChild(c); })();
+    function closePad(viaBack) { if (!padEl) return; if (padEl.parentNode) padEl.parentNode.removeChild(padEl); padEl = null; if (!viaBack) { padSwallow = true; history.back(); } }
+    window.addEventListener("popstate", function (e) { if (padEl) { e.stopImmediatePropagation(); closePad(true); } else if (padSwallow) { padSwallow = false; e.stopImmediatePropagation(); } }, true);
+    function openPad(o) {
+      if (padEl) closePad(true);
+      history.pushState({ ak: "phone" }, "");
+      var ov = el("div", "akpinov"), card = el("div", "akpincard"), h = el("h3"), sub = el("p"), dots = el("div", "akpindots"), msg = el("p", "akpinmsg"), keys = el("div", "akpinkeys"), val = "", locked = false;
+      for (var i = 0; i < 4; i++) dots.append(el("i"));
+      function paint() { [].forEach.call(dots.children, function (d, k) { d.classList.toggle("on", k < val.length); }); }
+      var api = {
+        set: function (t, sb_) { h.textContent = t; sub.textContent = sb_ || ""; msg.textContent = ""; val = ""; paint(); locked = false; },
+        error: function (m) { msg.textContent = m; val = ""; paint(); locked = false; if (dots.animate) dots.animate([{ transform: "translateX(-8px)" }, { transform: "translateX(8px)" }, { transform: "translateX(0)" }], { duration: 220 }); },
+        close: function () { if (padEl === ov) closePad(false); }
+      };
+      ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "\u232B"].forEach(function (k) {
+        var b = btn("", k, function () {
+          if (locked || !k) return; msg.textContent = "";
+          if (k === "\u232B") val = val.slice(0, -1); else if (val.length < 4) val += k;
+          paint(); if (val.length === 4) { locked = true; var v = val; setTimeout(function () { o.onDone(v, api); }, 120); }
+        });
+        if (!k) b.style.visibility = "hidden"; keys.append(b);
+      });
+      var x = btn("akpinx", "\u2715", function () { api.close(); if (o.onCancel) o.onCancel(); }); x.setAttribute("aria-label", "Close");
+      card.append(x, h, sub, dots, msg, keys);
+      if (o.onForgot) card.append(btn("akpinfg", "Forgot PIN?", function () { o.onForgot(); }));
+      ov.append(card); P.append(ov); padEl = ov; api.set(o.title, o.sub); return api;
+    }
+    function pinGet() { try { return JSON.parse(localStorage.getItem(key("pin"))); } catch (e) { return null; } }
+    function pinHash(pin, salt) {
+      var txt = salt + ":" + pin;
+      if (window.crypto && crypto.subtle && window.TextEncoder) return crypto.subtle.digest("SHA-256", new TextEncoder().encode(txt)).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); });
+      var h = 5381; for (var i = 0; i < txt.length; i++) h = ((h << 5) + h + txt.charCodeAt(i)) >>> 0; return Promise.resolve("f" + h);
+    }
+    function pinSet(pin) { var salt = String(Math.random()).slice(2) + Date.now(); return pinHash(pin, salt).then(function (h) { try { localStorage.setItem(key("pin"), JSON.stringify({ s: salt, h: h })); } catch (e) {} }); }
+    function pinCheck(pin) { var r = pinGet(); if (!r) return Promise.resolve(false); return pinHash(pin, r.s).then(function (h) { return h === r.h; }); }
+    function failGet() { try { return JSON.parse(localStorage.getItem(key("pinfail"))) || { n: 0, until: 0 }; } catch (e) { return { n: 0, until: 0 }; } }
+    function failSet(f) { try { localStorage.setItem(key("pinfail"), JSON.stringify(f)); } catch (e) {} }
+    /* checks the PIN first; only a correct PIN reaches good() */
+    function verify(pin, api, good) {
+      var f = failGet(); if (f.until > Date.now()) return api.error("Too many wrong tries. Try again in " + Math.ceil((f.until - Date.now()) / 60000) + " min or reset your PIN.");
+      pinCheck(pin).then(function (yes) {
+        if (yes) { failSet({ n: 0, until: 0 }); return good(); }
+        f.n++; var left = 5 - f.n;
+        if (left <= 0) { failSet({ n: 0, until: Date.now() + 300000 }); api.error("Too many wrong tries. Try again in 5 minutes or reset your PIN."); }
+        else { failSet(f); api.error("Wrong PIN. " + left + (left === 1 ? " try" : " tries") + " left."); }
+      });
+    }
+    function pinFlow(needOld) {
+      var stage = needOld ? 0 : 1, first = "";
+      openPad({ title: needOld ? "Enter current PIN" : "Create PIN", sub: needOld ? "" : "Choose 4 digits", onForgot: needOld ? forgotPin : null, onDone: function (pin, api) {
+        if (stage === 0) return verify(pin, api, function () { stage = 1; api.set("New PIN", "Choose 4 digits"); });
+        if (stage === 1) { first = pin; stage = 2; return api.set("Confirm PIN", "Enter the same 4 digits again"); }
+        if (pin !== first) { stage = 1; return api.set("New PIN", "The PINs did not match. Start again."); }
+        pinSet(pin).then(function () { failSet({ n: 0, until: 0 }); api.close(); warn("Recharge PIN saved."); if (view === "pin" && !P.hidden) setTimeout(drawPin, 60); });
+      } });
+    }
+    /* forgot PIN: the account password proves it is the owner, then a new PIN is set */
+    function forgotPin() {
+      closePad(false);
+      var ov = el("div", "akpinov mid"), card = el("div", "akpincard"), pw = el("input", "akpinin"), msg = el("p", "akpinmsg"), go;
+      pw.type = "password"; pw.placeholder = "Account password"; pw.autocomplete = "current-password";
+      function shut() { if (ov.parentNode) ov.parentNode.removeChild(ov); }
+      go = btn("chip on", "Reset PIN", function () {
+        if (!pw.value) return (msg.textContent = "Enter your account password.");
+        if (navigator.onLine === false || !sb) return (msg.textContent = "Connect to the internet once to reset your PIN.");
+        go.disabled = true; msg.textContent = "";
+        sb.auth.signInWithPassword(mail ? { email: mail, password: pw.value } : { phone: phone, password: pw.value }).then(function (r) {
+          if (r.error || !(r.data && r.data.session)) { msg.textContent = "That password is not right."; go.disabled = false; return; }
+          shut(); failSet({ n: 0, until: 0 }); setTimeout(function () { pinFlow(false); }, 250);
+        }, function () { msg.textContent = "Could not check your password. Try again."; go.disabled = false; });
+      });
+      var rowb = el("div", "akpinrow"); rowb.append(go, btn("chip", "Cancel", shut));
+      card.append(el("h3", null, "Reset your PIN"), el("p", null, "Enter your account password to set a new recharge PIN."), pw, msg, rowb); ov.append(card); setTimeout(function () { P.append(ov); try { pw.focus(); } catch (e) {} }, 250);
+    }
+    function openPin() { history.pushState({ ak: "phone" }, ""); view = "pin"; draw(); }
+    function drawPin() {
+      P.textContent = ""; var h2 = el("div", "akhd"); h2.append(el("b", null, "Recharge PIN")); h2.querySelector("b").style.fontSize = "26px";
+      var sc = el("div", "akmeScroll"), has = !!pinGet(), col = el("div", "akdaform");
+      sc.append(el("p", "akh", has ? "Your recharge PIN is set. You enter it every time you pay for data or airtime." : "Create a 4-digit PIN. You enter it every time you pay for data or airtime."));
+      col.append(btn("chip on", has ? "Change PIN" : "Set PIN", function () { pinFlow(has); }));
+      if (has) col.append(btn("chip", "Forgot PIN", forgotPin));
+      sc.append(col); P.append(h2, sc);
+    }
+    /* ---- recharge orders: the app keeps trying until the server confirms delivery ---- */
+    function ordersGet() { try { return JSON.parse(localStorage.getItem(key("orders"))) || []; } catch (e) { return []; } }
+    function orderGet(id) { return ordersGet().filter(function (o) { return o.id === id; })[0]; }
+    function orderPut(o) { var l = ordersGet(), at = -1; l.forEach(function (x, i) { if (x.id === o.id) at = i; }); if (at < 0) l.unshift(o); else l[at] = o; try { localStorage.setItem(key("orders"), JSON.stringify(l.slice(0, 40))); } catch (e) {} }
+    function submitOrder(o) {
+      if (o.sent || navigator.onLine === false || !sb || PREVIEW || OFFLINE) return Promise.resolve();
+      return sb.rpc("create_recharge_order", { p_ref: o.id, p_net: o.net, p_kind: o.kind, p_item: o.item, p_amount: o.amount, p_to: o.to }).then(function (r) { if (r.error) throw r.error; o.sent = true; orderPut(o); }).catch(function () { o.tries = (o.tries || 0) + 1; orderPut(o); });
+    }
+    function pollOrders() {
+      if (!me) return;
+      var pend = ordersGet().filter(function (o) { return o.status === "processing"; });
+      pend.forEach(function (o) { submitOrder(o); autoOffline(o); });
+      if (!pend.length || !sb || PREVIEW || OFFLINE || navigator.onLine === false) return;
+      try {
+        sb.from("recharge_orders").select("ref,status").in("ref", pend.map(function (o) { return o.id; })).then(function (r) {
+          if (!r || r.error || !r.data) return;
+          r.data.forEach(function (x) {
+            var o = orderGet(x.ref); if (!o || o.status !== "processing") return;
+            if (x.status === "delivered") { o.status = "delivered"; orderPut(o); }
+            else if (x.status === "failed") { o.status = "failed"; var w = wal(); w.bal += o.amount; walSave(w); orderPut(o); }
+          });
+        }, function () {});
+      } catch (e) {}
+    }
+    setInterval(pollOrders, 8000); window.addEventListener("online", pollOrders);
+    /* No data on the phone: the SMS / USSD route runs silently in the background (needs the Android app). The user only ever sees "Processing". */
+    function autoOffline(o) {
+      if (!o || o.status !== "processing" || o.sent || o.viaSms || navigator.onLine !== false) return;
+      var nat = window.AKRecharge || (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.AKRecharge); if (!nat) return;
+      var cfg = rcfg(), body = ["AKR", o.id, o.net, o.kind === "airtime" ? "AIR" : "DATA", o.amount, o.to, String(o.item).replace(/\s+/g, "")].join(" ");
+      try {
+        if (cfg.gateway && nat.sendSms) nat.sendSms({ to: cfg.gateway, body: body });
+        else if (cfg.ussd && nat.runUssd) nat.runUssd({ code: cfg.ussd.replace("{ref}", o.id).replace("{to}", o.to).replace("{amount}", o.amount).replace("{net}", o.net) });
+        else return;
+        o.viaSms = true; orderPut(o);
+      } catch (e) {}
+    }
+    function offlineLinks_unused(o) {
+      var cfg = rcfg(), out = [], body = ["AKR", o.id, o.net, o.kind === "airtime" ? "AIR" : "DATA", o.amount, o.to, String(o.item).replace(/\s+/g, "")].join(" ");
+      if (cfg.gateway) out.push(["Send by SMS", "sms:" + cfg.gateway + (/iPhone|iPad/.test(navigator.userAgent) ? "&" : "?") + "body=" + encodeURIComponent(body)]);
+      if (cfg.ussd) out.push(["Send by USSD", "tel:" + encodeURIComponent(cfg.ussd.replace("{ref}", o.id).replace("{to}", o.to).replace("{amount}", o.amount).replace("{net}", o.net))]);
+      return out;
+    }
+    function showProcessing(o) {
+      var ov = el("div", "akpinov mid"), card = el("div", "akpincard"), sp = el("div", "akpinspin"), h = el("h3", null, "Processing\u2026"), t = el("p"), row = el("div", "akpinrow"), tm;
+      function shut() { clearInterval(tm); if (ov.parentNode) ov.parentNode.removeChild(ov); if (view === "rech" && !P.hidden && !padEl) drawRech(); }
+      function paint() {
+        row.textContent = "";
+        if (o.status === "delivered") { sp.style.animation = "none"; sp.style.borderColor = "#2ee58a"; h.textContent = "Delivered"; t.textContent = o.item + " has reached " + o.to + "."; }
+        else if (o.status === "failed") { sp.style.animation = "none"; sp.style.borderColor = "#f2736a"; h.textContent = "Not delivered"; t.textContent = "Your money was returned to your wallet."; }
+        else {
+          h.textContent = "Processing\u2026";
+          t.textContent = "";
+        }
+        row.append(btn("chip", o.status === "processing" ? "Close" : "Done", shut));
+      }
+      paint(); card.append(sp, h, t, row); ov.append(card); P.append(ov);
+      tm = setInterval(function () { if (!ov.parentNode) return clearInterval(tm); o = orderGet(o.id) || o; paint(); }, 2000);
+    }
+    function startOrder(amount, item) {
+      var o = { id: "R" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5).toUpperCase(), at: Date.now(), net: rNet, kind: rTab, item: item, amount: amount, to: rNum.replace(/\D/g, ""), status: "processing", sent: false, tries: 0 };
+      var w = wal(); w.bal -= amount; walSave(w); orderPut(o);
+      rNum = regNum(); rAmt = 0; rCust = ""; rPlan = null;
+      submitOrder(o).then(function () { o = orderGet(o.id) || o; }); autoOffline(o); showProcessing(o);
+    }
+    function askPay(amount, item) {
+      openPad({ title: "Enter recharge PIN", sub: "Pay \u20A6" + amount.toLocaleString("en-NG") + " for " + item + " to " + rNum.replace(/\D/g, ""), onForgot: forgotPin, onDone: function (pin, api) {
+        verify(pin, api, function () {
+          if (wal().bal < amount) { api.close(); return warn("Insufficient balance. Fund your wallet and try again."); }
+          api.close(); startOrder(amount, item);
+        });
+      } });
+    }
+
+    var dScroll = 0;
     function drawDAdmin() {
-      P.textContent = ""; var h2 = el("div", "akhd"); h2.append(el("b", null, "Data admin")); h2.querySelector("b").style.fontSize = "26px";
-      var sc = el("div", "akmeScroll");
-      function reload() { loadPlans(function () { if (view === "dadmin" && !P.hidden) drawDAdmin(); }); }
+      P.textContent = ""; var h2 = el("div", "akhd"); h2.append(el("b", null, "Recharge admin")); h2.querySelector("b").style.fontSize = "26px";
+      var sc = el("div", "akmeScroll"), LOCAL = !sb || PREVIEW;
+      function again() { dScroll = sc.scrollTop; if (view === "dadmin" && !P.hidden) drawDAdmin(); }
+      function reload() { loadPlans(again); }
       function fail(e) { warn("Could not save: " + ((e && e.message) || "the server refused. Run the plans setup in Supabase first.")); }
-      sc.append(el("p", "akh", "Plans you add here show on the Recharge page for everyone."));
+      function sec(t) { sc.append(el("p", "akh", t)); }
+      function field(ph, type) { var i = el("input"); i.placeholder = ph; i.autocomplete = "off"; if (type) { i.type = type; if (type === "number") i.inputMode = "numeric"; if (type === "tel") i.inputMode = "tel"; } return i; }
+      function tog(label, on, fn) { var b = btn("chip" + (on ? " on" : ""), label + ": " + (on ? "On" : "Off"), function () { fn(!on); again(); }); b.style.margin = "3px 0"; return b; }
+      function setCfg(k, v) { var c = rcfg(); c[k] = v; rcfgSave(c); }
+      function pIns(arr) { if (LOCAL) { var r = plansLocal(); arr.forEach(function (x, i) { x.id = Date.now() + i; r.push(x); }); plansLocalSave(r); return Promise.resolve(); } return sb.from("data_plans").insert(arr).then(function (q) { if (q.error) throw q.error; }); }
+      function pUpd(id, patch) { if (LOCAL) { var r = plansLocal(); r.forEach(function (x) { if (x.id === id) Object.assign(x, patch); }); plansLocalSave(r); return Promise.resolve(); } return sb.from("data_plans").update(patch).eq("id", id).then(function (q) { if (q.error) throw q.error; }); }
+      function pDel(id) { if (LOCAL) { plansLocalSave(plansLocal().filter(function (x) { return x.id !== id; })); return Promise.resolve(); } return sb.from("data_plans").delete().eq("id", id).then(function (q) { if (q.error) throw q.error; }); }
+      var cfg = rcfg();
+
+      /* ----- service switches ----- */
+      sec("Recharge service");
+      sc.append(tog("All recharge", !cfg.paused, function (v) { setCfg("paused", !v); }), tog("Data service", cfg.dataOn, function (v) { setCfg("dataOn", v); }), tog("Airtime service", cfg.airOn, function (v) { setCfg("airOn", v); }));
+      var ni = field("Notice shown on the Recharge page (optional)"); ni.value = cfg.notice; ni.maxLength = 140;
+      sc.append(ni, btn("chip on", "Save notice", function () { setCfg("notice", ni.value.trim()); warn(ni.value.trim() ? "Notice saved." : "Notice removed."); }));
+
+      /* ----- networks ----- */
+      sec("Networks shown on the Recharge page");
+      NETS.forEach(function (n) { sc.append(tog(n, cfg.nets[n] !== false, function (v) { var c = rcfg(); c.nets[n] = v; rcfgSave(c); })); });
+
+      /* ----- airtime amounts ----- */
+      sec("Airtime amounts (only these show on the Recharge page)");
+      var ar = el("div", "akrow"); ar.style.flexWrap = "wrap";
+      if (!cfg.airtime.length) sc.append(el("p", "akh", "None added yet, so no airtime amount shows."));
+      cfg.airtime.slice().sort(function (a, b) { return a - b; }).forEach(function (n) {
+        var r = el("div", "akdarow"); r.append(el("span", null, "\u20A6" + n.toLocaleString("en-NG")), btn("chip", "Remove", function () { var c = rcfg(); c.airtime = c.airtime.filter(function (x) { return x !== n; }); rcfgSave(c); again(); })); sc.append(r);
+      });
+      var ai = field("Amount in \u20A6, for example 500", "number");
+      sc.append(ai, btn("chip on", "Add airtime amount", function () { var n = Math.round(+ai.value); if (!(n >= 50)) return warn("Enter an amount of \u20A650 or more."); var c = rcfg(); if (c.airtime.indexOf(n) < 0) c.airtime.push(n); rcfgSave(c); again(); }));
+      sc.append(tog("Allow typing any airtime amount", cfg.custom, function (v) { setCfg("custom", v); }));
+      var mn = field("Smallest amount (\u20A6)", "number"), mx = field("Largest amount (\u20A6)", "number"); mn.value = cfg.min; mx.value = cfg.max;
+      sc.append(mn, mx, btn("chip on", "Save limits", function () { var a = Math.round(+mn.value), b = Math.round(+mx.value); if (!(a >= 50) || !(b >= a)) return warn("Enter a smallest amount of \u20A650 or more, and a largest amount that is not smaller."); var c = rcfg(); c.min = a; c.max = b; rcfgSave(c); warn("Limits saved."); }));
+
+      /* ----- data plans ----- */
+      sec("Data plans (only these show on the Recharge page)");
       if (planErr) sc.append(el("p", "akh", "The plans table is not set up yet (" + planErr + "). Run the plans setup in Supabase first."));
       var form = el("div", "akdaform"), nm_ = el("input"), vl = el("input"), pr = el("input"); nm_.placeholder = "Data size, for example 2GB"; vl.placeholder = "Validity, for example 30 days"; pr.placeholder = "Price in \u20A6"; pr.type = "number"; pr.inputMode = "numeric";
       var cat = "Monthly", best = false, cr = el("div", "akrow"); cr.style.overflowX = "auto";
@@ -5175,53 +5463,175 @@ $("storyFile").addEventListener("change", function () {
         var n = nm_.value.trim(), v = vl.value.trim(), pc = Math.round(+pr.value);
         if (!n || !v || !(pc > 0)) return warn("Fill the data size, validity and price.");
         add.disabled = true;
-        sb.from("data_plans").insert({ name: n, validity: v, category: cat, price: pc, best: best, active: true, sort: planRows.length + 1 }).then(function (r) { if (r.error) throw r.error; nm_.value = vl.value = pr.value = ""; reload(); }).catch(fail).then(function () { add.disabled = false; });
+        pIns([{ name: n, validity: v, category: cat, price: pc, best: best, active: true, sort: planRows.length + 1 }]).then(function () { nm_.value = vl.value = pr.value = ""; reload(); }).catch(fail).then(function () { add.disabled = false; });
       });
       form.append(nm_, vl, pr, cr, bb, add); sc.append(form);
-      if (!planRows.length && !planErr) sc.append(btn("chip", "Load the sample plans", function () {
-        sb.from("data_plans").insert(DEFAULT_PLANS.map(function (d, i) { return { name: d.name, validity: d.validity, category: d.category, price: d.price, best: d.best, active: true, sort: i + 1 }; })).then(function (r) { if (r.error) throw r.error; reload(); }).catch(fail);
-      }));
       CATS.forEach(function (c) {
         var rows = planRows.filter(function (x) { return x.category === c; }); if (!rows.length) return;
-        sc.append(el("p", "akh", c));
+        sec(c);
         rows.forEach(function (x) {
           var r = el("div", "akdarow"); r.append(el("span", null, x.name + " \u00B7 " + x.validity + " \u00B7 \u20A6" + Number(x.price).toLocaleString("en-NG") + (x.best ? " \u2605" : "") + (x.active ? "" : " (hidden)")));
-          r.append(btn("chip", x.active ? "Hide" : "Show", function () { sb.from("data_plans").update({ active: !x.active }).eq("id", x.id).then(function (q) { if (q.error) throw q.error; reload(); }).catch(fail); }));
-          r.append(btn("chip", "Delete", function () { if (!confirm("Delete " + x.name + "?")) return; sb.from("data_plans").delete().eq("id", x.id).then(function (q) { if (q.error) throw q.error; reload(); }).catch(fail); }));
+          r.append(btn("chip", x.active ? "Hide" : "Show", function () { pUpd(x.id, { active: !x.active }).then(reload).catch(fail); }));
+          r.append(btn("chip", "Delete", function () { if (!confirm("Delete " + x.name + "?")) return; pDel(x.id).then(reload).catch(fail); }));
           sc.append(r);
         });
       });
-      P.append(h2, sc);
+
+      /* ----- who can use the Recharge page ----- */
+      sec("Recharge page access (by phone number)");
+      var bph = field("Phone number of the user", "tel");
+      function setAccess(kind) {
+        var k = rpk(bph.value); if (k.length < 10) return warn("Enter the user's full phone number.");
+        var bl = rmap(RBLK_K), al = rmap(RALW_K);
+        if (kind === "block") { if (isAdmin() && k === rpk(regNum())) return warn("You cannot block your own admin account."); bl[k] = Date.now(); }
+        else { delete bl[k]; if (kind === "grant") al[k] = Date.now(); }
+        try { localStorage.setItem(RBLK_K, JSON.stringify(bl)); localStorage.setItem(RALW_K, JSON.stringify(al)); } catch (e) {}
+        warn(kind === "block" ? "Blocked from the Recharge page." : kind === "grant" ? "Access given. This user can open the Recharge page." : "Unblocked."); bph.value = ""; again();
+      }
+      sc.append(bph, btn("chip on", "Block from Recharge page", function () { setAccess("block"); }), btn("chip", "Unblock", function () { setAccess("unblock"); }), btn("chip", "Give access (cannot get in)", function () { setAccess("grant"); }));
+      var bl0 = Object.keys(rmap(RBLK_K)), al0 = Object.keys(rmap(RALW_K));
+      if (bl0.length) { sec("Blocked"); bl0.forEach(function (k) { var r = el("div", "akdarow"); r.append(el("span", null, k), btn("chip", "Unblock", function () { var m = rmap(RBLK_K); delete m[k]; localStorage.setItem(RBLK_K, JSON.stringify(m)); again(); })); sc.append(r); }); }
+      if (al0.length) { sec("Given access"); al0.forEach(function (k) { var r = el("div", "akdarow"); r.append(el("span", null, k), btn("chip", "Remove", function () { var m = rmap(RALW_K); delete m[k]; localStorage.setItem(RALW_K, JSON.stringify(m)); again(); })); sc.append(r); }); }
+
+      /* ----- wallet of a user ----- */
+      sec("User wallet (by phone number)");
+      var wph = field("Phone number of the account", "tel"), wam = field("Amount in \u20A6", "number");
+      function findId(n) {
+        if (me && rpk(n) === rpk(regNum())) return Promise.resolve(me.id);
+        return sb.rpc("find_by_phone", { p: n }).then(function (r) { if (r.error) throw r.error; var d = r.data; if (!d || !d.length) return null; var v = d[0]; return v && typeof v === "object" ? (v.id || v[Object.keys(v)[0]]) : v; });
+      }
+      function wcall(kind) {
+        var n = wph.value.replace(/\D/g, ""), amt = Math.round(+wam.value);
+        if (n.length < 10 || n.length > 13) return warn("Enter the phone number of the account.");
+        if (kind !== "check" && !(amt > 0)) return warn("Enter an amount.");
+        findId(n).then(function (id) {
+          if (!id) return warn("No account uses that phone number.");
+          var k = "ak_phone_wal_" + id, w = {}; try { w = JSON.parse(localStorage.getItem(k)) || {}; } catch (e) {} if (typeof w.bal !== "number") w.bal = 0;
+          if (kind === "check") return warn("Balance: " + naira(w.bal));
+          if (kind === "out" && w.bal < amt) return warn("Not enough balance. The account has " + naira(w.bal) + ".");
+          w.bal += kind === "in" ? amt : -amt; try { localStorage.setItem(k, JSON.stringify(w)); } catch (e) {}
+          warn((kind === "in" ? "Added " : "Withdrew ") + naira(amt) + ". New balance: " + naira(w.bal)); wam.value = "";
+        }).catch(fail);
+      }
+      sc.append(wph, wam, btn("chip on", "Recharge their account", function () { wcall("in"); }), btn("chip", "Withdraw from their account", function () { wcall("out"); }), btn("chip", "Check balance", function () { wcall("check"); }), btn("chip", "Reset their PIN", function () {
+        var n = wph.value.replace(/\D/g, ""); if (n.length < 10 || n.length > 13) return warn("Enter the phone number of the account.");
+        findId(n).then(function (id) { if (!id) return warn("No account uses that phone number."); try { localStorage.removeItem("ak_phone_pin_" + id); localStorage.removeItem("ak_phone_pinfail_" + id); } catch (e) {} warn("Their recharge PIN was cleared. They can set a new one."); }).catch(fail);
+      }));
+      P.append(h2, sc); sc.scrollTop = dScroll; dScroll = 0;
+    }
+
+    /* ---- display currency: default comes from the user's country, any world currency can be picked ---- */
+    var FX = null, fxBusy = false, ipBusy = false, cq = "", curListFn = null, DN = null;
+    try { FX = JSON.parse(localStorage.getItem("ak_fx")); } catch (e) {}
+    try { DN = new Intl.DisplayNames(undefined, { type: "currency" }); } catch (e) {}
+    var REGCUR = { NG: "NGN", US: "USD", GB: "GBP", GH: "GHS", KE: "KES", ZA: "ZAR", CA: "CAD", AU: "AUD", NZ: "NZD", IN: "INR", CN: "CNY", JP: "JPY", KR: "KRW", AE: "AED", SA: "SAR", EG: "EGP", TZ: "TZS", UG: "UGX", ET: "ETB", RW: "RWF", ZM: "ZMW", MA: "MAD", DZ: "DZD", TN: "TND", CM: "XAF", GA: "XAF", CG: "XAF", SN: "XOF", CI: "XOF", ML: "XOF", BF: "XOF", BJ: "XOF", TG: "XOF", BR: "BRL", MX: "MXN", AR: "ARS", CO: "COP", CL: "CLP", PE: "PEN", PK: "PKR", BD: "BDT", LK: "LKR", ID: "IDR", MY: "MYR", SG: "SGD", TH: "THB", PH: "PHP", VN: "VND", TR: "TRY", RU: "RUB", UA: "UAH", PL: "PLN", CZ: "CZK", HU: "HUF", RO: "RON", SE: "SEK", NO: "NOK", DK: "DKK", CH: "CHF", IL: "ILS", QA: "QAR", KW: "KWD", DE: "EUR", FR: "EUR", IT: "EUR", ES: "EUR", NL: "EUR", BE: "EUR", PT: "EUR", IE: "EUR", AT: "EUR", FI: "EUR", GR: "EUR" };
+    var TZCUR = { "Africa/Lagos": "NGN", "Africa/Accra": "GHS", "Africa/Nairobi": "KES", "Africa/Johannesburg": "ZAR", "Africa/Cairo": "EGP", "Africa/Addis_Ababa": "ETB", "Africa/Dar_es_Salaam": "TZS", "Africa/Kampala": "UGX", "Africa/Casablanca": "MAD", "Africa/Abidjan": "XOF", "Africa/Dakar": "XOF", "Africa/Douala": "XAF", "Europe/London": "GBP" };
+    function curName(c) { try { return DN ? DN.of(c) : c; } catch (e) { return c; } }
+    function isNG() {
+      try { var a = JSON.parse(localStorage.getItem("ak_cur_auto")); if (a && a.cc) return a.cc === "NG"; } catch (e) {}
+      var tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+      if (tz === "Africa/Lagos") return true;
+      var m = /[-_]([A-Za-z]{2})\b/.exec(navigator.language || ""); return !!m && m[1].toUpperCase() === "NG";
+    }
+    function localCur() {
+      try { var a = JSON.parse(localStorage.getItem("ak_cur_auto")); if (a && a.c) return a.c; } catch (e) {}
+      var tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+      if (TZCUR[tz]) return TZCUR[tz];
+      var m = /[-_]([A-Za-z]{2})\b/.exec(navigator.language || ""); return (m && REGCUR[m[1].toUpperCase()]) || "NGN";
+    }
+    function curSel() { var v = ""; try { v = localStorage.getItem(key("cur")) || ""; } catch (e) {} return v || localCur(); }
+    function curEff() { var c = curSel(); return c === "NGN" || (FX && FX.r && FX.r[c]) ? c : "NGN"; }
+    function curSym(c) { if (c === "NGN") return "\u20A6"; try { var t = new Intl.NumberFormat(undefined, { style: "currency", currency: c }).formatToParts(0).filter(function (x) { return x.type === "currency"; })[0]; return t ? t.value : c; } catch (e) { return c; } }
+    function curFmt(n) {
+      var c = curEff(); if (c === "NGN") return naira(n);
+      var v = n * FX.r[c]; try { return new Intl.NumberFormat(undefined, { style: "currency", currency: c }).format(v); } catch (e) { return c + " " + v.toFixed(2); }
+    }
+    function curRedraw() { if (P.hidden) return; var ty = document.activeElement && document.activeElement.tagName === "INPUT"; if (view === "home" && !ty) draw(); else if (view === "cur" && curListFn) curListFn(); }
+    function fxInit() {
+      if (navigator.onLine === false) return;
+      if (!fxBusy && !(FX && FX.r && Date.now() - FX.t < 6 * 36e5)) {
+        fxBusy = true;
+        fetch("https://open.er-api.com/v6/latest/NGN").then(function (r) { return r.json(); }).then(function (j) { if (j && j.rates) { FX = { t: Date.now(), r: j.rates }; try { localStorage.setItem("ak_fx", JSON.stringify(FX)); } catch (e) {} curRedraw(); } }).catch(function () {}).then(function () { fxBusy = false; });
+      }
+      var a = null; try { a = JSON.parse(localStorage.getItem("ak_cur_auto")); } catch (e) {}
+      if (!ipBusy && !(a && a.c && Date.now() - a.t < 7 * 864e5)) {
+        ipBusy = true;
+        fetch("https://ipapi.co/json/").then(function (r) { return r.json(); }).then(function (j) { if (j && j.currency) { try { localStorage.setItem("ak_cur_auto", JSON.stringify({ t: Date.now(), c: String(j.currency).toUpperCase(), cc: j.country_code || "" })); } catch (e) {} curRedraw(); } }).catch(function () {}).then(function () { ipBusy = false; });
+      }
+    }
+    function curCodes() {
+      var a = FX && FX.r ? Object.keys(FX.r) : (Intl.supportedValuesOf ? Intl.supportedValuesOf("currency") : ["NGN", "USD", "GBP", "EUR", "GHS", "KES", "ZAR", "CAD", "AUD", "INR", "CNY", "JPY", "AED"]);
+      a = a.slice(); if (a.indexOf("NGN") < 0) a.push("NGN");
+      return a.sort(function (x, y) { return curName(x).localeCompare(curName(y)); });
+    }
+    function openCur() { history.pushState({ ak: "phone" }, ""); view = "cur"; cq = ""; draw(); }
+    function drawCur() {
+      fxInit(); P.textContent = "";
+      var h2 = el("div", "akhd"), tl = el("div"); tl.style.cssText = "display:flex;align-items:center;gap:10px";
+      var bk = btn("go", "\u2190", function () { history.back(); }); bk.setAttribute("aria-label", "Back");
+      tl.append(bk, el("b", null, "Currency")); h2.append(tl);
+      var sr = el("div", "akrow"), si = el("input"); si.type = "text"; si.placeholder = "Search currency"; si.autocomplete = "off"; si.value = cq;
+      si.oninput = function () { cq = si.value.trim().toLowerCase(); curList(); }; sr.append(si);
+      var box = el("div", "aklist"); P.append(h2, sr, box); curListFn = curList; curList();
+      function curList() {
+        box.textContent = ""; var sel = curSel();
+        function row(c) {
+          var r = el("div", "akitem"), t = el("span"), ck = el("span", null, sel === c ? "\u2713" : ""); r.style.cursor = "pointer";
+          t.append(el("b", null, c + " \u00B7 " + curSym(c)), el("small", null, curName(c))); ck.style.cssText = "flex:none;color:#2fb383;font-weight:800;font-size:18px";
+          r.append(t, ck); r.onclick = function () { try { localStorage.setItem(key("cur"), c); } catch (e) {} history.back(); }; return r;
+        }
+        var loc = localCur(), defs = [loc]; if (loc === "NGN") defs.push("USD");
+        if (!(FX && FX.r)) box.append(el("p", "akh", "Connect to the internet once so exchange rates can load. Until then your balance stays in naira."));
+        if (!cq) { box.append(el("p", "akh", "Default for your country")); defs.forEach(function (c) { box.appendChild(row(c)); }); box.append(el("p", "akh", "All currencies")); }
+        var n = 0; curCodes().forEach(function (c) { if (cq && (c + " " + curName(c)).toLowerCase().indexOf(cq) < 0) return; n++; box.appendChild(row(c)); });
+        if (!n) box.append(el("p", "akh", "No currency found."));
+      }
     }
     function drawRech() {
       P.textContent = "";
       var h2 = el("div", "akhd"); h2.append(el("b", null, "Recharge")); h2.querySelector("b").style.fontSize = "26px";
-      var box = el("div", "aklist");
+      var box = el("div", "aklist"), cfg = rcfg();
+      if (blocked() && !isAdmin()) { box.append(el("p", "akh", "Recharge access is blocked on your account. Please contact support to get access again.")); P.append(h2, box); return; }
+      var nl = NETS.filter(function (n) { return cfg.nets[n] !== false; }), tl = []; if (cfg.dataOn) tl.push(["data", "Data"]); if (cfg.airOn) tl.push(["airtime", "Airtime"]);
+      if (cfg.notice) box.append(el("p", "akh", cfg.notice));
+      if (cfg.paused || !nl.length || !tl.length) { box.append(el("p", "akh", "Recharge is not available right now. Please check back later.")); P.append(h2, box); return; }
+      if (nl.indexOf(rNet) < 0) rNet = nl[0];
+      if (!tl.some(function (t) { return t[0] === rTab; })) rTab = tl[0][0];
       var nets = el("div", "akrow"); nets.style.overflowX = "auto";
-      NETS.forEach(function (n) { nets.appendChild(btn("chip" + (rNet === n ? " on" : ""), n, function () { rNet = n; drawRech(); })); });
+      nl.forEach(function (n) { nets.appendChild(btn("chip" + (rNet === n ? " on" : ""), n, function () { rNet = n; drawRech(); })); });
       var nr = el("div", "akrow"), ni = el("input"); ni.type = "tel"; ni.inputMode = "tel"; ni.placeholder = "Phone number"; ni.value = rNum; ni.oninput = function () { rNum = ni.value; }; nr.append(ni);
       var tabs = el("div", "akrow"); tabs.style.justifyContent = "center";
-      [["data", "Data"], ["airtime", "Airtime"]].forEach(function (t) { tabs.appendChild(btn("chip" + (rTab === t[0] ? " on" : ""), t[1], function () { rTab = t[0]; drawRech(); })); });
-      P.append(h2, nets, nr, tabs, box);
+      tl.forEach(function (t) { tabs.appendChild(btn("chip" + (rTab === t[0] ? " on" : ""), t[1], function () { rTab = t[0]; drawRech(); })); });
+      var rcBox = el("div"); rcBox.style.cssText = "padding:0 14px";
+      ordersGet().slice(0, 3).forEach(function (o) { var r = el("div", "akdarow"), st = o.status === "processing" ? "Processing\u2026" : o.status === "delivered" ? "Delivered" : "Not delivered"; r.append(el("span", null, o.item + " \u00B7 " + o.to + " \u00B7 " + st)); if (o.status === "processing") { r.style.cursor = "pointer"; r.onclick = function () { showProcessing(o); }; } rcBox.append(r); });
+      var foot = el("div", "akrow"); foot.style.justifyContent = "center"; foot.append(btn("chip", pinGet() ? "Recharge PIN" : "Set recharge PIN", openPin));
+      P.append(h2, nets, nr, tabs, box, rcBox, foot);
       var grid = el("div", "akpl");
       if (rTab === "airtime") {
-        AMTS.forEach(function (a) { var c = btn("akpc" + (rAmt === a && !rCust ? " on" : ""), "", function () { rAmt = a; rCust = ""; drawRech(); }); c.append(el("b", null, "\u20A6" + a.toLocaleString("en-NG"))); grid.appendChild(c); });
-        var cr = el("div", "akrow"), ci = el("input"); ci.type = "number"; ci.inputMode = "numeric"; ci.placeholder = "\u20A6 50 - 50,000"; ci.value = rCust; ci.oninput = function () { rCust = ci.value; rAmt = +ci.value || 0; pb.textContent = rAmt ? "Pay \u20A6" + rAmt.toLocaleString("en-NG") : "Pay"; }; cr.append(ci);
+        var amts = cfg.airtime.slice().sort(function (a, b) { return a - b; });
+        amts.forEach(function (a) { var c = btn("akpc" + (rAmt === a && !rCust ? " on" : ""), "", function () { rAmt = a; rCust = ""; drawRech(); }); c.append(el("b", null, "\u20A6" + a.toLocaleString("en-NG"))); grid.appendChild(c); });
+        if (!amts.length && !cfg.custom) { box.append(el("p", "akh", "No airtime amounts available yet.")); return; }
         var pb = btn("chip on", rAmt ? "Pay \u20A6" + rAmt.toLocaleString("en-NG") : "Pay", function () { pay(rCust ? +rCust : rAmt); });
-        cr.append(pb); box.append(grid, cr);
+        box.append(grid);
+        if (cfg.custom) {
+          var cr = el("div", "akrow"), ci = el("input"); ci.type = "number"; ci.inputMode = "numeric"; ci.placeholder = "\u20A6 " + cfg.min.toLocaleString("en-NG") + " - " + cfg.max.toLocaleString("en-NG"); ci.value = rCust; ci.oninput = function () { rCust = ci.value; rAmt = +ci.value || 0; pb.textContent = rAmt ? "Pay \u20A6" + rAmt.toLocaleString("en-NG") : "Pay"; }; cr.append(ci, pb); box.append(cr);
+        } else { pb.style.margin = "12px 14px"; box.append(pb); }
       } else {
+        var dn = DUR_NAMES.filter(function (d) { return plansIn(d).length; });
+        if (!dn.length) { box.append(el("p", "akh", "No data plans available yet.")); return; }
+        if (dn.indexOf(rDur) < 0) { rDur = dn[0]; rPlan = null; }
         var dr = el("div", "akrow"); dr.style.overflowX = "auto";
-        DUR_NAMES.forEach(function (d) { dr.appendChild(btn("chip" + (rDur === d ? " on" : ""), d, function () { rDur = d; rPlan = null; drawRech(); })); });
+        dn.forEach(function (d) { dr.appendChild(btn("chip" + (rDur === d ? " on" : ""), d, function () { rDur = d; rPlan = null; drawRech(); })); });
         plansIn(rDur).forEach(function (pl) { var c = btn("akpc" + (rPlan === pl ? " on" : ""), "", function () { rPlan = pl; drawRech(); }); c.append(el("b", null, pl.name), el("small", null, pl.validity), el("span", null, "\u20A6" + pl.price.toLocaleString("en-NG"))); grid.appendChild(c); });
-        if (!plansIn(rDur).length) box.append(el("p", "akh", "No plans in this group yet."));
         var pb2 = btn("chip on", rPlan ? "Pay \u20A6" + rPlan.price.toLocaleString("en-NG") : "Pay", function () { pay(rPlan ? rPlan.price : 0); }); pb2.style.margin = "12px 14px";
         box.append(dr, grid, pb2);
       }
-      box.append(el("p", "akh", "Demo screen: plans and prices are samples until the recharge service is connected."));
     }
 
 
     (function () { var c = document.createElement("style"); c.textContent = "#akp .akhd{gap:8px}#akp .akhd>div:first-child b{font-size:24px!important}#akp .akhd:has(.akbal){position:relative}#akp .akbal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);min-width:0;text-align:center;color:#fff}#akp .akacct{color:#fff!important;opacity:1!important;font-weight:600;font-size:13px!important}#akp .akbank{color:#fff!important;opacity:.9!important;font-size:11px!important}#akp .akdaform{display:flex;flex-direction:column;gap:10px;padding:6px 0 14px}#akp .akhd:has(.akbal){min-height:96px;box-sizing:border-box}#akp .akacctrow{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:3px}#akp .akbn{position:relative;display:inline-block}#akp .akgenpos{position:absolute;right:100%;top:43px;transform:translateY(-50%);margin-right:6px;width:22px;height:22px}#akp .akeye{position:absolute;right:100%;top:50%;transform:translateY(-50%);margin-right:6px;width:22px;height:22px}#akp .akgo{position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:6px;width:22px;height:22px;font-size:17px;font-weight:700}#akp .akdaform input{background:#161616;border:.5px solid #2a2a2a;border-radius:22px;padding:13px 18px;color:#fff;font:inherit;width:100%;box-sizing:border-box}html[data-theme=light] #akp .akdaform input{background:#f2f2f2;border-color:#e5e5e5;color:#0f0f0f}#akp .akdarow{display:flex;align-items:center;gap:8px;padding:8px 0}#akp .akdarow span{flex:1;font-size:14px}#akp .akbr{display:flex;align-items:center;justify-content:center;gap:6px}#akp .akbn{font-size:22px;font-weight:700;white-space:nowrap}#akp .akgen{background:rgba(255,255,255,.22)!important;border:0!important;color:#fff!important;width:26px;height:26px;border-radius:50%!important;padding:0!important;font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center}#akp .aksub{font-size:11px;opacity:.92;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#akp .akpl{display:flex;flex-wrap:wrap;gap:10px;padding:6px 14px}#akp .akpc{flex:1 1 calc(50% - 10px);min-width:120px;border:1.5px solid rgba(127,127,127,.35)!important;background:rgba(127,127,127,.12)!important;border-radius:14px!important;padding:14px 8px!important;text-align:center;color:inherit!important}#akp .akpc.on{border-color:#1e7f55!important;background:rgba(30,127,85,.24)!important}#akp .akpc b{display:block;font-size:19px!important}#akp .akpc small{display:block;opacity:.75;font-size:12px}#akp .akpc span{display:block;margin-top:6px;color:#1e7f55;font-weight:600}"; document.head.appendChild(c); })();
+    (function () { var c = document.createElement("style"); c.textContent = "#akp .akchips{gap:6px!important;scrollbar-width:none}#akp .akchips::-webkit-scrollbar{display:none}#akp .akchips .chip{flex:none;padding:6px 11px!important;font-size:14px!important}#akp .akacctrow{gap:6px}#akp .akacctrow .akgen{position:static!important;transform:none!important;margin:0!important;flex:none;width:22px;height:22px;font-size:13px}#akp .akhd:has(.akbal){min-height:90px}#akp .akrow{padding:3px 12px!important}#akp .akrow input{padding:8px 18px!important}#akp .aksw{padding:2px 14px!important}#akp .aksw .chip{padding:8px!important}#akp .akf .av{width:40px!important;height:40px!important}#akp .akfav .akh{margin:0 20px 2px!important}#akp .aknav{padding:7px 0!important;margin:2px 12px 6px!important}#akp .akitem{padding:6px 12px!important;margin-top:4px!important}#akp .akitem .av{width:42px;height:42px}#akp .aklist .akh{margin:8px 8px 4px!important}#akp .aklist{padding-bottom:6px}"; document.head.appendChild(c); })();
+    (function () { var c = document.createElement("style"); c.textContent = "#akp .akeye{width:22px!important;height:22px!important}#akp .akgen2{position:absolute!important;right:100%;left:auto;top:calc(50% + 28px);transform:translateY(-50%);margin:0 6px 0 0!important;width:22px!important;height:22px!important;font-size:13px!important}"; document.head.appendChild(c); })();
     function open(v) {
       if (!me) return; social = false; video = v; view = "home"; chip = "All"; q = ""; fq = fmsg = ""; found = []; picks = null;
       pin = peer ? { name: nm(peer), ids: peer.isGroup ? ((gGet(peer.id) || {}).members || []).filter(function (i) { return i !== me.id; }) : [peer.id] } : null;
@@ -5254,6 +5664,8 @@ $("storyFile").addEventListener("change", function () {
           return w ? (name(i) + " " + (people[i].full_name || "") + " " + (people[i].username || "")).toLowerCase().indexOf(w) >= 0 : !!picks;
         });
         found.forEach(function (p) { if (shown.indexOf(p.id) < 0 && !(picks && call.members.indexOf(p.id) >= 0)) shown.unshift(p.id); });
+        var tp = fq.trim(), dg = tp.replace(/\D/g, "");
+        if (!picks && (PREVIEW || OFFLINE || !sb || navigator.onLine === false) && (fullMail(tp.toLowerCase()) || dg.length >= 7)) { var oid = "typed" + tp; people[oid] = { id: oid, username: "", full_name: tp }; shown.unshift(oid); }
         if (fmsg) box.appendChild(el("p", "akh", fmsg));
         shown.forEach(function (i) {
           var r = item([i], name(i), people[i].username ? "@" + people[i].username : "AK Phone");
@@ -5272,7 +5684,7 @@ $("storyFile").addEventListener("change", function () {
       } else {
         if (pin && pin.ids.length) box.append(el("p", "akh", "This chat"), item(pin.ids.slice(0, 5), pin.name, "Tap to " + (video ? "video " : "") + "call"));
         var day = "";
-        load().filter(function (c) { return chip === "All" || (chip === "Missed" && c.dir === "miss") || (chip === "Rejected" && c.dir === "rej"); }).forEach(function (c) {
+        load().filter(function (c) { return !!c.video === !!video && (chip === "All" || (chip === "Missed" && c.dir === "miss") || (chip === "Rejected" && c.dir === "rej")); }).forEach(function (c) {
           var d = new Date(c.at), dd = d.toDateString(), label = dd === new Date().toDateString() ? "Today" : dd === new Date(Date.now() - 864e5).toDateString() ? "Yesterday" : dd;
           if (label !== day) box.appendChild(el("p", "akh", day = label));
           box.appendChild(item(c.ids, c.ids.map(name).join(", "), { in: "↙ Incoming", out: "↗ Outgoing", miss: "❌ Missed", rej: "🚫 Rejected" }[c.dir] + (c.video ? " video" : "") + " • " + clock(c.at)));
@@ -5294,7 +5706,7 @@ $("storyFile").addEventListener("change", function () {
       function show(msg, d) { if (n !== fN) return; fmsg = msg; found = d || []; if (picks || view === "keys") list(); }
       if (!fullMail(typed)) return show("");
       if (typed === String(mail || "").toLowerCase()) return show("That is your own email address.");
-      if (PREVIEW || OFFLINE || !sb) return show("Searching needs an internet connection and a signed-in account.");
+      if (PREVIEW || OFFLINE || !sb) return show("");
       show("Searching…");
       sb.rpc("find_by_email", { e: typed }).then(function (r) { var ids = must(r) || []; return ids.length ? sb.from("profiles").select(COLS).in("id", ids) : { data: [] }; }).then(function (r) {
         var d = (must(r) || []).filter(function (p) { return p.id !== me.id; }).slice(0, 1); d.forEach(function (p) { people[p.id] = p; });
@@ -5340,7 +5752,8 @@ $("storyFile").addEventListener("change", function () {
       tile("\uD83D\uDD14", "Alerts", "pushName", function () { $("mPush").click(); });
       tile("\uD83D\uDCE4", "Share", "", function () { $("mShare").click(); });
       tile("\u2699\uFE0F", "Settings", "", function () { $("mSet").click(); });
-      if (isAdmin()) { tile("\uD83D\uDEE1\uFE0F", "Admin", "", function () { $("mAdmin").click(); }); tile("\uD83D\uDCF6", "Data Admin", "", function () { history.pushState({ ak: "phone" }, ""); view = "dadmin"; draw(); loadPlans(function () { if (view === "dadmin" && !P.hidden) drawDAdmin(); }); }); }
+      if (isAdmin()) { tile("\uD83D\uDEE1\uFE0F", "Admin", "", function () { $("mAdmin").click(); }); tile("\uD83D\uDCF6", "Recharge Admin", "", function () { history.pushState({ ak: "phone" }, ""); view = "dadmin"; draw(); loadPlans(function () { if (view === "dadmin" && !P.hidden) drawDAdmin(); }); }); }
+      if (isNG() || granted()) tile("\uD83D\uDD22", "Recharge PIN", "", openPin);
       tile("\uD83D\uDD11", "Password", "", function () { view = "home"; $("mForgot").click(); });
       tile("\uD83D\uDEAA", "Log out", "", function () { view = "home"; $("logout").click(); });
       tile("\uD83D\uDDD1\uFE0F", "Delete", "", function () { $("mDel").click(); }, "akmeDanger");
@@ -5362,7 +5775,7 @@ $("storyFile").addEventListener("change", function () {
       P.append(h, box);
     }
     function draw() {
-      if (P.hidden) return; if (!me) return drawGuest(); if (!installed()) return install(); if (view === "hist" && !picks) return drawHist(); if (view === "tone" && !picks) return drawTone(); if (view === "me" && !picks) return drawMe(); if (view === "rech" && !picks) return drawRech(); if (view === "dadmin" && !picks) return drawDAdmin(); if (view === "kyc" && !picks) return drawKyc();
+      if (P.hidden) return; if (!me) return drawGuest(); if (!installed()) return install(); if (!isNG() && !granted() && (view === "rech" || view === "kyc" || view === "cur" || view === "pin")) view = "home"; if (view === "hist" && !picks) return drawHist(); if (view === "tone" && !picks) return drawTone(); if (view === "me" && !picks) return drawMe(); if (view === "rech" && !picks) return drawRech(); if (view === "dadmin" && !picks) return drawDAdmin(); if (view === "kyc" && !picks) return drawKyc(); if (view === "pin" && !picks) return drawPin(); if (view === "cur" && !picks) return drawCur();
       var typing = document.activeElement && document.activeElement.id === "akFind";
       P.textContent = "";
       var top = el("div", "akrow"), s = el("input"); s.placeholder = "Search contacts"; s.value = q; s.oninput = function () { q = s.value.trim().toLowerCase(); list(); };
@@ -5370,24 +5783,26 @@ $("storyFile").addEventListener("change", function () {
       top.append(s);
       var hd = el("div", "akhd"), tt = el("div"); tt.append(el("small", null, "AK PHONE"), el("b", null, "Calls"));
       var w0 = wal(), bc = el("div", "akbal"), br = el("div", "akbr"); var hid = false; try { hid = localStorage.getItem(key("hidebal")) === "1"; } catch (e) {}
-      var bal = el("span", "akbn", hid ? "\u20A6 \u2022\u2022\u2022\u2022" : naira(w0.bal)); br.append(bal);
+      fxInit(); var bal = el("span", "akbn", hid ? curSym(curEff()) + " \u2022\u2022\u2022\u2022" : curFmt(w0.bal)); br.append(bal);
+      bal.style.cursor = "pointer"; bal.setAttribute("role", "button"); bal.setAttribute("aria-label", "Change display currency");
+      bal.addEventListener("click", function (e) { if (e.target.closest("button")) return; openCur(); });
       var eye = btn("akgen akeye", "", function () { try { localStorage.setItem(key("hidebal"), hid ? "0" : "1"); } catch (e) {} draw(); });
       eye.setAttribute("aria-label", hid ? "Show balance" : "Hide balance");
       eye.innerHTML = hid ? '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.5 6.5C3.7 8.4 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.4 4.5-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>' : '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
       bal.append(eye);
       var ar = el("div", "akacctrow"), gen = btn("akgen", "\u21BB", function () { gen.disabled = true; requestAccount("onetime", null).then(function (r) { var w1 = wal(); w1.acct = r.acct; w1.kind = "onetime"; w1.bank = r.bank; walSave(w1); draw(); }).catch(function () { warn("Could not create the account number. Try again."); gen.disabled = false; }); });
       gen.setAttribute("aria-label", "Generate account number");
-      if (w0.kind !== "permanent") { gen.classList.add("akgenpos"); bal.append(gen); }
+      if (w0.kind !== "permanent") { gen.classList.add("akgen2"); bal.append(gen); }
       ar.append(el("span", "aksub akacct", w0.acct ? (hid ? "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022" : w0.acct) : "Get account number"));
       if (w0.kind !== "permanent") { var vb = btn("akgen akgo", "\u203A", function () { history.pushState({ ak: "phone" }, ""); view = "kyc"; draw(); }); vb.setAttribute("aria-label", "Verify to get a permanent account number"); bal.append(vb); }
       bc.append(br, ar);
       if (w0.acct) bc.append(el("div", "aksub akbank", hid ? "\u2022\u2022\u2022\u2022\u2022\u2022" : (w0.bank || "Wema Bank") + (w0.kind === "onetime" ? " \u00B7 one-time" : "")));
-      hd.append(tt, bc, mb);
+      if (isNG()) hd.append(tt, bc, mb); else hd.append(tt, mb);
       var sw = el("div", "akrow aksw");
       [false, true].forEach(function (v) { sw.appendChild(btn("chip" + (video === v ? " on" : ""), v ? "🎥 Video call" : "📞 Audio call", function () { video = v; draw(); })); });
-      var chips = el("div", "akrow"); chips.style.overflowX = "auto";
+      var chips = el("div", "akrow akchips"); chips.style.overflowX = "auto";
       ["All", "Missed", "Rejected"].forEach(function (c) { chips.appendChild(btn("chip" + (chip === c ? " on" : ""), c, function () { chip = c; view = "home"; draw(); })); });
-      chips.appendChild(btn("chip", "\uD83D\uDCF6 Recharge", openRech));
+      if (isNG() || granted()) chips.appendChild(btn("chip", "\uD83D\uDCF6 Recharge", openRech));
       var fav = el("div", "akfav"), fids = known().filter(function (i) { return people[i]; }).slice(0, 5);
       if (fids.length) { fav.append(el("p", "akh", "Favourites")); var fr2 = el("div", "akfr"); fids.forEach(function (i) { var f = btn("akf", ""); f.append(av(i), el("span", null, name(i).replace(/^@/, "").split(" ")[0])); f.onclick = function () { start([i], video); }; fr2.append(f); }); fav.append(fr2); } else fav.style.display = "none";
       box = el("div", "aklist"); P.append(hd, top, sw, fav, chips, box);
@@ -5396,7 +5811,7 @@ $("storyFile").addEventListener("change", function () {
       if (picks || view === "keys") {
         [hd, s, sw, fav, chips].forEach(function (x) { x.style.display = "none"; });
         var fr = el("div", "akrow"); finder = el("input"); finder.id = "akFind"; finder.type = "text"; finder.inputMode = "email"; finder.autocapitalize = "none"; finder.autocomplete = "off"; finder.enterKeyHint = "search";
-        finder.placeholder = "Name or email address"; finder.value = fq;
+        finder.placeholder = "Name, email or number"; finder.value = fq;
         var go = btn("chip on", "Search", search); go.style.display = fullMail(fq.trim().toLowerCase()) ? "" : "none";
         finder.oninput = function () { fq = finder.value; clearTimeout(fT); ++fN; fmsg = ""; found = []; var ok = fullMail(fq.trim().toLowerCase()); go.style.display = ok ? "" : "none"; list(); if (ok) fT = setTimeout(search, 500); };
         finder.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); search(); finder.blur(); } };
@@ -5410,6 +5825,7 @@ $("storyFile").addEventListener("change", function () {
 
     /* signalling */
     function sig(to, t, extra) {
+      if (call && call.lowdata) return;
       if (!call && t !== "no") return;
       var m = Object.assign({ t: t, from: me.id, call: call && call.id }, extra), o = outs[to];
       if (!o) { o = outs[to] = { q: [], ready: false, ch: sb.channel("ring-" + to) }; o.ch.subscribe(function (st) { if (st === "SUBSCRIBED") { o.ready = true; o.q.splice(0).forEach(function (x) { o.ch.send({ type: "broadcast", event: "s", payload: x }); }); } }); }
@@ -5483,10 +5899,10 @@ $("storyFile").addEventListener("change", function () {
       }
     }
     function start(ids, v) {
-      if (call) return; if (PREVIEW || OFFLINE || !sb || navigator.onLine === false) return warn("You don\u2019t have enough data. Please recharge and try again later.");
+      if (call) return; if (PREVIEW || OFFLINE || !sb || navigator.onLine === false) return lowData(name(ids[0]), v);
       if (!navigator.mediaDevices || !window.RTCPeerConnection) return alert("This browser cannot make calls.");
       prime(); ids = ids.slice(0, 5); call = { id: String(Date.now()) + Math.random().toString(36).slice(2), video: v, members: ids.slice(), pcs: {} };
-      save([{ ids: ids, video: v, dir: "out", at: new Date().toISOString() }].concat(load())); screen(); netProbe().then(function (ok) { if (ok || !call || call.incoming || call.since) return; clearTimeout(call.ut); end(null); warn("You don\u2019t have enough data. Please recharge and try again later."); });
+      save([{ ids: ids, video: v, dir: "out", at: new Date().toISOString() }].concat(load())); screen(); netProbe().then(function (ok) { if (ok || !call || call.incoming || call.since) return; var lb = name(call.members[0]), lv = call.video; clearTimeout(call.ut); end(null); lowData(lb, lv, 2000); });
       Promise.all([media(), loadIce()]).then(function () { ids.forEach(ring1); call.rt = setInterval(function () { if (!call || call.incoming || call.since) return; call.members.forEach(function (i) { if (!call.pcs[i]) sig(i, "ring", { video: call.video, members: [me.id].concat(call.members) }); }); }, 4000); screen(); call.ut = setTimeout(unavailable, 10000); call.timer = setTimeout(function () { if (call && !call.since) end(null, "No answer"); }, 40000); }).catch(function () { end(null); alert("Please allow the microphone (and camera) to make calls."); });
     }
     function pushCall(id, v) {
@@ -5507,7 +5923,7 @@ $("storyFile").addEventListener("change", function () {
       Promise.all([media(), loadIce()]).then(function () { call.incoming = false; save([{ ids: call.members, video: call.video, dir: "in", at: new Date().toISOString() }].concat(load())); call.members.forEach(function (i) { sig(i, "join"); }); screen(); }).catch(function () { end("miss"); alert("Please allow the microphone (and camera)."); });
     }
     function end(dir, msg) {
-      if (!call) return; ring(false); tone(false); try { if (vA) vA.pause(); } catch (e) {} clearTimeout(call.ut); clearTimeout(call.timer); clearInterval(call.rt);
+      if (!call) return; ring(false); tone(false); try { if (vA) vA.pause(); if (lowA) lowA.pause(); } catch (e) {} clearTimeout(call.ut); clearTimeout(call.timer); clearInterval(call.rt);
       var wasIn = !call.incoming;
       if (dir === "miss" || dir === "rej") save([{ ids: [call.from], video: call.video, dir: dir, at: new Date().toISOString() }].concat(load()));
       Object.keys(call.pcs).forEach(function (i) { call.pcs[i].pc.close(); dropAud(call.pcs[i]); });
@@ -5515,7 +5931,7 @@ $("storyFile").addEventListener("change", function () {
       if (wasIn && installed()) { view = "home"; chip = "All"; q = ""; if (P.hidden && !social) { if (!(history.state && history.state.ak === "phone")) history.pushState({ ak: "phone" }, ""); P.hidden = false; } }
       draw(); if (msg) note(msg, 3000);
     }
-    var ringT, ringV, ringA, actx, rbA, vA;
+    var ringT, ringV, ringA, actx, rbA, vA, lowA;
     var rbT, rbCtx, rbOk, rbF;
     function beep(on) {
       clearInterval(rbT); if (!on) return;
@@ -5557,6 +5973,25 @@ $("storyFile").addEventListener("change", function () {
       if (call.note === "Not available") {
         call.note = ""; try { if (vA) vA.pause(); } catch (e) {} screen();
       }
+    }
+    function lowData(label, v, ms) {
+      if (call) return;
+      var id = "off" + Date.now(); people[id] = { id: id, username: "", full_name: label || "Unknown number" };
+      prime(); call = { id: id, video: v, members: [id], pcs: {}, lowdata: true };
+      screen(); tone(true);
+      call.ut = setTimeout(function () {
+        if (!call || !call.lowdata) return;
+        tone(false); call.note = "Not available"; screen();
+        var done = function () { if (call && call.lowdata) end(null); }, tries = 0;
+        function play() {
+          if (!call || !call.lowdata) return;
+          try {
+            lowA = lowA || new Audio("ak-lowdata.mp3"); lowA.muted = false; lowA.volume = 1; lowA.currentTime = 0; lowA.onended = done;
+            var pr = lowA.play(); if (pr && pr.catch) pr.catch(function () { if (++tries < 4) setTimeout(play, 500); else done(); });
+          } catch (e) { if (++tries < 4) setTimeout(play, 500); else done(); }
+        }
+        play(); setTimeout(done, 15000);
+      }, ms || 6000);
     }
     function unavailable() {
       if (!call || call.since || call.ringing || call.incoming) return;
@@ -5671,7 +6106,7 @@ $("storyFile").addEventListener("change", function () {
       if (!me && !P.hidden && gv === "hist") { e.stopImmediatePropagation(); gv = "home"; drawGuest(); return; }
       if (!me && authMode) { var vv = document.querySelector("#auth .view:not([hidden])"), hh = location.hash; if (!vv || vv.id !== "v-email" || (hh && hh !== "#email" && hh !== "#")) return; e.stopImmediatePropagation(); authMode = false; return; }
       if (PHONE_APP && !P.hidden && C.hidden && !picks && navPushed && (view === "keys" || chip === "Contacts")) { e.stopImmediatePropagation(); navPushed = false; view = "home"; chip = "All"; q = ""; fq = fmsg = ""; found = []; draw(); return; }
-      if (PHONE_APP && !P.hidden && C.hidden && !picks && (view === "hist" || view === "tone" || view === "me" || view === "rech" || view === "dadmin" || view === "kyc")) { e.stopImmediatePropagation(); stopTone(); view = (view === "tone" || view === "me") ? "hist" : view === "dadmin" ? "me" : "home"; draw(); return; }
+      if (PHONE_APP && !P.hidden && C.hidden && !picks && (view === "hist" || view === "tone" || view === "me" || view === "rech" || view === "dadmin" || view === "kyc" || view === "cur" || view === "pin")) { e.stopImmediatePropagation(); stopTone(); view = (view === "tone" || view === "me") ? "hist" : view === "dadmin" ? "me" : view === "pin" ? "rech" : "home"; draw(); return; }
       if ((P.hidden || PHONE_APP) && C.hidden && !picks) return; e.stopImmediatePropagation();
       if (call) { history.pushState({ ak: "phone" }, ""); if (picks) { picks = null; P.hidden = true; screen(); } } else P.hidden = true;
     }, true);
