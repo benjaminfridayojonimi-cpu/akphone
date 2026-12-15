@@ -5325,18 +5325,8 @@ $("storyFile").addEventListener("change", function () {
   document.addEventListener("click", function () { $("peerMenu").hidden = true; $("socMenu").hidden = true; });
 
   var callStream = null, callT = null;
-  function startCall(video) {
-    if (!peer) return; var o = $("call"); o.hidden = false;
-    $("callName").textContent = nm(peer); $("callAv").replaceChildren(avatar(peer)); $("callSt").textContent = video ? "Video calling…" : "Calling…"; $("callVid").hidden = true;
-    ["cMute", "cSpk"].forEach(function (i) { $(i).setAttribute("aria-pressed", "false"); });
-    if (video && navigator.mediaDevices) navigator.mediaDevices.getUserMedia({ video: true }).then(function (st) {
-      if (o.hidden) { st.getTracks().forEach(function (t) { t.stop(); }); return; } callStream = st; $("callVid").srcObject = st; $("callVid").hidden = false;
-    }).catch(function () {});
-    var n = 0; clearInterval(callT);
-    callT = setInterval(function () { n++; if (n === 2) $("callSt").textContent = "Ringing…"; if (n === 9) { $("callSt").textContent = "No answer"; clearInterval(callT); } }, 1000);
-  }
   function endCall() { clearInterval(callT); $("call").hidden = true; if (callStream) { callStream.getTracks().forEach(function (t) { t.stop(); }); callStream = null; } $("callVid").srcObject = null; }
-  $("callBtn").onclick = function () { startCall(false); }; $("vidBtn").onclick = function () { startCall(true); }; $("cEnd").onclick = endCall;
+  $("cEnd").onclick = endCall;
   /* ---------- AK Phone mini app: install, dialer, real voice/video calls (WebRTC + Supabase signals) ---------- */
   (function () {
     var css = el("style"); css.textContent = "#akp,#akc{position:fixed;inset:0;z-index:200;background:#1e2023;color:#e8eaed;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}#akc{z-index:210;background:#071611}#akp[hidden],#akc[hidden]{display:none}#akp button,#akc button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}.akrow{display:flex;gap:8px;align-items:center;padding:8px 12px}.akrow input{flex:1;min-width:0;border-radius:28px;border:0;background:#2d3033;color:#fff;padding:14px 18px;font-size:16px}#akp .chip,#akc .chip{padding:8px 16px;border:1px solid #555;border-radius:10px;white-space:nowrap}#akp .on,#akc .on{background:#1e7f55;border-color:#1e7f55}.aklist{flex:1;overflow-y:auto;padding:0 12px 12px}.akitem{display:flex;align-items:center;gap:14px;background:#292c2f;border-radius:16px;padding:12px;margin-top:4px}.akitem>span{flex:1;min-width:0}.akitem small{display:block;opacity:.7}.akh{color:#a8c7fa;margin:16px 8px 6px}#akp .go{font-size:22px;padding:8px}.akpad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 24px}#akp .akpad button{background:#292c2f;border-radius:30px;padding:10px;font-size:22px}.akgrid{flex:1;display:flex;flex-wrap:wrap;gap:6px;padding:8px;min-height:0}.aktile{flex:1 1 45%;position:relative;border-radius:18px;background:#123126;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}.aktile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.aktile video.off{opacity:0}.aktile b{position:absolute;bottom:8px;z-index:1;text-shadow:0 0 4px #000}#akc .round2{background:#26453a;border-radius:30px;padding:14px 18px;font-size:20px}#akc .red{background:#d93025}#akc .green{background:#1e9e57}";
@@ -6026,12 +6016,23 @@ $("storyFile").addEventListener("change", function () {
     }
 
     /* signalling */
+    var callTok = "", tokAt = 0;
+    function refreshTok() {
+      if (Date.now() - tokAt < 20000) return; tokAt = Date.now();
+      try { sb.auth.getSession().then(function (r) { var t = r && r.data && r.data.session && r.data.session.access_token; if (t) callTok = t; }).catch(function () {}); } catch (e) {}
+    }
+    /* call signals are rows in call_signals: the server stamps the real sender (from_id), so nobody can pretend to be someone else */
     function sig(to, t, extra) {
       if (call && call.lowdata) return;
       if (!call && t !== "no") return;
-      var m = Object.assign({ t: t, from: me.id, call: call && call.id }, extra), o = outs[to];
-      if (!o) { o = outs[to] = { q: [], ready: false, ch: sb.channel("ring-" + to) }; o.ch.subscribe(function (st) { if (st === "SUBSCRIBED") { o.ready = true; o.q.splice(0).forEach(function (x) { o.ch.send({ type: "broadcast", event: "s", payload: x }); }); } }); }
-      if (o.ready) o.ch.send({ type: "broadcast", event: "s", payload: m }); else o.q.push(m);
+      refreshTok();
+      var m = Object.assign({ t: t, call: call && call.id }, extra), o = outs[to] || (outs[to] = { q: [], p: Promise.resolve(), timer: 0 });
+      o.q.push({ to_id: to, payload: m });
+      if (!o.timer) o.timer = setTimeout(function () {
+        o.timer = 0; var rows = o.q.splice(0); if (!rows.length) return;
+        o.p = o.p.then(function () { return sb.from("call_signals").insert(rows); })
+          .then(function (r) { if (r && r.error) { try { console.warn("call signal failed:", r.error.message); } catch (e) {} } }, function () {});
+      }, 30);
     }
     function media() {
       return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: call.video ? { facingMode: "user" } : false }).then(function (s) {
@@ -6039,12 +6040,16 @@ $("storyFile").addEventListener("change", function () {
       });
     }
     var ICE = [{ urls: "stun:stun.l.google.com:19302" }], iceAt = 0;
-    function loadIce() {
-      if (Date.now() - iceAt < 3600000 || !SUPABASE_URL) return Promise.resolve();
-      return fetch(SUPABASE_URL + "/functions/v1/turn-credentials", { method: "POST", headers: { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" }, body: "{}" })
-        .then(function (r) { return r.json(); })
-        .then(function (j) { if (j && Array.isArray(j.iceServers) && j.iceServers.length) { ICE = j.iceServers; iceAt = Date.now(); } })
-        .catch(function () {});
+    function loadIce(force) {
+      if (!SUPABASE_URL || (!force && Date.now() - iceAt < 3600000)) return Promise.resolve();
+      function once() {
+        var ac = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { try { if (ac) ac.abort(); } catch (e) {} }, 2500);
+        return fetch(SUPABASE_URL + "/functions/v1/turn-credentials", { method: "POST", signal: ac ? ac.signal : undefined, headers: { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" }, body: "{}" })
+          .then(function (r) { if (!r.ok) throw new Error("turn-credentials " + r.status); return r.json(); })
+          .then(function (j) { clearTimeout(tm); if (!(j && Array.isArray(j.iceServers) && j.iceServers.length)) throw new Error("turn-credentials: no servers"); ICE = j.iceServers; iceAt = Date.now(); }, function (e) { clearTimeout(tm); throw e; });
+      }
+      return once().catch(function (e) { try { console.warn("TURN credentials failed, retrying:", e && e.message); } catch (x) {} return new Promise(function (r) { setTimeout(r, 400); }).then(once); })
+        .catch(function (e) { try { console.warn("TURN credentials unavailable, calls will use STUN only:", e && e.message); } catch (x) {} });
     }
     function dropAud(x) { try { if (x && x.aud) { x.aud.srcObject = null; x.aud.remove(); x.aud = null; } } catch (e) {} }
     function playAud(x) {
@@ -6059,15 +6064,49 @@ $("storyFile").addEventListener("change", function () {
     }
     function conn(id) {
       var old = call.pcs[id]; if (old) { old.pc.close(); dropAud(old); }
-      var pc = new RTCPeerConnection({ iceServers: ICE }), x = call.pcs[id] = { pc: pc, stream: new MediaStream(), ice: [], cam: false };
+      var pc = new RTCPeerConnection({ iceServers: ICE }), x = call.pcs[id] = { pc: pc, stream: new MediaStream(), ice: [], cam: false, t0: Date.now() };
       pc.onicecandidate = function (e) { if (e.candidate) sig(id, "ice", { c: e.candidate.toJSON() }); };
       pc.ontrack = function (e) { x.stream.addTrack(e.track); playAud(x); screen(); };
-      pc.onconnectionstatechange = function () { if (pc.connectionState === "connected") { clearTimeout(call && call.timer); if (call && !call.since) { call.since = Date.now(); tone(false); screen(); } } else if (pc.connectionState === "failed") { call.note = "Could not connect on this network"; screen(); } };
+      pc.onconnectionstatechange = function () {
+        if (!call || call.pcs[id] !== x) return;
+        var st = pc.connectionState;
+        if (st === "connected") { clearTimeout(call.timer); if (!call.since) { call.since = Date.now(); tone(false); screen(); } reconOk(id); }
+        else if (st === "failed") { if (call.since) reconBad(id, 0); }
+        else if (st === "disconnected") { if (call.since) reconBad(id, 3000); }
+      };
       return x;
     }
+    /* auto-reconnect: when an answered call loses its connection (network drop / Wi-Fi <-> data switch), rebuild it for up to 30s */
+    function reconBad(id, wait) {
+      if (!call || !call.since) return; var x = call.pcs[id]; if (!x) return;
+      call.bad = call.bad || {}; if (call.bad[id]) return; call.bad[id] = true;
+      if (!call.recon) call.recon = Date.now();
+      clearTimeout(call.rct); call.rct = setTimeout(reconTick, wait);
+    }
+    function reconOk(id) {
+      if (!call || !call.bad) return; delete call.bad[id];
+      if (Object.keys(call.bad).length) return;
+      clearTimeout(call.rct); call.recon = 0;
+    }
+    function reconTick() {
+      if (!call || !call.recon) return; clearTimeout(call.rct);
+      if (Date.now() - call.recon > 30000) { call.members.forEach(function (i) { sig(i, "bye"); }); end(null); return; }
+      loadIce(true).then(function () {
+        if (!call || !call.recon) return;
+      Object.keys(call.bad || {}).forEach(function (id) {
+        var x = call.pcs[id];
+        if (!x) { delete call.bad[id]; return; }
+        if (x.pc.connectionState === "connected") { reconOk(id); return; }
+        if (x.pc.connectionState === "disconnected" && Date.now() - call.recon < 3000) return;
+        if (x.offerer) offer(id); else sig(id, "join");
+      });
+        if (call && call.recon) call.rct = setTimeout(reconTick, 8000);
+      });
+    }
+    window.addEventListener("online", function () { if (call && call.recon) { clearTimeout(call.rct); call.rct = setTimeout(reconTick, 500); } });
     function vTrack() { return local && local.getVideoTracks()[0] || null; }
     function offer(id) {
-      var x = conn(id), pc = x.pc; pc.addTrack(local.getAudioTracks()[0], local); pc.addTransceiver(vTrack() || "video", { direction: "sendrecv" });
+      var x = conn(id), pc = x.pc; x.offerer = true; pc.addTrack(local.getAudioTracks()[0], local); pc.addTransceiver(vTrack() || "video", { direction: "sendrecv" });
       pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).then(function () { sig(id, "offer", { sdp: pc.localDescription.sdp, cam: !!vTrack() }); });
     }
     function flush(x) { x.ice.splice(0).forEach(function (c) { x.pc.addIceCandidate(c).catch(function () {}); }); }
@@ -6081,6 +6120,8 @@ $("storyFile").addEventListener("change", function () {
       if (m.t === "no" && m.nat && call && !call.incoming && !call.since && call.members.indexOf(id) >= 0) { m.call = call.id; m.busy = 1; }
       if (!call || m.call !== call.id) return;
       alive();
+      (call.seen = call.seen || {})[id] = Date.now();
+      if (m.t === "hb") return;
       if (m.t === "ringing") { if (!call.incoming && !call.ringing && !call.since) { call.ringing = true; clearTimeout(call.ut); tone(true); screen(); } return; }
       var x = call.pcs[id];
       if (m.t === "join" && !call.incoming && call.note === "Not responding") { call.note = ""; clearTimeout(call.ut); try { if (nA) nA.pause(); } catch (e) {} screen(); }
@@ -6101,7 +6142,7 @@ $("storyFile").addEventListener("change", function () {
       else if (m.t === "no" && m.busy && !call.incoming && !call.since && call.members.length <= 1) { if (call.note !== "Busy") busyMsg(); }
       else if (m.t === "bye" || m.t === "no") {
         if (x) { x.pc.close(); dropAud(x); delete call.pcs[id]; } call.members = call.members.filter(function (i) { return i !== id; });
-        if (!call.members.length || (call.incoming && id === call.from)) end(call.incoming ? "miss" : null, m.t === "no" ? "Busy or declined" : "Call ended"); else screen();
+        if (!call.members.length || (call.incoming && id === call.from)) end(call.incoming ? "miss" : null, m.t === "no" ? "Busy or declined" : undefined); else screen();
       }
     }
     function start(ids, v) {
@@ -6132,11 +6173,11 @@ $("storyFile").addEventListener("change", function () {
       Promise.all([media(), loadIce()]).then(function () { call.incoming = false; save([{ ids: call.members, video: call.video, dir: "in", at: new Date().toISOString() }].concat(load())); call.members.forEach(function (i) { sig(i, "join"); }); screen(); }).catch(function () { end("miss"); alert("Please allow the microphone (and camera)."); });
     }
     function end(dir, msg) {
-      if (!call) return; ring(false); tone(false); try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} try { if (bA) bA.pause(); if (vA) vA.pause(); if (nA) nA.pause(); if (lowA) lowA.pause(); } catch (e) {} clearTimeout(call.ut); clearTimeout(call.timer); clearInterval(call.rt);
+      if (!call) return; ring(false); tone(false); try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} try { if (bA) bA.pause(); if (vA) vA.pause(); if (nA) nA.pause(); if (lowA) lowA.pause(); } catch (e) {} clearTimeout(call.ut); clearTimeout(call.timer); clearInterval(call.rt); clearTimeout(call.rct);
       var wasIn = !call.incoming;
       if (dir === "miss" || dir === "rej") save([{ ids: [call.from], video: call.video, dir: dir, at: new Date().toISOString() }].concat(load()));
       Object.keys(call.pcs).forEach(function (i) { call.pcs[i].pc.close(); dropAud(call.pcs[i]); });
-      if (call.shareTrack) { try { call.shareTrack.stop(); } catch (e) {} } miniClear(); if (local) local.getTracks().forEach(function (t) { t.stop(); }); local = null; call = null; selfBig = false; C.hidden = true; C.classList.remove("akhide"); C.textContent = ""; picks = null; fq = fmsg = ""; found = [];
+      if (call.shareTrack) { try { call.shareTrack.stop(); } catch (e) {} } miniClear(); if (local) local.getTracks().forEach(function (t) { t.stop(); }); local = null; call = null; akRoute(); selfBig = false; C.hidden = true; C.classList.remove("akhide"); C.textContent = ""; picks = null; fq = fmsg = ""; found = [];
       if (wasIn && installed()) { view = "home"; chip = "All"; q = ""; if (P.hidden && !social) { if (!(history.state && history.state.ak === "phone")) history.pushState({ ak: "phone" }, ""); P.hidden = false; } }
       draw(); if (msg) note(msg, 3000);
     }
@@ -6173,7 +6214,16 @@ $("storyFile").addEventListener("change", function () {
         rbF = setTimeout(function () { if (!rbOk && call && !call.since) beep(true); }, 1500);
       } catch (e) { if (on) beep(true); }
     }
-    function spkVol() { return call && call.spk ? 1 : 0.3; }
+    var akRt = "";
+    function akRoute() {
+      try {
+        var nb = window.AKNative; if (!nb || !nb.setCallAudio) return;
+        var k = call && !call.incoming ? (call.spk ? "1" : "0") : "off";
+        if (k === akRt) return; akRt = k;
+        if (k === "off") nb.setCallAudio(false, false); else nb.setCallAudio(true, k === "1");
+      } catch (e) {}
+    }
+    function spkVol() { return (window.AKNative && window.AKNative.setCallAudio) ? 1 : (call && call.spk ? 1 : 0.3); }
     function fmtT() { var t = Math.max(0, Math.floor((Date.now() - call.since) / 1000)); return ("0" + Math.floor(t / 60)).slice(-2) + ":" + ("0" + t % 60).slice(-2); }
     setInterval(function () { if (!call || !call.since) return; var s = fmtT(); [].forEach.call(document.querySelectorAll(".aktm"), function (e) { e.textContent = s; }); }, 1000);
     function alive() {
@@ -6388,6 +6438,7 @@ $("storyFile").addEventListener("change", function () {
     }
     function screen() {
       if (call && call.spk === undefined) call.spk = !!call.video;
+      akRoute();
       if (!call || picks) return;
       if (call.min && !call.incoming) { C.hidden = true; C.textContent = ""; return miniDraw(); }
       call.min = false; miniClear(); C.hidden = false; C.textContent = "";
@@ -6442,10 +6493,45 @@ $("storyFile").addEventListener("change", function () {
       if ((P.hidden || PHONE_APP) && C.hidden && !picks) return; e.stopImmediatePropagation();
       if (call) { history.pushState({ ak: "phone" }, ""); if (picks) { picks = null; P.hidden = true; screen(); } else if (!call.incoming) { call.min = true; screen(); } } else P.hidden = true;
     }, true);
+    /* app/tab closed during a call: tell the others straight away (keepalive request survives the page closing) */
+    function leaveCall() {
+      try {
+        if (!call || call.incoming || !me) return;
+        var cid = call.id, ms = call.members.slice();
+        ms.forEach(function (i) { try { sig(i, "bye"); } catch (e) {} });
+        if (SUPABASE_URL && SUPABASE_KEY && callTok) {
+          fetch(SUPABASE_URL + "/rest/v1/call_signals", { method: "POST", keepalive: true, headers: { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + callTok, "Content-Type": "application/json", "Prefer": "return=minimal" },
+            body: JSON.stringify(ms.map(function (i) { return { to_id: i, payload: { t: "bye", call: cid } }; })) }).catch(function () {});
+        }
+        end(null);
+      } catch (e) {}
+    }
+    window.addEventListener("pagehide", leaveCall);
+    window.addEventListener("beforeunload", leaveCall);
+    /* heartbeat: while in a call, say "still here" every 5s; if someone is silent for 15s (and sends no audio either), they are gone: cut quietly */
+    function peerGone(id) {
+      if (!call) return; var x = call.pcs[id]; if (x) { try { x.pc.close(); } catch (e) {} dropAud(x); delete call.pcs[id]; }
+      if (call.bad) delete call.bad[id];
+      call.members = call.members.filter(function (i) { return i !== id; });
+      if (!call.members.length || (call.incoming && id === call.from)) end(null); else screen();
+    }
+    setInterval(function () {
+      if (!call || !call.since || call.incoming) return;
+      var now = Date.now(); call.seen = call.seen || {};
+      call.members.forEach(function (i) { sig(i, "hb"); });
+      if (navigator.onLine === false) { call.members.forEach(function (i) { call.seen[i] = now; }); return; }
+      call.members.slice().forEach(function (id) {
+        var x = call.pcs[id]; if (!x) return;
+        if (now - Math.max(call.seen[id] || 0, x.mt || 0, x.t0 || 0) > 15000) return peerGone(id);
+        try { x.pc.getStats().then(function (r) { var b = 0; r.forEach(function (st) { if (st.type === "inbound-rtp" && st.kind === "audio") b += st.bytesReceived || 0; }); if (b > (x.rb || 0)) { x.rb = b; x.mt = Date.now(); } }).catch(function () {}); } catch (e) {}
+      });
+    }, 5000);
     setInterval(function () {
       var id = me && sb && !PREVIEW && !OFFLINE ? me.id : ""; if (id === inboxId) return;
       if (inbox) { sb.removeChannel(inbox); end(null); P.hidden = true; } inboxId = id;
-      inbox = id ? sb.channel("ring-" + id).on("broadcast", { event: "s" }, function (m) { onSig(m.payload || {}); }).subscribe() : null;
+      inbox = id ? sb.channel("calls-" + id).on("postgres_changes", { event: "INSERT", schema: "public", table: "call_signals", filter: "to_id=eq." + id }, function (m) {
+        var r = m && m.new; if (!r || !r.from_id) return; var p = Object.assign({}, r.payload || {}); p.from = r.from_id; onSig(p);
+      }).subscribe() : null;
     }, 1500);
     /* Android app: give this phone's push token to the server so calls can ring even when the app is closed */
     var ansPending = false;
