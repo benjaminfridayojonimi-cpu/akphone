@@ -1343,7 +1343,7 @@ html.akpip .mini .mbar{display:none!important}
 <style id="akfix1">
 html body #app .pendclk,html body #app #msgs .bub .pendclk,html body #app #msgs .bub.mo .pendclk,html body #app #msgs .bub small .pendclk,html body #app #msgs .bub.mo.pho>small .pendclk,html body #app #t-chats .meta .tline .pendclk{color:#fff!important;opacity:1!important}
 html body #app .pendclk svg{stroke:#fff!important;color:#fff!important}
-html body #app #tbub.tbub{display:flex!important;align-items:center!important;gap:0!important;width:fit-content!important;max-width:82%!important;margin:0 0 8px 14px!important;padding:13px 15px!important;background:#1b2830!important;border:0!important;box-shadow:none!important;border-radius:16px 16px 16px 5px!important}
+html body #app #tbub.tbub{display:flex!important;align-items:center!important;gap:0!important;width:fit-content!important;max-width:82%!important;margin:-41px 0 8px 14px!important;position:relative!important;z-index:3!important;align-self:flex-start!important;box-sizing:border-box!important;height:33px!important;padding:13px 15px!important;background:#1b2830!important;border:0!important;box-shadow:none!important;border-radius:16px 16px 16px 5px!important}
 html body #app #tbub.tbub[hidden]{display:none!important}
 html body #app #tbub .tlab{font-size:12px!important;font-weight:600!important;color:#8aa3a0!important;margin:0 8px 0 0!important}
 html body #app #tbub .tdots{display:flex!important;align-items:center!important;gap:5px!important;height:auto!important;margin:0!important}
@@ -1377,6 +1377,10 @@ html body #app #tbub .tdots i:nth-child(3){animation-delay:.3s!important}
 #akmini.vid .mlab small{font-size:11px}
 #akmini.vid .mx{position:absolute;top:5px;left:5px;width:26px;height:26px;background:rgba(0,0,0,.55)!important}
 #akmini.vid .me{position:absolute;top:5px;right:5px;width:26px;height:26px;background:#e5483f!important}
+</style>
+<style id="akfix3">
+#akp .akacctrow{position:relative}
+#akp .akacctrow .akgen.akgenl{position:absolute!important;top:50%!important;left:0;transform:translateY(-50%)!important;margin:0!important}
 </style>
 </head>
 <body>
@@ -2241,7 +2245,7 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
   function busy(form, on) { form.querySelector(".btn").disabled = on; }
   var NETMSG = "You’re offline. This will work when your data is back.", lastNetToast = 0;
   function netShow() { var n = $("netbar"); if (n) n.hidden = true; }
-  function isNetErr(e) { var t = String((e && e.message) || e || ""); return navigator.onLine === false || /fetch|network|offline|reach the server|timed out/i.test(t); }
+  function isNetErr(e) { var t = String((e && e.message) || e || ""); return navigator.onLine === false || /fetch|network|offline|reach the server|timed out|timeout|load failed|abort|gateway|unavailable|connection|socket|econn|enotfound|terminated/i.test(t); }
   function nice(e) {
     var t = String((e && e.message) || "");
     if ((e && e.status === 429) || /rate limit|too many requests|security purposes/i.test(t)) return "Too many attempts. Please wait a minute and try again.";
@@ -5977,15 +5981,18 @@ $("storyFile").addEventListener("change", function () {
       bal.append(eye);
       var ar = el("div", "akacctrow"), gen = btn("akgen", "\u21BB", function () { gen.disabled = true; requestAccount("onetime", null).then(function (r) { var w1 = wal(); w1.acct = r.acct; w1.kind = "onetime"; w1.bank = r.bank; walSave(w1); draw(); }).catch(function () { warn("Could not create the account number. Try again."); gen.disabled = false; }); });
       gen.setAttribute("aria-label", "Generate account number");
-      if (w0.kind !== "permanent") { ar.append(gen); }
+      if (w0.kind !== "permanent") { gen.classList.add("akgenl"); ar.append(gen); }
       var al = el("span", "aksub akacct");
       if (w0.acct) al.textContent = hid ? "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022" : w0.acct;
-      else { al.textContent = "Get account number"; al.style.cssText = "white-space:nowrap;line-height:1.15"; ar.style.cssText = "justify-content:center"; }
+      else { al.append("Get account", document.createElement("br"), "number"); al.style.cssText = "display:block;text-align:center;line-height:1.15"; ar.style.cssText = "justify-content:center;padding-top:16px"; }
       ar.append(al);
       if (w0.kind !== "permanent") { var vb = btn("akgen akgo", "\u203A", function () { history.pushState({ ak: "phone" }, ""); view = "kyc"; draw(); }); vb.setAttribute("aria-label", "Verify to get a permanent account number"); bal.append(vb); }
       bc.append(br, ar);
+      function alignGen() { try { var e1 = eye.getBoundingClientRect(), r1 = ar.getBoundingClientRect(); if (!e1.width || !gen.isConnected) return; gen.style.left = (e1.left - r1.left + (e1.width - gen.offsetWidth) / 2) + "px"; } catch (e) {} }
+      setTimeout(alignGen, 0); setTimeout(alignGen, 150); setTimeout(alignGen, 600);
       if (w0.acct) bc.append(el("div", "aksub akbank", hid ? "\u2022\u2022\u2022\u2022\u2022\u2022" : (w0.bank || "Wema Bank") + (w0.kind === "onetime" ? " \u00B7 one-time" : "")));
       if (isNG()) hd.append(tt, bc, mb); else hd.append(tt, mb);
+      if (isNG() && !w0.acct) hd.style.setProperty("min-height", "112px", "important");
       
       var sw = el("div", "akrow aksw");
       [false, true].forEach(function (v) { sw.appendChild(btn("chip" + (video === v ? " on" : ""), v ? "🎥 Video call" : "📞 Audio call", function () { video = v; draw(); })); });
@@ -6949,7 +6956,7 @@ $("storyFile").addEventListener("change", function () {
     if (!peer || peer.id !== id) return;
     msgs = msgs.filter(function (m) { return !m.pending; }).concat(pendingFor(id)); drawRoom(); var b = $("msgs"); b.scrollTop = b.scrollHeight;
   }
-  function queueOut(row) { outAdd({ to: row.recipient, body: row.body, reply_to: row.reply_to || null }); }
+  function queueOut(row, maybe) { outAdd({ to: row.recipient, body: row.body, reply_to: row.reply_to || null, maybe: !!maybe }); }
   function queueMedia(kind, blob, secs, to, quoted, ext, extra) {
     var key = "q" + Date.now() + Math.random().toString(36).slice(2, 6);
     return mstore.put(key, blob).then(function () { var it0 = outAdd({ to: to, mkey: key, kind: kind, secs: secs || 0, ext: ext, name: extra && extra.name, size: extra && extra.size, bsize: blob.size, reply_to: quoted || null }); if (navigator.onLine !== false && !OFFLINE) upNow[it0.lid] = true; showPending(to); });
@@ -6995,7 +7002,8 @@ $("storyFile").addEventListener("change", function () {
           if (!body) { outDel(it.lid); return; }
           if (!outGet().some(function (x) { return x.lid === it.lid; })) return;
           var row = { recipient: it.to, body: body }; if (it.reply_to) row.reply_to = it.reply_to;
-          return msgIns(row, true).then(function (r) { must(r); outDel(it.lid); });
+          var chk = it.maybe && !it.mkey ? Promise.resolve(sb.from("messages").select("id").eq("sender", me.id).eq("recipient", it.to).eq("body", body).gte("created_at", new Date(it.t - 10000).toISOString()).limit(1)).then(function (q) { return !!(q && !q.error && q.data && q.data.length); }, function () { return false; }) : Promise.resolve(false);
+          return chk.then(function (dup) { if (dup) { outDel(it.lid); return; } return msgIns(row, true).then(function (r) { must(r); outDel(it.lid); }); });
         }).catch(function (e) { if (isNetErr(e)) throw e; outDel(it.lid); });
       });
     });
@@ -7004,13 +7012,17 @@ $("storyFile").addEventListener("change", function () {
       .then(function () { return loadChats().then(drawChats).catch(function () {}); })
       .then(function () { if (!failed && outGet().length) return flushOutbox(); });
   }
+  setInterval(function () { try { if (me && outGet().length) flushOutbox(); } catch (e) {} }, 15000);
+  window.addEventListener("online", function () { setTimeout(function () { try { flushOutbox(); } catch (e) {} }, 800); });
   function msgIns(row, noq) {
     if (!isG(row.recipient) && isBlocked(row.recipient)) return Promise.resolve({ error: { message: "You blocked this user. Unblock to send messages." } });
     if (!isG(row.recipient)) {
-      var qd = function () { queueOut(row); return { error: null, queued: true }; };
+      var qd = function (maybe) { queueOut(row, maybe); return { error: null, queued: true }; };
       if (!noq && (OFFLINE || navigator.onLine === false)) return Promise.resolve(qd());
       if (OFFLINE) return Promise.resolve({ error: { message: NETMSG } });
-      return sb.from("messages").insert(row).then(function (r) { return !noq && r.error && isNetErr(r.error) ? qd() : r; }, function (e) { if (!noq && isNetErr(e)) return qd(); throw e; });
+      /* a weak connection can leave the request hanging for ever: give up after 8s and hold the message with the clock */
+      var hung = new Promise(function (res, rej) { setTimeout(function () { rej(new Error("timed out")); }, 8000); });
+      return Promise.race([Promise.resolve(sb.from("messages").insert(row)), hung]).then(function (r) { return !noq && r.error && isNetErr(r.error) ? qd() : r; }, function (e) { if (!noq && isNetErr(e)) return qd(/timed out/i.test(String(e && e.message))); throw e; });
     }
     var g = gGet(row.recipient); if (!gCan(g, "post")) return Promise.resolve({ error: { message: "Only admins can send messages in this group." } });
     gUpd(g.id, function (x) { var t = Date.now(); x.msgs.push({ id: gid(), t: t, created_at: new Date(t).toISOString(), sender: me.id, recipient: x.id, body: row.body, reply_to: row.reply_to || null, forwarded: !!row.forwarded }); });
