@@ -307,6 +307,7 @@ jobs:
                 NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
                 if (nm == null) return;
                 if ("cancel".equals(type)) { nm.cancel(NOTE_ID); return; }
+                if ("msg".equals(type)) { if (MainActivity.fg) return; if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel("ak_msgs") == null) { NotificationChannel mc = new NotificationChannel("ak_msgs", "Messages", NotificationManager.IMPORTANCE_HIGH); mc.enableVibration(true); nm.createNotificationChannel(mc); } String mt = d.get("title"); String mb = d.get("body"); String mc2 = d.get("chat"); Intent mi = new Intent(this, MainActivity.class); mi.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP); PendingIntent mp = PendingIntent.getActivity(this, 5, mi, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE); Notification mn = new NotificationCompat.Builder(this, "ak_msgs").setSmallIcon(android.R.drawable.sym_action_chat).setContentTitle(mt == null || mt.length() == 0 ? "AK Phone" : mt).setContentText(mb == null ? "" : mb).setStyle(new NotificationCompat.BigTextStyle().bigText(mb == null ? "" : mb)).setPriority(NotificationCompat.PRIORITY_HIGH).setCategory(NotificationCompat.CATEGORY_MESSAGE).setAutoCancel(true).setContentIntent(mp).build(); nm.notify(mc2 == null ? 7002 : 7100 + Math.abs(mc2.hashCode() % 800), mn); return; }
                 if (!"call".equals(type)) return;
                 if (MainActivity.fg) return;
                 String who = d.get("name");
@@ -423,7 +424,7 @@ jobs:
           AK_SIGN_PASSWORD: ${{ secrets.AK_SIGN_PASSWORD }}
         run: |
           sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/" android/app/build.gradle
-          (cd android && chmod +x gradlew && ./gradlew assembleRelease)
+          (cd android && chmod +x gradlew && for i in 1 2 3; do ./gradlew assembleRelease && break || { echo "retry $i"; sleep 30; }; done)
           SIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
           $SIGNER sign --ks ak-sign.p12 --ks-key-alias akphone --ks-pass env:AK_SIGN_PASSWORD --out AK-Phone.apk android/app/build/outputs/apk/release/app-release-unsigned.apk
           $SIGNER verify AK-Phone.apk
