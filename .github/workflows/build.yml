@@ -320,7 +320,8 @@ jobs:
                   int mid = mc2 == null ? 7002 : 7100 + Math.abs(mc2.hashCode() % 800);
                   Intent mi = new Intent(this, MainActivity.class);
                   mi.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                  PendingIntent mp = PendingIntent.getActivity(this, 5, mi, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  mi.putExtra("akchat", mc2);
+                  PendingIntent mp = PendingIntent.getActivity(this, mid, mi, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                   NotificationCompat.Builder mnb = new NotificationCompat.Builder(this, "ak_msgs")
                     .setSmallIcon(android.R.drawable.sym_action_chat)
                     .setContentTitle(mt == null || mt.length() == 0 ? "AK Phone" : mt)
