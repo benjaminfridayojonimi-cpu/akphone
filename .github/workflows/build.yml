@@ -39,6 +39,7 @@ jobs:
           for p in CAMERA RECORD_AUDIO MODIFY_AUDIO_SETTINGS POST_NOTIFICATIONS USE_FULL_SCREEN_INTENT VIBRATE WAKE_LOCK; do
             sed -i "s#</manifest>#<uses-permission android:name=\"android.permission.$p\" />\n</manifest>#" android/app/src/main/AndroidManifest.xml
           done
+          sed -i 's#</manifest>#<queries><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>\n</manifest>#' android/app/src/main/AndroidManifest.xml
           sed -i '0,/<activity/s#<activity#<activity android:supportsPictureInPicture="true"#' android/app/src/main/AndroidManifest.xml
           sed -i 's#</application>#<service android:name=".AKFirebaseService" android:exported="false"><intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter></service>\n<receiver android:name=".AKCallReceiver" android:exported="false" />\n</application>#' android/app/src/main/AndroidManifest.xml
           sed -i '0,/^dependencies {/s#^dependencies {#dependencies {\n    implementation "com.google.firebase:firebase-messaging:24.1.0"#' android/app/build.gradle
@@ -183,18 +184,47 @@ jobs:
           import android.media.RingtoneManager;
           import android.net.Uri;
           import android.os.Build;
+          import android.speech.tts.TextToSpeech;
+          import android.speech.tts.UtteranceProgressListener;
           import androidx.core.app.NotificationCompat;
           import com.google.firebase.messaging.FirebaseMessagingService;
           import com.google.firebase.messaging.RemoteMessage;
+          import java.util.Locale;
           import java.util.Map;
+          import java.util.concurrent.CountDownLatch;
+          import java.util.concurrent.TimeUnit;
 
           public class AKFirebaseService extends FirebaseMessagingService {
             public static final String CHANNEL = "ak_calls";
             public static final int NOTE_ID = 7001;
+            private TextToSpeech tts;
 
             @Override public void onNewToken(String token) {
               super.onNewToken(token);
               try { getSharedPreferences("akpush", MODE_PRIVATE).edit().putString("token", token).apply(); } catch (Exception e) { }
+            }
+
+            private void speak(final String text) {
+              final CountDownLatch done = new CountDownLatch(1);
+              try {
+                tts = new TextToSpeech(getApplicationContext(), status -> {
+                  try {
+                    if (status != TextToSpeech.SUCCESS || tts == null) { done.countDown(); return; }
+                    int r = tts.setLanguage(Locale.getDefault());
+                    if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) tts.setLanguage(Locale.US);
+                    tts.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
+                    tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                      @Override public void onStart(String id) { }
+                      @Override public void onDone(String id) { done.countDown(); }
+                      @Override public void onError(String id) { done.countDown(); }
+                    });
+                    tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "akname");
+                  } catch (Exception e) { done.countDown(); }
+                });
+                done.await(5, TimeUnit.SECONDS);
+              } catch (Exception e) { }
+              try { if (tts != null) { tts.stop(); tts.shutdown(); } } catch (Exception e) { }
+              tts = null;
             }
 
             @Override public void onMessageReceived(RemoteMessage msg) {
@@ -209,6 +239,7 @@ jobs:
                 String who = d.get("name");
                 if (who == null || who.length() == 0) who = "Someone";
                 boolean video = "1".equals(d.get("video"));
+                speak(who.replace("@", "") + " is calling");
                 Uri ring = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
                 long[] vib = new long[] { 0, 800, 600, 800, 600 };
                 if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) == null) {
