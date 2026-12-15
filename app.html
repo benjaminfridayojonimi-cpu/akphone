@@ -6068,9 +6068,9 @@ $("storyFile").addEventListener("change", function () {
     function onSig(m) {
       var id = m.from; if (!id || !me) return;
       if (m.t === "ring") {
-        if (call) return call.id === m.call ? sig(id, "ringing") : sig(id, "no", { call: m.call });
+        if (call) return call.id === m.call ? sig(id, "ringing") : sig(id, "no", { call: m.call, busy: 1 });
         call = { id: m.call, video: m.video, members: m.members.filter(function (i) { return i !== me.id; }), from: id, incoming: true, pcs: {} };
-        sig(id, "ringing"); loadIce(); need(call.members).then(screen, screen); screen(); ring(true); call.timer = setTimeout(function () { end("miss"); }, 25000); return;
+        sig(id, "ringing"); loadIce(); need(call.members).then(screen, screen); screen(); announceRing(id); call.timer = setTimeout(function () { end("miss"); }, 25000); return;
       }
       if (!call || m.call !== call.id) return;
       alive();
@@ -6091,6 +6091,7 @@ $("storyFile").addEventListener("change", function () {
       else if (m.t === "cam" && x) { x.cam = m.cam; screen(); }
       else if (m.t === "share" && x) { x.share = !!m.on; screen(); }
       else if (m.t === "members") { m.members.forEach(function (i) { if (i !== me.id && call.members.indexOf(i) < 0) call.members.push(i); }); need(call.members).then(screen, screen); }
+      else if (m.t === "no" && m.busy && !call.incoming && !call.since && call.members.length <= 1) { if (call.note !== "Busy") busyMsg(); }
       else if (m.t === "bye" || m.t === "no") {
         if (x) { x.pc.close(); dropAud(x); delete call.pcs[id]; } call.members = call.members.filter(function (i) { return i !== id; });
         if (!call.members.length || (call.incoming && id === call.from)) end(call.incoming ? "miss" : null, m.t === "no" ? "Busy or declined" : "Call ended"); else screen();
@@ -6123,7 +6124,7 @@ $("storyFile").addEventListener("change", function () {
       Promise.all([media(), loadIce()]).then(function () { call.incoming = false; save([{ ids: call.members, video: call.video, dir: "in", at: new Date().toISOString() }].concat(load())); call.members.forEach(function (i) { sig(i, "join"); }); screen(); }).catch(function () { end("miss"); alert("Please allow the microphone (and camera)."); });
     }
     function end(dir, msg) {
-      if (!call) return; ring(false); tone(false); try { if (vA) vA.pause(); if (nA) nA.pause(); if (lowA) lowA.pause(); } catch (e) {} clearTimeout(call.ut); clearTimeout(call.timer); clearInterval(call.rt);
+      if (!call) return; ring(false); tone(false); try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} try { if (bA) bA.pause(); if (vA) vA.pause(); if (nA) nA.pause(); if (lowA) lowA.pause(); } catch (e) {} clearTimeout(call.ut); clearTimeout(call.timer); clearInterval(call.rt);
       var wasIn = !call.incoming;
       if (dir === "miss" || dir === "rej") save([{ ids: [call.from], video: call.video, dir: dir, at: new Date().toISOString() }].concat(load()));
       Object.keys(call.pcs).forEach(function (i) { call.pcs[i].pc.close(); dropAud(call.pcs[i]); });
@@ -6131,7 +6132,7 @@ $("storyFile").addEventListener("change", function () {
       if (wasIn && installed()) { view = "home"; chip = "All"; q = ""; if (P.hidden && !social) { if (!(history.state && history.state.ak === "phone")) history.pushState({ ak: "phone" }, ""); P.hidden = false; } }
       draw(); if (msg) note(msg, 3000);
     }
-    var ringT, ringV, ringA, actx, rbA, vA, lowA, nA;
+    var ringT, ringV, ringA, actx, rbA, vA, lowA, nA, bA;
     var rbT, rbCtx, rbOk, rbF;
     function beep(on) {
       clearInterval(rbT); if (!on) return;
@@ -6150,8 +6151,8 @@ $("storyFile").addEventListener("change", function () {
     }
     function prime() {
       try {
-        rbA = rbA || new Audio("ak-ring.mp3"); rbA.loop = true; vA = vA || new Audio("ak-unavailable.mp3"); nA = nA || new Audio("ak-no-response.mp3");
-        [rbA, vA, nA].forEach(function (a) { a.muted = true; var pr = a.play(); if (pr && pr.then) pr.then(function () { a.pause(); a.currentTime = 0; a.muted = false; }).catch(function () { a.muted = false; }); });
+        rbA = rbA || new Audio("ak-ring.mp3"); rbA.loop = true; vA = vA || new Audio("ak-unavailable.mp3"); nA = nA || new Audio("ak-no-response.mp3"); bA = bA || new Audio("ak-busy.mp3");
+        [rbA, vA, nA, bA].forEach(function (a) { a.muted = true; var pr = a.play(); if (pr && pr.then) pr.then(function () { a.pause(); a.currentTime = 0; a.muted = false; }).catch(function () { a.muted = false; }); });
       } catch (e) {}
     }
     function tone(on) {
@@ -6207,6 +6208,34 @@ $("storyFile").addEventListener("change", function () {
         } catch (e) { if (++tries < 4) setTimeout(play, 500); else done(); }
       }
       play(); call.ut = setTimeout(done, 15000);
+    }
+    function busyMsg() {
+      if (!call || call.since || call.incoming) return;
+      clearInterval(call.rt); clearTimeout(call.ut); clearTimeout(call.timer); tone(false); call.note = "Busy"; screen();
+      var done = function () { if (call && call.note === "Busy") { call.members.forEach(function (i) { sig(i, "bye"); }); end(null, "Busy"); } }, tries = 0;
+      function play() {
+        if (!call || call.note !== "Busy") return;
+        try {
+          bA = bA || new Audio("ak-busy.mp3"); bA.muted = false; bA.volume = 1; bA.currentTime = 0; bA.onended = done;
+          var pr = bA.play(); if (pr && pr.catch) pr.catch(function () { if (++tries < 4) setTimeout(play, 500); else done(); });
+        } catch (e) { if (++tries < 4) setTimeout(play, 500); else done(); }
+      }
+      play(); call.ut = setTimeout(done, 15000);
+    }
+    function announceRing(id) {
+      var c = call, went = false;
+      function go() { if (went) return; went = true; if (call && call === c && call.incoming) ring(true); }
+      try {
+        if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") return go();
+        setTimeout(go, 5000);
+        need([id]).then(function () { return 0; }, function () { return 0; }).then(function () {
+          if (went || !call || call !== c) return;
+          try {
+            var v = window.speechSynthesis; v.cancel();
+            var u = new SpeechSynthesisUtterance(name(id) + " is calling"); u.rate = 0.95; u.onend = go; u.onerror = go; v.speak(u);
+          } catch (e) { go(); }
+        });
+      } catch (e) { go(); }
     }
     function unavailable() {
       if (!call || call.since || call.ringing || call.incoming) return;
@@ -6337,10 +6366,10 @@ $("storyFile").addEventListener("change", function () {
     }
     function audioScreen(vid) {
       var id = call.members[0], p = people[id] || {}, w = el("div", "akaud");
-      w.append(el("div", "akvia", (call.note && call.note !== "Not available" && call.note !== "Not responding") ? call.note : (call.incoming ? "Incoming call via AK Phone" : "AK Phone")), el("div", "aknm", call.members.map(name).join(", ")));
+      w.append(el("div", "akvia", (call.note && call.note !== "Not available" && call.note !== "Not responding" && call.note !== "Busy") ? call.note : (call.incoming ? "Incoming call via AK Phone" : "AK Phone")), el("div", "aknm", call.members.map(name).join(", ")));
       if (call.members.length === 1 && p.username) w.append(el("div", "aksub", "@" + p.username));
       if (call.since && !call.note) { var tm = el("div", "aktm"); w.append(tm); var upd = function () { var t = Math.floor((Date.now() - call.since) / 1000); tm.textContent = ("0" + Math.floor(t / 60)).slice(-2) + ":" + ("0" + t % 60).slice(-2); }; upd(); clearInterval(call.tk); call.tk = setInterval(function () { if (!call || !call.since || !tm.isConnected) return clearInterval(call && call.tk); upd(); }, 1000); }
-      if (!call.incoming && !call.since && (!call.note || call.note === "Not available" || call.note === "Not responding")) w.append(el("div", "akcall", call.note || "Calling"));
+      if (!call.incoming && !call.since && (!call.note || call.note === "Not available" || call.note === "Not responding" || call.note === "Busy")) w.append(el("div", "akcall", call.note || "Calling"));
       var ph = el("div", "akphoto"); ph.append(av(id)); w.append(ph);
       var pn = el("div", "akpanel");
       if (call.incoming) { var r = el("div", "akopts"); r.append(btn("akpill red", "Decline", function () { sig(call.from, "no"); end("rej"); }), btn("akpill grn", "Answer", accept)); pn.append(r); }
