@@ -41,7 +41,7 @@ jobs:
           done
           sed -i 's#</manifest>#<queries><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>\n</manifest>#' android/app/src/main/AndroidManifest.xml
           sed -i '0,/<activity/s#<activity#<activity android:supportsPictureInPicture="true"#' android/app/src/main/AndroidManifest.xml
-          sed -i 's#</application>#<service android:name=".AKFirebaseService" android:exported="false"><intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter></service>\n<receiver android:name=".AKCallReceiver" android:exported="false" />\n</application>#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#</application>#<service android:name=".AKFirebaseService" android:exported="false"><intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter></service>\n<receiver android:name=".AKCallReceiver" android:exported="false" />\n<receiver android:name=".AKReplyReceiver" android:exported="false" />\n</application>#' android/app/src/main/AndroidManifest.xml
           sed -i '0,/^dependencies {/s#^dependencies {#dependencies {\n    implementation "com.google.firebase:firebase-messaging:24.1.0"\n    implementation "androidx.biometric:biometric:1.1.0"#' android/app/build.gradle
           if [ -n "$GSJ" ]; then echo "$GSJ" > android/app/google-services.json; echo "Firebase config added - closed-app ringing is ON"; else echo "::warning::GOOGLE_SERVICES_JSON secret not set - closed-app ringing is OFF"; fi
           cat > android/app/src/main/java/com/akphone/app/MainActivity.java <<'JAVA'
@@ -307,7 +307,46 @@ jobs:
                 NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
                 if (nm == null) return;
                 if ("cancel".equals(type)) { nm.cancel(NOTE_ID); return; }
-                if ("msg".equals(type)) { if (MainActivity.fg) return; if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel("ak_msgs") == null) { NotificationChannel mc = new NotificationChannel("ak_msgs", "Messages", NotificationManager.IMPORTANCE_HIGH); mc.enableVibration(true); nm.createNotificationChannel(mc); } String mt = d.get("title"); String mb = d.get("body"); String mc2 = d.get("chat"); Intent mi = new Intent(this, MainActivity.class); mi.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP); PendingIntent mp = PendingIntent.getActivity(this, 5, mi, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE); Notification mn = new NotificationCompat.Builder(this, "ak_msgs").setSmallIcon(android.R.drawable.sym_action_chat).setContentTitle(mt == null || mt.length() == 0 ? "AK Phone" : mt).setContentText(mb == null ? "" : mb).setStyle(new NotificationCompat.BigTextStyle().bigText(mb == null ? "" : mb)).setPriority(NotificationCompat.PRIORITY_HIGH).setCategory(NotificationCompat.CATEGORY_MESSAGE).setAutoCancel(true).setContentIntent(mp).build(); nm.notify(mc2 == null ? 7002 : 7100 + Math.abs(mc2.hashCode() % 800), mn); return; }
+                if ("msg".equals(type)) {
+                  if (MainActivity.fg) return;
+                  if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel("ak_msgs") == null) {
+                    NotificationChannel mc = new NotificationChannel("ak_msgs", "Messages", NotificationManager.IMPORTANCE_HIGH);
+                    mc.enableVibration(true);
+                    nm.createNotificationChannel(mc);
+                  }
+                  String mt = d.get("title");
+                  String mb = d.get("body");
+                  String mc2 = d.get("chat");
+                  int mid = mc2 == null ? 7002 : 7100 + Math.abs(mc2.hashCode() % 800);
+                  Intent mi = new Intent(this, MainActivity.class);
+                  mi.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                  PendingIntent mp = PendingIntent.getActivity(this, 5, mi, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  NotificationCompat.Builder mnb = new NotificationCompat.Builder(this, "ak_msgs")
+                    .setSmallIcon(android.R.drawable.sym_action_chat)
+                    .setContentTitle(mt == null || mt.length() == 0 ? "AK Phone" : mt)
+                    .setContentText(mb == null ? "" : mb)
+                    .setStyle(new NotificationCompat.BigTextStyle().bigText(mb == null ? "" : mb))
+                    .setPriority(NotificationCompat.PRIORITY_HIGH)
+                    .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                    .setAutoCancel(true)
+                    .setContentIntent(mp);
+                  String rt = d.get("rt");
+                  if (rt != null && rt.length() > 0) {
+                    Intent ri = new Intent(this, AKReplyReceiver.class);
+                    ri.setAction("ak.reply");
+                    ri.putExtra("ru", d.get("ru"));
+                    ri.putExtra("rk", d.get("rk"));
+                    ri.putExtra("rt", rt);
+                    ri.putExtra("nid", mid);
+                    ri.putExtra("title", mt);
+                    PendingIntent rp = PendingIntent.getBroadcast(this, mid, ri, PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0));
+                    androidx.core.app.RemoteInput rin = new androidx.core.app.RemoteInput.Builder("ak_reply").setLabel("Reply").build();
+                    NotificationCompat.Action act = new NotificationCompat.Action.Builder(android.R.drawable.ic_menu_send, "Reply", rp).addRemoteInput(rin).setAllowGeneratedReplies(true).build();
+                    mnb.addAction(act);
+                  }
+                  nm.notify(mid, mnb.build());
+                  return;
+                }
                 if (!"call".equals(type)) return;
                 if (MainActivity.fg) return;
                 String who = d.get("name");
@@ -399,6 +438,87 @@ jobs:
                   o.close();
                   h.getResponseCode();
                   h.disconnect();
+                } catch (Exception e) { }
+                pr.finish();
+              }).start();
+            }
+          }
+          JAVA
+          cat > android/app/src/main/java/com/akphone/app/AKReplyReceiver.java <<'JAVA'
+          package com.akphone.app;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.os.Bundle;
+          import androidx.core.app.NotificationCompat;
+          import java.io.OutputStream;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+
+          public class AKReplyReceiver extends BroadcastReceiver {
+            static String q(String s) {
+              StringBuilder b = new StringBuilder("\"");
+              for (int i = 0; i < s.length(); i++) {
+                char ch = s.charAt(i);
+                if (ch == '"') b.append("\\\"");
+                else if (ch == '\\') b.append("\\\\");
+                else if (ch == '\n') b.append("\\n");
+                else if (ch == '\r') b.append("\\r");
+                else if (ch == '\t') b.append("\\t");
+                else if (ch < 0x20) b.append(String.format("\\u%04x", (int) ch));
+                else b.append(ch);
+              }
+              return b.append("\"").toString();
+            }
+
+            @Override public void onReceive(Context c, Intent i) {
+              final Context ctx = c.getApplicationContext();
+              final int nid = i.getIntExtra("nid", 7002);
+              final String ru = i.getStringExtra("ru");
+              final String rk = i.getStringExtra("rk");
+              final String rt = i.getStringExtra("rt");
+              final String title = i.getStringExtra("title");
+              Bundle in = androidx.core.app.RemoteInput.getResultsFromIntent(i);
+              CharSequence cs = in == null ? null : in.getCharSequence("ak_reply");
+              final String text = cs == null ? "" : cs.toString().trim();
+              final NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+              if (text.length() == 0 || ru == null || ru.length() == 0 || rt == null || rt.length() == 0) { if (nm != null) nm.cancel(nid); return; }
+              final PendingResult pr = goAsync();
+              new Thread(() -> {
+                boolean ok = false;
+                try {
+                  String body = "{\"token\":" + q(rt) + ",\"text\":" + q(text) + "}";
+                  HttpURLConnection h = (HttpURLConnection) new URL(ru).openConnection();
+                  h.setRequestMethod("POST");
+                  h.setConnectTimeout(8000);
+                  h.setReadTimeout(8000);
+                  h.setDoOutput(true);
+                  if (rk != null && rk.length() > 0) { h.setRequestProperty("apikey", rk); h.setRequestProperty("Authorization", "Bearer " + rk); }
+                  h.setRequestProperty("Content-Type", "application/json");
+                  OutputStream o = h.getOutputStream();
+                  o.write(body.getBytes("UTF-8"));
+                  o.close();
+                  int code = h.getResponseCode();
+                  ok = code >= 200 && code < 300;
+                  h.disconnect();
+                } catch (Exception e) { }
+                try {
+                  if (nm != null) {
+                    Intent oi = new Intent(ctx, MainActivity.class);
+                    oi.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                    PendingIntent op = PendingIntent.getActivity(ctx, 5, oi, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                    NotificationCompat.Builder nb = new NotificationCompat.Builder(ctx, "ak_msgs")
+                      .setSmallIcon(android.R.drawable.sym_action_chat)
+                      .setContentTitle(title == null || title.length() == 0 ? "AK Phone" : title)
+                      .setContentText(ok ? "Reply sent" : "Couldn't send your reply. Tap to open the app.")
+                      .setOnlyAlertOnce(true)
+                      .setAutoCancel(true)
+                      .setContentIntent(op);
+                    if (ok) nb.setTimeoutAfter(3000);
+                    nm.notify(nid, nb.build());
+                  }
                 } catch (Exception e) { }
                 pr.finish();
               }).start();
