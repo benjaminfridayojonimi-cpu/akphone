@@ -214,7 +214,7 @@ jobs:
                 if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) == null) {
                   NotificationChannel ch = new NotificationChannel(CHANNEL, "Incoming calls", NotificationManager.IMPORTANCE_HIGH);
                   ch.setDescription("Rings when someone calls you on AK Phone");
-                  ch.setSound(ring, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).setContentType(AudioAttributes.CONTENT_TYPE_SONIC).build());
+                  ch.setSound(ring, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
                   ch.enableVibration(true);
                   ch.setVibrationPattern(vib);
                   ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
