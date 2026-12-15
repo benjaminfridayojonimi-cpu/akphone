@@ -6070,12 +6070,13 @@ $("storyFile").addEventListener("change", function () {
       if (m.t === "ring") {
         if (call) return call.id === m.call ? sig(id, "ringing") : sig(id, "no", { call: m.call });
         call = { id: m.call, video: m.video, members: m.members.filter(function (i) { return i !== me.id; }), from: id, incoming: true, pcs: {} };
-        sig(id, "ringing"); loadIce(); need(call.members).then(screen, screen); screen(); ring(true); call.timer = setTimeout(function () { end("miss"); }, 40000); return;
+        sig(id, "ringing"); loadIce(); need(call.members).then(screen, screen); screen(); ring(true); call.timer = setTimeout(function () { end("miss"); }, 25000); return;
       }
       if (!call || m.call !== call.id) return;
       alive();
       if (m.t === "ringing") { if (!call.incoming && !call.ringing && !call.since) { call.ringing = true; clearTimeout(call.ut); tone(true); screen(); } return; }
       var x = call.pcs[id];
+      if (m.t === "join" && !call.incoming && call.note === "Not responding") { call.note = ""; clearTimeout(call.ut); try { if (nA) nA.pause(); } catch (e) {} screen(); }
       if (m.t === "join" && !call.incoming) { if (call.members.indexOf(id) < 0) call.members.push(id); need([id]).then(screen, screen); offer(id); }
       else if (m.t === "offer" && !call.incoming) {
         if (x && x.pc.signalingState !== "stable" && me.id < id) return;
@@ -6100,13 +6101,15 @@ $("storyFile").addEventListener("change", function () {
       if (!navigator.mediaDevices || !window.RTCPeerConnection) return alert("This browser cannot make calls.");
       prime(); ids = ids.slice(0, 5); call = { id: String(Date.now()) + Math.random().toString(36).slice(2), video: v, members: ids.slice(), pcs: {} };
       save([{ ids: ids, video: v, dir: "out", at: new Date().toISOString() }].concat(load())); screen(); netProbe().then(function (ok) { if (ok || !call || call.incoming || call.since) return; var lb = name(call.members[0]), lv = call.video; clearTimeout(call.ut); end(null); lowData(lb, lv, 2000); });
-      Promise.all([media(), loadIce()]).then(function () { ids.forEach(ring1); call.rt = setInterval(function () { if (!call || call.incoming || call.since) return; call.members.forEach(function (i) { if (!call.pcs[i]) sig(i, "ring", { video: call.video, members: [me.id].concat(call.members) }); }); }, 4000); screen(); call.ut = setTimeout(unavailable, 10000); call.timer = setTimeout(function () { if (call && !call.since) end(null, "No answer"); }, 40000); }).catch(function () { end(null); alert("Please allow the microphone (and camera) to make calls."); });
+      Promise.all([media(), loadIce()]).then(function () { ids.forEach(ring1); call.rt = setInterval(function () { if (!call || call.incoming || call.since) return; call.members.forEach(function (i) { if (!call.pcs[i]) sig(i, "ring", { video: call.video, members: [me.id].concat(call.members) }); }); }, 4000); screen(); call.ut = setTimeout(unavailable, 15000); call.timer = setTimeout(function () { if (call && !call.since) { if (call.ringing) noResponse(); else end(null, "No answer"); } }, 25000); }).catch(function () { end(null); alert("Please allow the microphone (and camera) to make calls."); });
     }
     function pushCall(id, v) {
       try {
         sb.auth.getSession().then(function (r) {
           var t = r && r.data && r.data.session && r.data.session.access_token; if (!t) return;
-          return fetch(SUPABASE_URL + "/functions/v1/notify-call-", { method: "POST", headers: { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify({ to: id, video: !!v }) });
+          var req = { method: "POST", headers: { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify({ to: id, video: !!v }) };
+          fetch(SUPABASE_URL + "/functions/v1/notify-call-fcm", req).catch(function () {});
+          return fetch(SUPABASE_URL + "/functions/v1/notify-call-", req);
         }).catch(function () {});
       } catch (e) {}
     }
@@ -6120,7 +6123,7 @@ $("storyFile").addEventListener("change", function () {
       Promise.all([media(), loadIce()]).then(function () { call.incoming = false; save([{ ids: call.members, video: call.video, dir: "in", at: new Date().toISOString() }].concat(load())); call.members.forEach(function (i) { sig(i, "join"); }); screen(); }).catch(function () { end("miss"); alert("Please allow the microphone (and camera)."); });
     }
     function end(dir, msg) {
-      if (!call) return; ring(false); tone(false); try { if (vA) vA.pause(); if (lowA) lowA.pause(); } catch (e) {} clearTimeout(call.ut); clearTimeout(call.timer); clearInterval(call.rt);
+      if (!call) return; ring(false); tone(false); try { if (vA) vA.pause(); if (nA) nA.pause(); if (lowA) lowA.pause(); } catch (e) {} clearTimeout(call.ut); clearTimeout(call.timer); clearInterval(call.rt);
       var wasIn = !call.incoming;
       if (dir === "miss" || dir === "rej") save([{ ids: [call.from], video: call.video, dir: dir, at: new Date().toISOString() }].concat(load()));
       Object.keys(call.pcs).forEach(function (i) { call.pcs[i].pc.close(); dropAud(call.pcs[i]); });
@@ -6128,7 +6131,7 @@ $("storyFile").addEventListener("change", function () {
       if (wasIn && installed()) { view = "home"; chip = "All"; q = ""; if (P.hidden && !social) { if (!(history.state && history.state.ak === "phone")) history.pushState({ ak: "phone" }, ""); P.hidden = false; } }
       draw(); if (msg) note(msg, 3000);
     }
-    var ringT, ringV, ringA, actx, rbA, vA, lowA;
+    var ringT, ringV, ringA, actx, rbA, vA, lowA, nA;
     var rbT, rbCtx, rbOk, rbF;
     function beep(on) {
       clearInterval(rbT); if (!on) return;
@@ -6147,8 +6150,8 @@ $("storyFile").addEventListener("change", function () {
     }
     function prime() {
       try {
-        rbA = rbA || new Audio("ak-ring.mp3"); rbA.loop = true; vA = vA || new Audio("ak-unavailable.mp3");
-        [rbA, vA].forEach(function (a) { a.muted = true; var pr = a.play(); if (pr && pr.then) pr.then(function () { a.pause(); a.currentTime = 0; a.muted = false; }).catch(function () { a.muted = false; }); });
+        rbA = rbA || new Audio("ak-ring.mp3"); rbA.loop = true; vA = vA || new Audio("ak-unavailable.mp3"); nA = nA || new Audio("ak-no-response.mp3");
+        [rbA, vA, nA].forEach(function (a) { a.muted = true; var pr = a.play(); if (pr && pr.then) pr.then(function () { a.pause(); a.currentTime = 0; a.muted = false; }).catch(function () { a.muted = false; }); });
       } catch (e) {}
     }
     function tone(on) {
@@ -6191,6 +6194,19 @@ $("storyFile").addEventListener("change", function () {
         }
         play(); setTimeout(done, 25000);
       }, ms || 6000);
+    }
+    function noResponse() {
+      if (!call || call.since || call.incoming) return;
+      clearInterval(call.rt); clearTimeout(call.ut); tone(false); call.note = "Not responding"; screen();
+      var done = function () { if (call && call.note === "Not responding") { call.members.forEach(function (i) { sig(i, "bye"); }); end(null, "No answer"); } }, tries = 0;
+      function play() {
+        if (!call || call.note !== "Not responding") return;
+        try {
+          nA = nA || new Audio("ak-no-response.mp3"); nA.muted = false; nA.volume = 1; nA.currentTime = 0; nA.onended = done;
+          var pr = nA.play(); if (pr && pr.catch) pr.catch(function () { if (++tries < 4) setTimeout(play, 500); else done(); });
+        } catch (e) { if (++tries < 4) setTimeout(play, 500); else done(); }
+      }
+      play(); call.ut = setTimeout(done, 15000);
     }
     function unavailable() {
       if (!call || call.since || call.ringing || call.incoming) return;
@@ -6321,10 +6337,10 @@ $("storyFile").addEventListener("change", function () {
     }
     function audioScreen(vid) {
       var id = call.members[0], p = people[id] || {}, w = el("div", "akaud");
-      w.append(el("div", "akvia", (call.note && call.note !== "Not available") ? call.note : (call.incoming ? "Incoming call via AK Phone" : "AK Phone")), el("div", "aknm", call.members.map(name).join(", ")));
+      w.append(el("div", "akvia", (call.note && call.note !== "Not available" && call.note !== "Not responding") ? call.note : (call.incoming ? "Incoming call via AK Phone" : "AK Phone")), el("div", "aknm", call.members.map(name).join(", ")));
       if (call.members.length === 1 && p.username) w.append(el("div", "aksub", "@" + p.username));
       if (call.since && !call.note) { var tm = el("div", "aktm"); w.append(tm); var upd = function () { var t = Math.floor((Date.now() - call.since) / 1000); tm.textContent = ("0" + Math.floor(t / 60)).slice(-2) + ":" + ("0" + t % 60).slice(-2); }; upd(); clearInterval(call.tk); call.tk = setInterval(function () { if (!call || !call.since || !tm.isConnected) return clearInterval(call && call.tk); upd(); }, 1000); }
-      if (!call.incoming && !call.since && (!call.note || call.note === "Not available")) w.append(el("div", "akcall", call.note ? "Not available" : "Calling"));
+      if (!call.incoming && !call.since && (!call.note || call.note === "Not available" || call.note === "Not responding")) w.append(el("div", "akcall", call.note || "Calling"));
       var ph = el("div", "akphoto"); ph.append(av(id)); w.append(ph);
       var pn = el("div", "akpanel");
       if (call.incoming) { var r = el("div", "akopts"); r.append(btn("akpill red", "Decline", function () { sig(call.from, "no"); end("rej"); }), btn("akpill grn", "Answer", accept)); pn.append(r); }
@@ -6369,6 +6385,15 @@ $("storyFile").addEventListener("change", function () {
       if (inbox) { sb.removeChannel(inbox); end(null); P.hidden = true; } inboxId = id;
       inbox = id ? sb.channel("ring-" + id).on("broadcast", { event: "s" }, function (m) { onSig(m.payload || {}); }).subscribe() : null;
     }, 1500);
+    /* Android app: give this phone's push token to the server so calls can ring even when the app is closed */
+    var akTokSent = "";
+    setInterval(function () {
+      try {
+        if (!window.AKNative || !window.AKNative.getPushToken || !me || !sb || PREVIEW || OFFLINE) return;
+        var tk = window.AKNative.getPushToken(), key = me.id + "|" + tk; if (!tk || key === akTokSent) return;
+        sb.rpc("save_fcm_token", { p_token: tk }).then(function (r) { if (r && !r.error) akTokSent = key; });
+      } catch (e) {}
+    }, 5000);
     if (PHONE_APP) setInterval(function () {
       if (!me) {
         if (authMode) return;
