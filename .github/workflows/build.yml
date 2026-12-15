@@ -343,7 +343,7 @@ jobs:
                     ri.putExtra("title", mt);
                     PendingIntent rp = PendingIntent.getBroadcast(this, mid, ri, PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0));
                     androidx.core.app.RemoteInput rin = new androidx.core.app.RemoteInput.Builder("ak_reply").setLabel("Reply").build();
-                    NotificationCompat.Action act = new NotificationCompat.Action.Builder(android.R.drawable.ic_menu_send, "Reply", rp).addRemoteInput(rin).setAllowGeneratedReplies(true).build();
+                    NotificationCompat.Action act = new NotificationCompat.Action.Builder(android.R.drawable.ic_menu_send, "Reply", rp).addRemoteInput(rin).build();
                     mnb.addAction(act);
                   }
                   nm.notify(mid, mnb.build());
