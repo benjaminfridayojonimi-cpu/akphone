@@ -5270,7 +5270,20 @@ $("storyFile").addEventListener("change", function () {
 
   function pushOK() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
   function pushOff() { try { return localStorage.getItem("ak_pushoff_" + (me ? me.id : "")) === "1"; } catch (e) { return false; } }
-  function pushLabel() { var e = $("pushName"); if (!e) return; e.textContent = !pushOK() ? "Not supported" : Notification.permission === "denied" ? "Blocked" : (Notification.permission === "granted" && !pushOff()) ? "On" : "Off"; }
+  function nativePush() { return !!(window.AKNative && window.AKNative.getPushToken); }
+  function nativeTok() { try { return window.AKNative.getPushToken() || ""; } catch (e) { return ""; } }
+  /* In the Android app, message alerts come from Firebase (FCM), not the browser. This tells which link is broken. */
+  function pushDiag() {
+    var tk = nativeTok(), ap = window.akPush || {}, out = [];
+    out.push(tk ? "1. Phone token: OK" : "1. Phone token: MISSING. This phone could not get a push token from Google (Firebase setup, Google Play services, or internet).");
+    if (tk) out.push(ap.saved ? "2. Saved on the server: OK" : "2. Saved on the server: FAILED" + (ap.err ? " (" + ap.err + ")" : " (not tried yet, wait 10 seconds and try again)"));
+    out.push("3. Android permission: check Settings > Apps > AK Phone > Notifications is ON (and not battery-restricted).");
+    out.push(tk && ap.saved ? "If 1 and 2 are OK and alerts still do not arrive, the fault is in the app\u2019s Android notification service or the server that sends the alerts." : "");
+    alert(out.filter(Boolean).join("\n\n"));
+    if (tk && !ap.saved && me && sb) sb.rpc("save_fcm_token", { p_token: tk }).then(function (r) { window.akPush = { tok: true, saved: !!(r && !r.error), err: (r && r.error && r.error.message) || "", at: Date.now() }; pushLabel(); }, function () {});
+  }
+  function pushLabel() { var e = $("pushName"); if (!e) return;
+    if (nativePush()) { var ap = window.akPush || {}; e.textContent = !nativeTok() ? "No token" : ap.saved ? "On" : "Checking"; return; } e.textContent = !pushOK() ? "Not supported" : Notification.permission === "denied" ? "Blocked" : (Notification.permission === "granted" && !pushOff()) ? "On" : "Off"; }
   function pushEnsure() {
     if (!pushOK() || !me || PREVIEW || OFFLINE || Notification.permission !== "granted" || pushOff()) return Promise.resolve();
     return navigator.serviceWorker.ready.then(function (reg) {
@@ -5282,6 +5295,7 @@ $("storyFile").addEventListener("change", function () {
   function pushAsk() { return Notification.requestPermission().then(function (p) { pushLabel(); if (p === "granted") return pushEnsure(); }); }
   $("mPush").onclick = function () {
     if (!me) return;
+    if (nativePush()) return pushDiag();
     if (!pushOK()) return warn("Notifications are not supported in this browser.");
     if (Notification.permission === "denied") return warn("Notifications are blocked. Allow them in your browser's site settings.");
     if (Notification.permission === "granted" && !pushOff()) {
@@ -6160,7 +6174,7 @@ $("storyFile").addEventListener("change", function () {
       else if (m.t === "vres") {
         if (call.vwait) {
           delete call.vwait[id];
-          if (m.ok) { call.vwait = null; clearTimeout(call.vwt); call.video = true; spkVideo(true); camSet(true).then(function (d) { if (!call) return; if (!d && !vTrack()) { call.video = false; vMsg("Couldn\u2019t open your camera. Check the camera permission.", 4000); } else screen(); }); }
+          if (m.ok) { call.vwait = null; clearTimeout(call.vwt); call.video = true; spkVideo(true); camSet(true).then(function (d) { if (!call) return; if (!d && !vTrack()) { call.video = false; spkBack(); vMsg("Couldn\u2019t open your camera. Check the camera permission.", 4000); } else screen(); }); }
           else if (!Object.keys(call.vwait).length) { call.vwait = null; clearTimeout(call.vwt); vMsg(name(id) + " didn\u2019t accept video.", 3500); }
           else screen();
         }
@@ -6256,7 +6270,7 @@ $("storyFile").addEventListener("change", function () {
         if (k === "off") nb.setCallAudio(false, false); else nb.setCallAudio(true, k === "1");
       } catch (e) {}
     }
-    function spkApply() { if (!call) return; Object.keys(call.pcs || {}).forEach(function (i) { var x = call.pcs[i]; if (x && x.aud) x.aud.volume = spkVol(); }); }
+    function spkApply() { if (!call) return; Object.keys(call.pcs || {}).forEach(function (i) { var x = call.pcs[i]; if (x && x.aud) x.aud.volume = spkVol(); }); akRoute(); }
     /* video calls start on the loudspeaker; going back to audio returns to the route the person had before */
     function spkVideo(on) {
       if (!call) return;
@@ -6264,6 +6278,8 @@ $("storyFile").addEventListener("change", function () {
       else { call.spk = call.spkPre !== undefined ? call.spkPre : false; call.spkPre = undefined; }
       spkApply();
     }
+    /* camera failed after switching to video: give the speaker route back unless the other side is still on camera */
+    function spkBack() { if (!call) return; if (!Object.keys(call.pcs || {}).some(function (i) { return call.pcs[i] && call.pcs[i].cam; })) spkVideo(false); }
     function spkVol() { return (window.AKNative && window.AKNative.setCallAudio) || akHead ? 1 : (call && call.spk ? 1 : 0.3); }
     function fmtT() { var t = Math.max(0, Math.floor((Date.now() - call.since) / 1000)); return ("0" + Math.floor(t / 60)).slice(-2) + ":" + ("0" + t % 60).slice(-2); }
     setInterval(function () { if (!call || !call.since) return; var s = fmtT(); [].forEach.call(document.querySelectorAll(".aktm"), function (e) { e.textContent = s; }); }, 1000);
@@ -6442,12 +6458,42 @@ $("storyFile").addEventListener("change", function () {
     }
     function toggleShare() {
       if (!call) return; if (call.sharing) return stopShare();
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) { note("Screen sharing is not supported by this browser. It needs the AK Phone app.", 4000); return; }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) return shareApp();
       navigator.mediaDevices.getDisplayMedia({ video: true, audio: false }).then(function (st) {
         var t = st.getVideoTracks()[0]; if (!call || !t) { if (t) t.stop(); return; }
         call.sharing = true; call.shareTrack = t; t.onended = function () { stopShare(); };
         setVideoSender(t); screen();
-      }).catch(function () {});
+      }).catch(function (e) { if (e && e.name !== "NotAllowedError" && e.name !== "AbortError") shareApp(); });
+    }
+    /* Share the whole AK Phone app: the page is drawn to a canvas about 4 times a second and that canvas is sent as the video.
+       Used where the system screen capture is not available (the Android app / WebView). The call screen is left out of the picture. */
+    var H2C = null;
+    function loadH2C() {
+      if (window.html2canvas) return Promise.resolve(window.html2canvas);
+      if (H2C) return H2C;
+      H2C = new Promise(function (res, rej) { var sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"; sc.onload = function () { res(window.html2canvas); }; sc.onerror = function () { H2C = null; rej(new Error("load")); }; document.head.appendChild(sc); });
+      return H2C;
+    }
+    function shareApp() {
+      if (!call || call.sharing) return;
+      vMsg("Starting app sharing\u2026", 2000);
+      loadH2C().then(function (h2c) {
+        if (!call || call.sharing) return;
+        var sc = Math.min(1, 540 / Math.max(window.innerWidth, 1)), W = Math.max(2, Math.round(window.innerWidth * sc)), H = Math.max(2, Math.round(window.innerHeight * sc));
+        var out = document.createElement("canvas"); out.width = W; out.height = H;
+        var cx = out.getContext("2d"); cx.fillStyle = "#000"; cx.fillRect(0, 0, W, H);
+        var t = out.captureStream(8).getVideoTracks()[0]; if (!t) throw new Error("no stream");
+        call.sharing = true; call.shareTrack = t; call.min = true; setVideoSender(t); screen();
+        var fails = 0;
+        (function loop() {
+          if (!call || !call.sharing || call.shareTrack !== t) return;
+          h2c(document.body, { scale: sc, width: window.innerWidth, height: window.innerHeight, x: window.scrollX, y: window.scrollY, useCORS: true, logging: false, backgroundColor: "#000", ignoreElements: function (e) { return e.id === "akc" || e.id === "akmini"; } }).then(function (cv) {
+            fails = 0; try { cx.drawImage(cv, 0, 0, W, H); } catch (e) {} setTimeout(loop, 220);
+          }, function () {
+            if (++fails > 4) { vMsg("App sharing stopped: the screen could not be captured.", 4000); stopShare(); } else setTimeout(loop, 800);
+          });
+        })();
+      }).catch(function () { vMsg("Couldn\u2019t start sharing. Check your internet connection and try again.", 4000); });
     }
     try { if (navigator.mediaSession) navigator.mediaSession.setActionHandler("enterpictureinpicture", function () { var v = document.querySelector("#akmini video") || document.querySelector("#akc .aktile:not(.akself) video"); if (v && v.requestPictureInPicture) v.requestPictureInPicture().catch(function () {}); }); } catch (e) {}
     function addPeople() {
@@ -6567,7 +6613,7 @@ $("storyFile").addEventListener("change", function () {
       call.video = true; spkVideo(true);
       camSet(true).then(function (d) {
         if (!call) return;
-        if (!d && !vTrack()) { call.video = false; vMsg("Couldn\u2019t open your camera. Check the camera permission.", 4000); }
+        if (!d && !vTrack()) { call.video = false; spkBack(); vMsg("Couldn\u2019t open your camera. Check the camera permission.", 4000); }
         sig(from, "vres", { ok: !!(d || vTrack()) }); screen();
       });
     }
@@ -6593,7 +6639,7 @@ $("storyFile").addEventListener("change", function () {
     var callFace = "user";
     function reCam(face, stopFirst) {
       if (!call || !local) return Promise.resolve();
-      var old = vTrack(), prev = callFace;
+      var old = vTrack(), prev = callFace, curId = ""; try { curId = (old && old.getSettings().deviceId) || ""; } catch (e) {}
       if (stopFirst && old) { try { old.stop(); } catch (e) {} local.removeTrack(old); old = null; }
       function put(t) {
         if (!call) return t.stop();
@@ -6608,9 +6654,23 @@ $("storyFile").addEventListener("change", function () {
         Object.keys(call.pcs).forEach(function (i) { call.pcs[i].pc.getTransceivers().forEach(function (tr) { if (tr.receiver.track.kind === "video") tr.sender.replaceTrack(null); }); sig(i, "cam", { cam: false }); });
         vMsg("Couldn\u2019t switch the camera. Turn it on again.", 4000);
       }
-      return navigator.mediaDevices.getUserMedia({ video: { facingMode: face } }).then(function (st) { callFace = face; put(st.getVideoTracks()[0]); }, function () {
+      function gum(c) { return navigator.mediaDevices.getUserMedia({ video: c }); }
+      function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+      /* 1) exact facing mode, 2) same again after the camera is released, 3) pick the other camera by device id */
+      function getCam(f, skipId) {
+        return gum({ facingMode: { exact: f } }).catch(function () { return wait(400).then(function () { return gum({ facingMode: { exact: f } }); }); }).catch(function () {
+          return navigator.mediaDevices.enumerateDevices().then(function (d) {
+            var cams = d.filter(function (x) { return x.kind === "videoinput" && x.deviceId; });
+            var want = cams.filter(function (x) { return f === "environment" ? /back|rear|environment/i.test(x.label) : /front|user|selfie/i.test(x.label); });
+            var other = cams.filter(function (x) { return x.deviceId !== skipId; });
+            var pick = want[0] || other[0]; if (!pick) throw new Error("no camera");
+            return gum({ deviceId: { exact: pick.deviceId } });
+          });
+        });
+      }
+      return wait(stopFirst ? 250 : 0).then(function () { return getCam(face, curId); }).then(function (st) { callFace = face; put(st.getVideoTracks()[0]); }, function () {
         if (face === prev) return lost();
-        return navigator.mediaDevices.getUserMedia({ video: { facingMode: prev } }).then(function (st) { put(st.getVideoTracks()[0]); vMsg("Couldn\u2019t switch cameras.", 2500); }, lost);
+        return getCam(prev, "").then(function (st) { put(st.getVideoTracks()[0]); vMsg("Couldn\u2019t switch cameras.", 2500); }, lost);
       });
     }
     var flipBusy = false;
@@ -6692,7 +6752,10 @@ $("storyFile").addEventListener("change", function () {
         if (!window.AKNative || !window.AKNative.getPushToken || !me || !sb || PREVIEW || OFFLINE) return;
         try { if (window.AKNative.saveInfo) window.AKNative.saveInfo(SUPABASE_URL, SUPABASE_KEY, me.id); } catch (e) {}
         var tk = window.AKNative.getPushToken(), key = me.id + "|" + tk; if (!tk || key === akTokSent) return;
-        sb.rpc("save_fcm_token", { p_token: tk }).then(function (r) { if (r && !r.error) akTokSent = key; });
+        sb.rpc("save_fcm_token", { p_token: tk }).then(function (r) {
+          if (r && !r.error) { akTokSent = key; window.akPush = { tok: true, saved: true, err: "", at: Date.now() }; }
+          else window.akPush = { tok: true, saved: false, err: (r && r.error && r.error.message) || "unknown error", at: Date.now() };
+        }, function (e) { window.akPush = { tok: true, saved: false, err: String((e && e.message) || e), at: Date.now() }; });
       } catch (e) {}
     }, 5000);
     if (PHONE_APP) setInterval(function () {
