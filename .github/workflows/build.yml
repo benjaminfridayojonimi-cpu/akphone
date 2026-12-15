@@ -20,7 +20,7 @@ jobs:
           cp *.png *.mp3 www/
           python3 - <<'PY'
           s = open('app.html', encoding='utf-8').read()
-          s = s.replace('<head>', '<head><script>history.replaceState(null,"","?app=phone")</script>', 1)
+          s = s.replace('<head>', '<head><script>history.replaceState(null,"","?app=phone"+((location.search.match(/[?&]chat=[A-Za-z0-9-]+/)||[""])[0]))</script>', 1)
           cdn = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js'
           assert cdn in s, 'Supabase link not found in app.html'
           s = s.replace(cdn, 'supabase.js', 1)
@@ -343,7 +343,7 @@ jobs:
                     ri.putExtra("title", mt);
                     PendingIntent rp = PendingIntent.getBroadcast(this, mid, ri, PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0));
                     androidx.core.app.RemoteInput rin = new androidx.core.app.RemoteInput.Builder("ak_reply").setLabel("Reply").build();
-                    NotificationCompat.Action act = new NotificationCompat.Action.Builder(android.R.drawable.ic_menu_send, "Reply", mp).build();
+                    NotificationCompat.Action act = new NotificationCompat.Action.Builder(android.R.drawable.ic_menu_send, "Reply", rp).addRemoteInput(rin).setAllowGeneratedReplies(true).build();
                     mnb.addAction(act);
                   }
                   nm.notify(mid, mnb.build());
