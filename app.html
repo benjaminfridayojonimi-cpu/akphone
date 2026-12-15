@@ -1382,6 +1382,15 @@ html body #app #tbub .tdots i:nth-child(3){animation-delay:.3s!important}
 #akp .akacctrow{position:relative}
 #akp .akacctrow .akgen.akgenl{position:absolute!important;top:50%!important;left:0;transform:translateY(-50%)!important;margin:0!important}
 </style>
+<style>
+#akc .akvb{position:fixed;left:12px;right:12px;top:calc(64px + env(safe-area-inset-top,0px));z-index:8;background:rgba(24,24,24,.96);color:#fff;border-radius:20px;padding:14px 16px;box-shadow:0 8px 28px rgba(0,0,0,.45);text-align:center}
+#akc .akvt{font-size:15px;font-weight:600;line-height:1.35}
+#akc .akvr{display:flex;gap:10px;margin-top:12px}
+#akc .akvr button{flex:1;height:44px;border-radius:22px;font-size:15px;font-weight:700;padding:0 12px}
+#akc .akvn{background:rgba(255,255,255,.16)!important;color:#fff!important}
+#akc .akvy{background:#2e9e68!important;color:#fff!important}
+#akc .akswb{position:fixed;right:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:5;height:44px;border-radius:22px;padding:0 16px!important;background:rgba(255,255,255,.16)!important;color:#fff!important;font-size:13px;font-weight:700}
+</style>
 </head>
 <body>
 <style>
@@ -5341,7 +5350,7 @@ $("storyFile").addEventListener("change", function () {
     css.textContent += "#akp .akhd{padding:8px 20px 14px!important;margin-bottom:2px!important}#akp .akhd b{font-size:28px!important}#akp .akrow{padding:5px 12px!important}#akp .akrow input{padding:10px 18px!important}#akp .aksw{padding:4px 14px!important;gap:8px!important}#akp .aksw .chip{padding:11px 8px!important;font-size:15px!important}#akp .akf .av{width:44px!important;height:44px!important}#akp .akf{min-width:58px;width:58px}#akp .akf span{font-size:11px}#akp .akfr{padding-bottom:0!important}#akp .akfav .akh{margin:2px 20px 2px!important;font-size:13px}#akp .akrow .chip{padding:6px 16px!important}#akp .akitem{padding:9px 12px!important;margin-top:5px!important}#akp .aknav{padding:10px 0!important;margin:4px 12px 8px!important}.akfav .akh{margin:4px 20px 4px!important}.aksoc.big{padding:12px 14px!important}.aksoc.big>.akni{width:36px;height:36px;font-size:30px}.aksoc.big>b{font-size:18px!important}.aknote{font-weight:700;color:var(--fg);font-size:16px;margin:12px 16px 6px;line-height:1.35}";
     css.textContent += "#akc .akic svg{color:#fff!important}#akc .akopt.on .akic svg{color:#0a0a0a!important}#akc .akcall{color:#fff;font-size:30px;font-weight:800;margin-top:14px}";
     css.textContent += ".akhd{background:#1e7f55;border-radius:0 0 30px 30px;padding:16px 20px 22px;margin-bottom:8px}.akhd small{display:none}.akhd b{font-size:32px;font-weight:800;color:#fff}#akp .akhd button{background:rgba(255,255,255,.22);border-radius:22px;padding:8px 14px;color:#fff}#akc .akaud{flex:1;display:flex;flex-direction:column;align-items:center;padding:calc(44px + env(safe-area-inset-top)) 20px 0;text-align:center;min-height:0}.akvia{color:#bdbdbd;font-size:15px}.aknm{font-size:34px;font-weight:800;margin-top:10px;line-height:1.15}.aksub,.aktm{color:#9a9a9a;font-size:15px;margin-top:6px}.akphoto{margin-top:30px}#akc .akphoto .av{width:230px;height:230px;margin:0;border:0;font-size:90px;border-radius:50%}.akphoto .av img{width:100%;height:100%;object-fit:cover;border-radius:50%}.akphoto .av::before,.akphoto .av::after{display:none}.akpanel{background:#161616;border-radius:28px 28px 0 0;padding:22px 14px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:20px}.akopts{display:flex;justify-content:space-around;width:100%}#akc .akopt{display:flex;flex-direction:column;align-items:center;gap:8px;color:#ddd;font-size:13px}#akc .akopt .akic{width:70px;height:70px;border-radius:50%;background:#0b0b0b;display:flex;align-items:center;justify-content:center}#akc .akopt.on .akic{background:#fff;color:#0a0a0a}#akc .akend{width:68%;height:72px;border-radius:36px;background:#ef6c62;display:flex;align-items:center;justify-content:center;color:#1a1a1a}#akc .akpill{flex:1;margin:0 8px;height:60px;border-radius:30px;font-size:17px;font-weight:500;background:#e5484d;color:#fff}#akc .akpill.grn{background:#2e9e68}.akmore{display:flex;flex-direction:column;gap:6px;width:100%}.akmore button{background:#0b0b0b;border-radius:14px;padding:14px;font-size:15px}#akc .akhead b{display:block;font-size:30px;font-weight:800;margin-top:4px}#akc .akme{top:auto;bottom:calc(130px + env(safe-area-inset-bottom))}#akc .akhead,#akc .akbar{transition:opacity .3s}#akc.akhide .akhead,#akc.akhide .akbar{opacity:0;pointer-events:none}";
-    css.textContent += "#akc .akme{top:auto;bottom:calc(92px + env(safe-area-inset-bottom))}#akc .akself video{transform:scaleX(-1)}#akc .akself,#akc .akme{cursor:pointer}#akc .akfull{position:absolute;inset:0;z-index:1}#akc .akfull b{bottom:calc(100px + env(safe-area-inset-bottom))}#akc .akgrid .akme b{left:8px;bottom:6px}#akc .akme .av{font-size:40px}";
+    css.textContent += "#akc .akme{top:auto;bottom:calc(92px + env(safe-area-inset-bottom))}#akc .akself video{transform:scaleX(-1)}#akc .akself.akrear video{transform:none}#akc .akopb{top:calc(62px + env(safe-area-inset-top,0px))}#akc .akpaused{position:absolute;left:0;right:0;top:calc(50% + 58px);text-align:center;color:#fff;opacity:.8;font-size:13px;z-index:1;text-shadow:0 0 6px #000}#akc.akbgl .aktile{background:#e9ecef}#akc.akbgl .akpaused{color:#222;text-shadow:none}#akc .akgrid.spk{display:block;position:relative}#akc .akgrid.spk .aktile{position:absolute;inset:0}#akc .akgrid.spk .aktile.akthumb{inset:auto auto calc(104px + env(safe-area-inset-bottom,0px)) 8px;width:68px;height:96px;border-radius:12px;z-index:3;box-shadow:0 2px 10px #0008;overflow:hidden}#akc .akgrid.spk .akthumb .av{font-size:30px}#akc .akgrid.spk .akthumb small,#akc .akgrid.spk .akthumb b{display:none}#akc .akvo{position:fixed;left:12px;right:12px;bottom:calc(110px + env(safe-area-inset-bottom,0px));z-index:9;background:rgba(24,24,24,.96);color:#fff;border-radius:20px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.45)}#akc .akvrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}#akc .akvrow>span{width:100%;font-size:12px;opacity:.7}#akc .akchip{height:34px;border-radius:17px;padding:0 14px!important;background:rgba(255,255,255,.14)!important;color:#fff!important;font-size:13px}#akc .akchip.on{background:#fff!important;color:#111!important;font-weight:700}#akc .akchip.done{display:block;margin:8px auto 0}#akc .akself,#akc .akme{cursor:pointer}#akc .akfull{position:absolute;inset:0;z-index:1}#akc .akfull b{bottom:calc(100px + env(safe-area-inset-bottom))}#akc .akgrid .akme b{left:8px;bottom:6px}#akc .akme .av{font-size:40px}";
     document.head.appendChild(css);
     var selfBig = false, fq = "", found = [], fmsg = "", fT, fN = 0;
     var P = el("div"), C = el("div"); P.id = "akp"; C.id = "akc"; P.hidden = C.hidden = true; document.body.append(P, C);
@@ -6138,6 +6147,30 @@ $("storyFile").addEventListener("change", function () {
       else if (m.t === "ice") { if (!x) x = conn(id); if (x.pc.remoteDescription) x.pc.addIceCandidate(m.c).catch(function () {}); else x.ice.push(m.c); }
       else if (m.t === "cam" && x) { x.cam = m.cam; screen(); }
       else if (m.t === "share" && x) { x.share = !!m.on; screen(); }
+      else if (m.t === "vreq") {
+        if (vTrack()) sig(id, "vres", { ok: true });
+        else if (call.vwait) { call.vwait = null; clearTimeout(call.vwt); call.vreq = id; answerVideoReq(true); }
+        else {
+          call.vreq = id; call.min = false; clearTimeout(call.vrt);
+          call.vrt = setTimeout(function () { if (call && call.vreq === id) { call.vreq = null; screen(); } }, 25000);
+          try { if (navigator.vibrate) navigator.vibrate(200); } catch (e) {}
+          screen();
+        }
+      }
+      else if (m.t === "vres") {
+        if (call.vwait) {
+          delete call.vwait[id];
+          if (m.ok) { call.vwait = null; clearTimeout(call.vwt); call.video = true; spkVideo(true); camSet(true).then(function (d) { if (!call) return; if (!d && !vTrack()) { call.video = false; vMsg("Couldn\u2019t open your camera. Check the camera permission.", 4000); } else screen(); }); }
+          else if (!Object.keys(call.vwait).length) { call.vwait = null; clearTimeout(call.vwt); vMsg(name(id) + " didn\u2019t accept video.", 3500); }
+          else screen();
+        }
+      }
+      else if (m.t === "vc") { if (call.vreq === id) { call.vreq = null; clearTimeout(call.vrt); screen(); } }
+      else if (m.t === "aud") {
+        call.vreq = null; call.vwait = null;
+        if (call.members.length > 1) screen();
+        else { call.video = false; spkVideo(false); camSet(false).then(function () { vMsg(name(id) + " switched to an audio call.", 3500); }); }
+      }
       else if (m.t === "members") { m.members.forEach(function (i) { if (i !== me.id && call.members.indexOf(i) < 0) call.members.push(i); }); need(call.members).then(screen, screen); }
       else if (m.t === "no" && m.busy && !call.incoming && !call.since && call.members.length <= 1) { if (call.note !== "Busy") busyMsg(); }
       else if (m.t === "bye" || m.t === "no") {
@@ -6173,7 +6206,7 @@ $("storyFile").addEventListener("change", function () {
       Promise.all([media(), loadIce()]).then(function () { call.incoming = false; save([{ ids: call.members, video: call.video, dir: "in", at: new Date().toISOString() }].concat(load())); call.members.forEach(function (i) { sig(i, "join"); }); screen(); }).catch(function () { end("miss"); alert("Please allow the microphone (and camera)."); });
     }
     function end(dir, msg) {
-      if (!call) return; ring(false); tone(false); try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} try { if (bA) bA.pause(); if (vA) vA.pause(); if (nA) nA.pause(); if (lowA) lowA.pause(); } catch (e) {} clearTimeout(call.ut); clearTimeout(call.timer); clearInterval(call.rt); clearTimeout(call.rct);
+      if (!call) return; ring(false); tone(false); try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} try { if (bA) bA.pause(); if (vA) vA.pause(); if (nA) nA.pause(); if (lowA) lowA.pause(); } catch (e) {} clearTimeout(call.ut); clearTimeout(call.timer); clearInterval(call.rt); clearTimeout(call.rct); clearTimeout(call.vwt); clearTimeout(call.vrt); clearTimeout(call.vmt);
       var wasIn = !call.incoming;
       if (dir === "miss" || dir === "rej") save([{ ids: [call.from], video: call.video, dir: dir, at: new Date().toISOString() }].concat(load()));
       Object.keys(call.pcs).forEach(function (i) { call.pcs[i].pc.close(); dropAud(call.pcs[i]); });
@@ -6223,7 +6256,15 @@ $("storyFile").addEventListener("change", function () {
         if (k === "off") nb.setCallAudio(false, false); else nb.setCallAudio(true, k === "1");
       } catch (e) {}
     }
-    function spkVol() { return (window.AKNative && window.AKNative.setCallAudio) ? 1 : (call && call.spk ? 1 : 0.3); }
+    function spkApply() { if (!call) return; Object.keys(call.pcs || {}).forEach(function (i) { var x = call.pcs[i]; if (x && x.aud) x.aud.volume = spkVol(); }); }
+    /* video calls start on the loudspeaker; going back to audio returns to the route the person had before */
+    function spkVideo(on) {
+      if (!call) return;
+      if (on) { if (call.spkPre === undefined) call.spkPre = !!call.spk; call.spk = true; }
+      else { call.spk = call.spkPre !== undefined ? call.spkPre : false; call.spkPre = undefined; }
+      spkApply();
+    }
+    function spkVol() { return (window.AKNative && window.AKNative.setCallAudio) || akHead ? 1 : (call && call.spk ? 1 : 0.3); }
     function fmtT() { var t = Math.max(0, Math.floor((Date.now() - call.since) / 1000)); return ("0" + Math.floor(t / 60)).slice(-2) + ":" + ("0" + t % 60).slice(-2); }
     setInterval(function () { if (!call || !call.since) return; var s = fmtT(); [].forEach.call(document.querySelectorAll(".aktm"), function (e) { e.textContent = s; }); }, 1000);
     function alive() {
@@ -6352,10 +6393,11 @@ $("storyFile").addEventListener("change", function () {
       P.append(h2, box);
     }
     function tile(id, stream, show, mine) {
-      var t = el("div", mine ? "aktile akself " + (selfBig ? "akfull" : "akme") : "aktile"), v = el("video"); v.autoplay = v.playsInline = true; v.muted = true; if (stream) v.srcObject = stream; if (!show) v.className = "off";
-      t.append(av(id), v, el("b", null, mine ? "You" : name(id))); return t;
+      var t = el("div", mine ? "aktile akself " + (selfBig ? "akfull" : "akme") + (callFace === "environment" || (call && call.mirror === false) ? " akrear" : "") : "aktile"), v = el("video"); v.autoplay = v.playsInline = true; v.muted = true; if (stream) v.srcObject = stream; if (!show) v.className = "off";
+      if (mine && call && call.fx) v.style.filter = FX[call.fx][1];
+      t.append(av(id), v, el("b", null, mine ? "You" : name(id))); if (!show && !mine && call && call.since) t.appendChild(el("small", "akpaused", "Camera off")); return t;
     }
-    var ICO = { flip: '<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><path d="M9.5 13.5a3 3 0 0 1 5-1.5M14.5 13.5a3 3 0 0 1-5 1.5"/>', kp: '<g fill="currentColor" stroke="none"><circle cx="6" cy="5" r="1.7"/><circle cx="12" cy="5" r="1.7"/><circle cx="18" cy="5" r="1.7"/><circle cx="6" cy="11" r="1.7"/><circle cx="12" cy="11" r="1.7"/><circle cx="18" cy="11" r="1.7"/><circle cx="6" cy="17" r="1.7"/><circle cx="12" cy="17" r="1.7"/><circle cx="18" cy="17" r="1.7"/><circle cx="12" cy="22" r="1.7"/></g>', mic: '<rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', mute: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M3 3l18 18"/>', spk: '<path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>', more: '<g fill="currentColor" stroke="none"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></g>', end: '<path fill="currentColor" stroke="none" d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08a.956.956 0 0 1-.29-.7c0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.71l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28a11.27 11.27 0 0 0-2.67-1.85.996.996 0 0 1-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/>', cam: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/>', camoff: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3zM3 3l18 18"/>' };
+    var ICO = { flip: '<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><path d="M9.5 13.5a3 3 0 0 1 5-1.5M14.5 13.5a3 3 0 0 1-5 1.5"/>', kp: '<g fill="currentColor" stroke="none"><circle cx="6" cy="5" r="1.7"/><circle cx="12" cy="5" r="1.7"/><circle cx="18" cy="5" r="1.7"/><circle cx="6" cy="11" r="1.7"/><circle cx="12" cy="11" r="1.7"/><circle cx="18" cy="11" r="1.7"/><circle cx="6" cy="17" r="1.7"/><circle cx="12" cy="17" r="1.7"/><circle cx="18" cy="17" r="1.7"/><circle cx="12" cy="22" r="1.7"/></g>', mic: '<rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', mute: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M3 3l18 18"/>', spk: '<path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>', addp: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M19 8v6M16 11h6"/>', more: '<g fill="currentColor" stroke="none"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></g>', end: '<path fill="currentColor" stroke="none" d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08a.956.956 0 0 1-.29-.7c0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.71l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28a11.27 11.27 0 0 0-2.67-1.85.996.996 0 0 1-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/>', cam: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/>', camoff: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3zM3 3l18 18"/>' };
     function ico(k, sz) { return '<svg width="' + (sz || 28) + '" height="' + (sz || 28) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICO[k] + "</svg>"; }
 
     ICO.share = '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M9.5 10.5 12 8l2.5 2.5M12 8v5"/>'; ICO.min = '<path d="M6 9l6 6 6-6"/>'; ICO.expand = '<path d="M5 9V5h4M19 9V5h-4M5 15v4h4M19 15v4h-4"/>';
@@ -6415,10 +6457,10 @@ $("storyFile").addEventListener("change", function () {
     function controls(pn, vid) {
       var a = local && local.getAudioTracks()[0], ro = el("div", "akopts"), cam = !!vTrack();
       function opt(k, label, on, fn) { var b = btn("akopt" + (on ? " on" : ""), ""), c = el("span", "akic"); c.innerHTML = ico(k); b.append(c, el("small", null, label)); b.onclick = fn; return b; }
-      ro.append(vid ? opt(cam ? "cam" : "camoff", "Camera", !cam, toggleCam) : opt("kp", "Keypad", false, addPeople),
+      ro.append(vid ? opt(cam ? "cam" : "camoff", "Camera", !cam, toggleCam) : opt("cam", "Video", false, reqVideo),
         opt(a && !a.enabled ? "mute" : "mic", "Mute", a && !a.enabled, function () { if (a) { a.enabled = !a.enabled; screen(); } }),
-        opt("spk", "Speaker", call.spk, function () { call.spk = !call.spk; Object.keys(call.pcs || {}).forEach(function (i) { var x = call.pcs[i]; if (x && x.aud) x.aud.volume = spkVol(); }); screen(); }),
-        vid ? opt("flip", "Flip", false, flipCam) : opt("more", "More", false, addPeople));
+        opt("spk", akHead && !call.spk ? "Headset" : "Speaker", call.spk, function () { call.spk = !call.spk; spkApply(); screen(); }),
+        vid ? opt("flip", "Flip", false, flipCam) : opt("addp", "Add", false, addPeople));
       if (vid) { ro.classList.add("five"); ro.insertBefore(opt("share", call.sharing ? "Stop share" : "Share screen", !!call.sharing, toggleShare), ro.lastChild); }
       var e = btn("akend", ""); e.innerHTML = ico("end", 38); e.onclick = function () { call.members.forEach(function (i) { sig(i, "bye"); }); end(null); };
       pn.append(ro, e);
@@ -6436,7 +6478,7 @@ $("storyFile").addEventListener("change", function () {
       C.append(w, pn); if (!call.incoming) C.appendChild(minBtn());
       if (vid && local && vTrack()) { selfBig = false; var m = tile(me.id, local, true, true); m.onclick = function () { selfBig = !selfBig; screen(); }; C.appendChild(m); }
     }
-    function screen() {
+    function screen0() {
       if (call && call.spk === undefined) call.spk = !!call.video;
       akRoute();
       if (!call || picks) return;
@@ -6444,15 +6486,109 @@ $("storyFile").addEventListener("change", function () {
       call.min = false; miniClear(); C.hidden = false; C.textContent = "";
       var vid = call.sharing || call.video || (local && vTrack()) || call.members.some(function (i) { var x = call.pcs[i]; return x && x.cam; });
       if (!vid || !call.since) { selfBig = false; return audioScreen(vid); }
-      var head = el("div", "akhead"); head.append(el("div", null, "AK Phone"), el("b", null, call.members.map(name).join(", ")), el("div", "aktm", fmtT())); head.appendChild(minBtn()); if (call.sharing) head.appendChild(el("div", "aksharing", "You are sharing your screen"));
+      var head = el("div", "akhead"); head.append(el("div", null, "AK Phone"), el("b", null, call.members.map(name).join(", ")), el("div", "aktm", fmtT())); head.appendChild(minBtn()); head.appendChild(btn("akswb", "Audio only", function (ev) { if (ev) ev.stopPropagation(); toAudio(); })); head.appendChild(btn("akswb akopb", "Options", function (ev) { if (ev) ev.stopPropagation(); call.optsOpen = !call.optsOpen; screen(); })); if (call.sharing) head.appendChild(el("div", "aksharing", "You are sharing your screen"));
       var n = call.members.length, grid = el("div", "akgrid" + (n > 2 ? " two" : "")), pn = el("div", "akpanel vid");
-      call.members.forEach(function (id) { var x = call.pcs[id], tl = tile(id, x && x.stream, x && x.cam, false); if (x && x.share) tl.classList.add("akshare"); grid.appendChild(tl); });
+      var spkv = call.layout === "speaker" && n > 1;
+      if (spkv) { grid.className = "akgrid spk"; if (call.members.indexOf(call.pin) < 0) call.pin = call.members.filter(function (i) { return call.pcs[i] && call.pcs[i].cam; })[0] || call.members[0]; }
+      var ti = 0;
+      call.members.forEach(function (id) {
+        var x = call.pcs[id], tl = tile(id, x && x.stream, x && x.cam, false); if (x && x.share) tl.classList.add("akshare");
+        if (spkv && id !== call.pin) { tl.classList.add("akthumb"); tl.style.left = (8 + ti++ * 76) + "px"; tl.onclick = function (ev) { ev.stopPropagation(); call.pin = id; screen(); }; }
+        grid.appendChild(tl);
+      });
+      C.classList.toggle("akbgl", call.bg === "light");
       controls(pn, true); C.append(grid, head, pn);
       if (!call.hid) { call.hid = 1; setTimeout(function () { if (call) C.classList.add("akhide"); }, 3500); }
       C.onclick = function (ev) { if (!ev.target.closest("button") && !ev.target.closest(".akme")) C.classList.toggle("akhide"); };
       if (!(local && vTrack())) { selfBig = false; return; }
       var mineT = tile(me.id, local, true, true); mineT.onclick = function () { selfBig = !selfBig; screen(); }; C.appendChild(mineT);
       if (selfBig && n === 1) { var other = grid.firstChild; other.classList.add("akme"); other.onclick = mineT.onclick; }
+    }
+    function screen() { screen0(); try { vBanner(); vPanel(); } catch (e) {} }
+    var FX = [["Normal", ""], ["Bright", "brightness(1.2) saturate(1.05)"], ["Low light", "brightness(1.55) contrast(1.12) saturate(1.1)"]];
+    function vPanel() {
+      if (!call || call.incoming || C.hidden || !call.optsOpen) return;
+      var b = el("div", "akvo");
+      function row(label, opts, cur, set) { var r = el("div", "akvrow"); r.appendChild(el("span", null, label)); opts.forEach(function (o) { r.appendChild(btn("akchip" + (o[0] === cur ? " on" : ""), o[1], function (ev) { if (ev) ev.stopPropagation(); set(o[0]); call.optsOpen = true; screen(); })); }); b.appendChild(r); }
+      row("My view", [[true, "Mirrored"], [false, "Not mirrored"]], call.mirror !== false, function (v) { call.mirror = v; });
+      row("My brightness (preview)", FX.map(function (f, i) { return [i, f[0]]; }), call.fx || 0, function (v) { call.fx = v; });
+      row("Layout", [["grid", "Grid"], ["speaker", "Speaker"]], call.layout || "grid", function (v) { call.layout = v; });
+      row("Backdrop", [["dark", "Dark"], ["light", "Light"]], call.bg || "dark", function (v) { call.bg = v; });
+      row("Data saver", [[false, "Off"], [true, "On"]], !!call.saver, function (v) { call.saver = v; saverApply(); });
+      b.appendChild(btn("akchip done", "Done", function (ev) { if (ev) ev.stopPropagation(); call.optsOpen = false; screen(); }));
+      C.appendChild(b);
+    }
+    /* data saver: cap video bitrate, resolution and frame rate; lifted when turned off */
+    function saverApply() {
+      if (!call) return;
+      var on = !!call.saver, t = vTrack();
+      try { if (t && t.applyConstraints) t.applyConstraints(on ? { width: 640, height: 360, frameRate: 15 } : { width: 1280, height: 720, frameRate: 30 }).catch(function () {}); } catch (e) {}
+      Object.keys(call.pcs || {}).forEach(function (i) { try { call.pcs[i].pc.getSenders().forEach(function (sd) {
+        if (!sd.track || sd.track.kind !== "video" || !sd.getParameters) return;
+        var pr = sd.getParameters(); if (!pr.encodings || !pr.encodings.length) pr.encodings = [{}];
+        pr.encodings[0].maxBitrate = on ? 250000 : 2500000; pr.encodings[0].scaleResolutionDownBy = on ? 2 : 1; sd.setParameters(pr).catch(function () {});
+      }); } catch (e) {} });
+    }
+    /* headphones / Bluetooth: in the browser, treat a connected headset as the route so the earpiece volume dip is not applied */
+    var akHead = false;
+    function headScan() {
+      try { navigator.mediaDevices.enumerateDevices().then(function (d) { var h = d.some(function (x) { return x.kind === "audiooutput" && /bluetooth|headset|headphone|airpods|wired|usb/i.test(x.label || ""); }); if (h !== akHead) { akHead = h; spkApply(); if (call) screen(); } }, function () {}); } catch (e) {}
+    }
+    try { navigator.mediaDevices.addEventListener("devicechange", headScan); headScan(); } catch (e) {}
+    /* ---- switch between audio and video during a call ---- */
+    function vMsg(t, ms) { if (!call) return; call.vmsg = t; clearTimeout(call.vmt); call.vmt = setTimeout(function () { if (call) { call.vmsg = ""; screen(); } }, ms || 3000); screen(); }
+    function camSet(on) {
+      return new Promise(function (res) {
+        if (!call || !local) return res(false);
+        if (call.sharing) stopShare();
+        var v = vTrack();
+        function apply(t) { Object.keys(call.pcs).forEach(function (i) { call.pcs[i].pc.getTransceivers().forEach(function (tr) { if (tr.receiver.track.kind === "video") tr.sender.replaceTrack(t); }); sig(i, "cam", { cam: !!t }); }); if (t && call.saver) setTimeout(saverApply, 0); screen(); }
+        if (!on) { if (v) { v.stop(); local.removeTrack(v); apply(null); } return res(true); }
+        if (v) return res(true);
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: callFace } }).then(function (s) { var t = s.getVideoTracks()[0]; if (!call || !local) { t.stop(); return res(false); } local.addTrack(t); apply(t); res(true); }).catch(function () { res(false); });
+      });
+    }
+    function reqVideo() {
+      if (!call || call.incoming) return;
+      if (!call.since) return vMsg("Wait for the call to connect first.", 3000);
+      if (vTrack() || call.vwait) return;
+      call.vwait = {}; call.members.forEach(function (i) { call.vwait[i] = 1; sig(i, "vreq"); });
+      clearTimeout(call.vwt); call.vwt = setTimeout(function () { if (call && call.vwait) { call.vwait = null; vMsg("No response to your video request.", 3500); } }, 20000);
+      screen();
+    }
+    function cancelVideoReq() {
+      if (!call || !call.vwait) return;
+      Object.keys(call.vwait).forEach(function (i) { sig(i, "vc"); }); call.vwait = null; clearTimeout(call.vwt); screen();
+    }
+    function answerVideoReq(ok) {
+      if (!call || !call.vreq) return;
+      var from = call.vreq; call.vreq = null; clearTimeout(call.vrt);
+      if (!ok) { sig(from, "vres", { ok: false }); return screen(); }
+      call.video = true; spkVideo(true);
+      camSet(true).then(function (d) {
+        if (!call) return;
+        if (!d && !vTrack()) { call.video = false; vMsg("Couldn\u2019t open your camera. Check the camera permission.", 4000); }
+        sig(from, "vres", { ok: !!(d || vTrack()) }); screen();
+      });
+    }
+    function toAudio() {
+      if (!call || call.incoming) return;
+      call.vwait = null; call.vreq = null; call.video = false;
+      call.members.forEach(function (i) { sig(i, "aud"); });
+      if (call.members.length <= 1 || !call.members.some(function (i) { var x = call.pcs[i]; return x && x.cam; })) spkVideo(false);
+      camSet(false).then(function () { if (call) screen(); });
+    }
+    function vBanner() {
+      if (!call || call.incoming || C.hidden) return;
+      var b = el("div", "akvb");
+      if (call.vreq) {
+        b.append(el("div", "akvt", name(call.vreq) + " wants to switch to a video call"));
+        var r = el("div", "akvr"); r.append(btn("akvn", "Decline", function () { answerVideoReq(false); }), btn("akvy", "Switch to video", function () { answerVideoReq(true); })); b.append(r);
+      } else if (call.vwait) {
+        b.append(el("div", "akvt", "Waiting for them to accept video\u2026")); var r2 = el("div", "akvr"); r2.append(btn("akvn", "Cancel", cancelVideoReq)); b.append(r2);
+      } else if (call.vmsg) b.append(el("div", "akvt", call.vmsg));
+      else return;
+      C.appendChild(b);
     }
     var callFace = "user";
     function reCam(face, stopFirst) {
@@ -6464,14 +6600,21 @@ $("storyFile").addEventListener("change", function () {
         var o = vTrack(); if (o && o !== t) { try { o.stop(); } catch (e) {} local.removeTrack(o); }
         local.addTrack(t);
         Object.keys(call.pcs).forEach(function (i) { call.pcs[i].pc.getTransceivers().forEach(function (tr) { if (tr.receiver.track.kind === "video") tr.sender.replaceTrack(t); }); });
+        if (call.saver) setTimeout(saverApply, 0);
         screen();
       }
+      function lost() {
+        if (!call || !local || vTrack()) return;
+        Object.keys(call.pcs).forEach(function (i) { call.pcs[i].pc.getTransceivers().forEach(function (tr) { if (tr.receiver.track.kind === "video") tr.sender.replaceTrack(null); }); sig(i, "cam", { cam: false }); });
+        vMsg("Couldn\u2019t switch the camera. Turn it on again.", 4000);
+      }
       return navigator.mediaDevices.getUserMedia({ video: { facingMode: face } }).then(function (st) { callFace = face; put(st.getVideoTracks()[0]); }, function () {
-        if (face === prev) return;
-        return navigator.mediaDevices.getUserMedia({ video: { facingMode: prev } }).then(function (st) { put(st.getVideoTracks()[0]); }, function () {});
+        if (face === prev) return lost();
+        return navigator.mediaDevices.getUserMedia({ video: { facingMode: prev } }).then(function (st) { put(st.getVideoTracks()[0]); vMsg("Couldn\u2019t switch cameras.", 2500); }, lost);
       });
     }
-    function flipCam() { if (!call || !vTrack()) return toast("Turn the camera on first."); reCam(callFace === "user" ? "environment" : "user", true); }
+    var flipBusy = false;
+    function flipCam() { if (!call || !vTrack()) return toast("Turn the camera on first."); if (flipBusy) return; flipBusy = true; var d = function () { flipBusy = false; }; reCam(callFace === "user" ? "environment" : "user", true).then(d, d); }
     document.addEventListener("visibilitychange", function () {
       if (document.hidden) return;
       setTimeout(function () {
