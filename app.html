@@ -5222,12 +5222,18 @@ $("storyFile").addEventListener("change", function () {
   function b64u(buf) { var a = new Uint8Array(buf), t = ""; for (var i = 0; i < a.length; i++) t += String.fromCharCode(a[i]); return btoa(t).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
   function unb64u(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; var t = atob(s), a = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return a; }
   function rnd(n) { var a = new Uint8Array(n); crypto.getRandomValues(a); return a; }
-  function lockOK() { return !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext); }
+  function nativeBio() { return !!(window.AKNative && window.AKNative.bioAuth); }
+  var bioCb = null;
+  window.akBio = function (ok) { var c = bioCb; bioCb = null; if (c) { if (ok) c[0](); else c[1](new Error("not unlocked")); } };
+  function bioAsk() { return new Promise(function (res, rej) { bioCb = [res, rej]; try { window.AKNative.bioAuth(); } catch (e) { bioCb = null; rej(e); } }); }
+  function lockOK() { return nativeBio() || !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext); }
   function lockCreate() {
+    if (nativeBio()) return bioAsk().then(function () { localStorage.setItem(lockKey(), "native"); });
     return navigator.credentials.create({ publicKey: { rp: { name: "AKchaty" }, user: { id: rnd(16), name: "AKchaty", displayName: "AKchaty" }, challenge: rnd(32), pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }], authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" }, timeout: 60000, attestation: "none" } })
       .then(function (c) { localStorage.setItem(lockKey(), b64u(c.rawId)); });
   }
   function lockAsk() {
+    if (nativeBio()) return bioAsk();
     var id = localStorage.getItem(lockKey());
     return navigator.credentials.get({ publicKey: { challenge: rnd(32), allowCredentials: [{ type: "public-key", id: unb64u(id) }], userVerification: "required", timeout: 60000 } });
   }
@@ -5238,7 +5244,7 @@ $("storyFile").addEventListener("change", function () {
     lockTry();
   }
   function lockTry() {
-    lockAsk().then(function () { lockedNow = false; $("lockScr").hidden = true; }, function () { $("lockMsg").textContent = "Not unlocked. Tap Unlock to try again."; });
+    lockAsk().then(function () { lockedNow = false; $("lockScr").hidden = true; try { if (window.akOnUnlock) window.akOnUnlock(); } catch (e) {} }, function () { $("lockMsg").textContent = "Not unlocked. Tap Unlock to try again."; });
   }
   $("lockGo").onclick = lockTry;
   $("lockOut").onclick = function () { try { localStorage.removeItem(lockKey()); } catch (e) {} lockedNow = false; $("lockScr").hidden = true; $("logout").click(); };
@@ -6121,6 +6127,7 @@ $("storyFile").addEventListener("change", function () {
       call.members = call.members.concat(ids); call.members.forEach(function (i) { sig(i, "members", { members: call.members }); }); ids.forEach(ring1); screen();
     }
     function accept() {
+      call.answering = true; try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
       ring(false); clearTimeout(call.timer);
       Promise.all([media(), loadIce()]).then(function () { call.incoming = false; save([{ ids: call.members, video: call.video, dir: "in", at: new Date().toISOString() }].concat(load())); call.members.forEach(function (i) { sig(i, "join"); }); screen(); }).catch(function () { end("miss"); alert("Please allow the microphone (and camera)."); });
     }
@@ -6226,7 +6233,7 @@ $("storyFile").addEventListener("change", function () {
     function announceRing(id) {
       var c = call, went = false;
       if (document.hidden || document.visibilityState === "hidden") return;
-      function go() { if (went) return; went = true; if (call && call === c && call.incoming) ring(true); }
+      function go() { if (went) return; went = true; if (call && call === c && call.incoming && !call.answering) ring(true); }
       try {
         if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") return go();
         setTimeout(go, 5000);
@@ -6417,6 +6424,15 @@ $("storyFile").addEventListener("change", function () {
       inbox = id ? sb.channel("ring-" + id).on("broadcast", { event: "s" }, function (m) { onSig(m.payload || {}); }).subscribe() : null;
     }, 1500);
     /* Android app: give this phone's push token to the server so calls can ring even when the app is closed */
+    var ansPending = false;
+    window.akOnUnlock = function () { if (ansPending && call && call.incoming) { ansPending = false; accept(); } };
+    setInterval(function () {
+      try {
+        if (!call || !call.incoming || call.answering || !window.AKNative || !window.AKNative.consumeAnswer) return;
+        if (!window.AKNative.consumeAnswer()) return;
+        if (typeof lockOn === "function" && lockOn() && lockedNow) ansPending = true; else accept();
+      } catch (e) {}
+    }, 500);
     var akTokSent = "";
     setInterval(function () {
       try {
