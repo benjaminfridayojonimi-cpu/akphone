@@ -6072,6 +6072,7 @@ $("storyFile").addEventListener("change", function () {
         call = { id: m.call, video: m.video, members: m.members.filter(function (i) { return i !== me.id; }), from: id, incoming: true, pcs: {} };
         sig(id, "ringing"); loadIce(); need(call.members).then(screen, screen); screen(); announceRing(id); call.timer = setTimeout(function () { end("miss"); }, 25000); return;
       }
+      if (m.t === "no" && m.nat && call && !call.incoming && !call.since && call.members.indexOf(id) >= 0) { m.call = call.id; m.busy = 1; }
       if (!call || m.call !== call.id) return;
       alive();
       if (m.t === "ringing") { if (!call.incoming && !call.ringing && !call.since) { call.ringing = true; clearTimeout(call.ut); tone(true); screen(); } return; }
@@ -6224,6 +6225,7 @@ $("storyFile").addEventListener("change", function () {
     }
     function announceRing(id) {
       var c = call, went = false;
+      if (document.hidden || document.visibilityState === "hidden") return;
       function go() { if (went) return; went = true; if (call && call === c && call.incoming) ring(true); }
       try {
         if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") return go();
@@ -6372,7 +6374,7 @@ $("storyFile").addEventListener("change", function () {
       if (!call.incoming && !call.since && (!call.note || call.note === "Not available" || call.note === "Not responding" || call.note === "Busy")) w.append(el("div", "akcall", call.note || "Calling"));
       var ph = el("div", "akphoto"); ph.append(av(id)); w.append(ph);
       var pn = el("div", "akpanel");
-      if (call.incoming) { var r = el("div", "akopts"); r.append(btn("akpill red", "Decline", function () { sig(call.from, "no"); end("rej"); }), btn("akpill grn", "Answer", accept)); pn.append(r); }
+      if (call.incoming) { var r = el("div", "akopts"); r.append(btn("akpill red", "Decline", function () { sig(call.from, "no", { busy: 1 }); end("rej"); }), btn("akpill grn", "Answer", accept)); pn.append(r); }
       else controls(pn, vid);
       C.append(w, pn); if (!call.incoming) C.appendChild(minBtn());
       if (vid && local && vTrack()) { selfBig = false; var m = tile(me.id, local, true, true); m.onclick = function () { selfBig = !selfBig; screen(); }; C.appendChild(m); }
@@ -6419,6 +6421,7 @@ $("storyFile").addEventListener("change", function () {
     setInterval(function () {
       try {
         if (!window.AKNative || !window.AKNative.getPushToken || !me || !sb || PREVIEW || OFFLINE) return;
+        try { if (window.AKNative.saveInfo) window.AKNative.saveInfo(SUPABASE_URL, SUPABASE_KEY, me.id); } catch (e) {}
         var tk = window.AKNative.getPushToken(), key = me.id + "|" + tk; if (!tk || key === akTokSent) return;
         sb.rpc("save_fcm_token", { p_token: tk }).then(function (r) { if (r && !r.error) akTokSent = key; });
       } catch (e) {}
