@@ -164,6 +164,7 @@ jobs:
               try { getBridge().getWebView().evaluateJavascript("window.akPip&&window.akPip(" + inPip + ")", null); } catch (Exception e) { }
             }
             private void handleCall(Intent i) {
+              try { String ch = i == null ? null : i.getStringExtra("akchat"); if (ch != null && ch.matches("[A-Za-z0-9-]+")) { i.removeExtra("akchat"); getBridge().getWebView().postDelayed(() -> getBridge().getWebView().evaluateJavascript("location.search='?app=phone&chat=" + ch + "'", null), 1500); } } catch (Exception e) { }
               try {
                 if (i != null && i.getBooleanExtra("akcall", false)) {
                   if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true); }
