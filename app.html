@@ -5323,6 +5323,14 @@ $("storyFile").addEventListener("change", function () {
   function deepLink() { if (pendingChat) { var id = pendingChat; pendingChat = null; setTimeout(function () { openChatFor(id); }, 400); } }
   if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function (e) { if (e.data && e.data.type === "open-chat") openChatFor(e.data.id); });
   setInterval(function () { try { if (window.AKNative && AKNative.setChat) AKNative.setChat(peer && peer.id ? String(peer.id) : ""); } catch (e) {} }, 1000);
+  window.akStartLiveCall = function (room) {
+    sb.auth.getSession().then(function (r) {
+      var t = r && r.data && r.data.session && r.data.session.access_token; if (!t) return;
+      return fetch(SUPABASE_URL + "/functions/v1/livekit-token", { method: "POST", headers: { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify({ room: room }) })
+        .then(function (x) { return x.json(); })
+        .then(function (j) { if (j.token && window.AKNative && AKNative.startLiveCall) AKNative.startLiveCall(j.url, j.token); });
+    });
+  };
   $("mShare").onclick = function () {
     var link = "https://benjaminfridayojonimi-cpu.github.io/akchaty/";
     try { link = new URL("./", location.href).href; } catch (e) {}
