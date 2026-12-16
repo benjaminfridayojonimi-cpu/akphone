@@ -73,6 +73,7 @@ jobs:
           import android.view.Gravity
           import android.view.ViewGroup
           import android.widget.Button
+          import android.widget.Toast
           import android.widget.FrameLayout
           import androidx.activity.result.contract.ActivityResultContracts
           import androidx.appcompat.app.AppCompatActivity
@@ -95,7 +96,7 @@ jobs:
                   val data = result.data
                   if (result.resultCode == Activity.RESULT_OK && data != null) {
                       lifecycleScope.launch {
-                          room.localParticipant.setScreenShareEnabled(true, data)
+                          try { room.localParticipant.setScreenShareEnabled(true, data) } catch (e: Throwable) { Toast.makeText(this@LiveCallActivity, "Share failed: " + e, Toast.LENGTH_LONG).show() }
                           sharing = true
                           shareBtn.text = "Stop share"
                       }
@@ -130,7 +131,7 @@ jobs:
                           }
                       } else {
                           val mpm = getSystemService(MediaProjectionManager::class.java)
-                          screenLauncher.launch(if (Build.VERSION.SDK_INT >= 34) mpm.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay()) else mpm.createScreenCaptureIntent())
+                          try { screenLauncher.launch(if (Build.VERSION.SDK_INT >= 34) mpm.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay()) else mpm.createScreenCaptureIntent()) } catch (e: Throwable) { Toast.makeText(this@LiveCallActivity, "Share failed: " + e, Toast.LENGTH_LONG).show() }
                       }
                   }
                   val sl = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.START)
