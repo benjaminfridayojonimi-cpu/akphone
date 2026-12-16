@@ -1343,7 +1343,7 @@ html.akpip .mini .mbar{display:none!important}
 <style id="akfix1">
 html body #app .pendclk,html body #app #msgs .bub .pendclk,html body #app #msgs .bub.mo .pendclk,html body #app #msgs .bub small .pendclk,html body #app #msgs .bub.mo.pho>small .pendclk,html body #app #t-chats .meta .tline .pendclk{color:#fff!important;opacity:1!important}
 html body #app .pendclk svg{stroke:#fff!important;color:#fff!important}
-html body #app #tbub.tbub{display:flex!important;align-items:center!important;gap:0!important;width:fit-content!important;max-width:82%!important;margin:-41px 0 8px 14px!important;position:relative!important;z-index:3!important;align-self:flex-start!important;box-sizing:border-box!important;height:33px!important;padding:13px 15px!important;background:#1b2830!important;border:0!important;box-shadow:none!important;border-radius:16px 16px 16px 5px!important}
+html body #app #tbub.tbub{display:flex!important;align-items:center!important;gap:0!important;width:fit-content!important;max-width:82%!important;margin:6px 0 8px 14px!important;position:relative!important;z-index:3!important;align-self:flex-start!important;box-sizing:border-box!important;height:33px!important;padding:13px 15px!important;background:#1b2830!important;border:0!important;box-shadow:none!important;border-radius:16px 16px 16px 5px!important}
 html body #app #tbub.tbub[hidden]{display:none!important}
 html body #app #tbub .tlab{font-size:12px!important;font-weight:600!important;color:#8aa3a0!important;margin:0 8px 0 0!important}
 html body #app #tbub .tdots{display:flex!important;align-items:center!important;gap:5px!important;height:auto!important;margin:0!important}
@@ -5321,6 +5321,7 @@ $("storyFile").addEventListener("change", function () {
   }
   function deepLink() { if (pendingChat) { var id = pendingChat; pendingChat = null; setTimeout(function () { openChatFor(id); }, 400); } }
   if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function (e) { if (e.data && e.data.type === "open-chat") openChatFor(e.data.id); });
+  setInterval(function () { try { if (window.AKNative && AKNative.setChat) AKNative.setChat(peer && peer.id ? String(peer.id) : ""); } catch (e) {} }, 1000);
   $("mShare").onclick = function () {
     var link = "https://benjaminfridayojonimi-cpu.github.io/akchaty/";
     try { link = new URL("./", location.href).href; } catch (e) {}
