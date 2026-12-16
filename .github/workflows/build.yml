@@ -78,6 +78,7 @@ jobs:
           import io.livekit.android.room.Room
           import io.livekit.android.room.track.VideoTrack
           import kotlinx.coroutines.launch
+          import kotlinx.coroutines.flow.collect
           
           class LiveCallActivity : AppCompatActivity() {
               private lateinit var room: Room
