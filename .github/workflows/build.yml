@@ -47,6 +47,20 @@ jobs:
           sed -i 's/minSdkVersion = [0-9]*/minSdkVersion = 24/' android/variables.gradle
           sed -i 's#</application>#<service android:name="io.livekit.android.room.track.screencapture.ScreenCaptureService" android:exported="false" android:foregroundServiceType="mediaProjection" />\n</application>#' android/app/src/main/AndroidManifest.xml
           sed -i '0,/^dependencies {/s#^dependencies {#dependencies {\n    implementation "io.livekit:livekit-android:2.12.3"#' android/app/build.gradle
+          python3 - <<'PY'
+          import re
+          p='android/build.gradle'; s=open(p).read()
+          if 'kotlin-gradle-plugin' not in s:
+              s=re.sub(r"(classpath ['\"]com\.android\.tools\.build:gradle[^\n]*\n)", lambda m: m.group(1)+"        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21'\n", s, count=1)
+              assert 'kotlin-gradle-plugin' in s, 'Kotlin: no gradle classpath line found in android/build.gradle'
+              open(p,'w').write(s)
+          p='android/app/build.gradle'; s=open(p).read()
+          if 'org.jetbrains.kotlin.android' not in s:
+              s=re.sub(r"(apply plugin: ['\"]com\.android\.application['\"]\n)", lambda m: m.group(1)+"apply plugin: 'org.jetbrains.kotlin.android'\n", s, count=1)
+              assert 'org.jetbrains.kotlin.android' in s, 'Kotlin: no application plugin line found in android/app/build.gradle'
+              open(p,'w').write(s)
+          print("Kotlin plugin added")
+          PY
           if [ -n "$GSJ" ]; then echo "$GSJ" > android/app/google-services.json; echo "Firebase config added - closed-app ringing is ON"; else echo "::warning::GOOGLE_SERVICES_JSON secret not set - closed-app ringing is OFF"; fi
           cat > android/app/src/main/java/com/akphone/app/MainActivity.java <<'JAVA'
           package com.akphone.app;
