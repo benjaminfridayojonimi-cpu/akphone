@@ -36,13 +36,17 @@ jobs:
         env:
           GSJ: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
-          for p in CAMERA RECORD_AUDIO MODIFY_AUDIO_SETTINGS POST_NOTIFICATIONS USE_FULL_SCREEN_INTENT VIBRATE WAKE_LOCK; do
+          for p in CAMERA RECORD_AUDIO MODIFY_AUDIO_SETTINGS POST_NOTIFICATIONS USE_FULL_SCREEN_INTENT VIBRATE WAKE_LOCK FOREGROUND_SERVICE FOREGROUND_SERVICE_MEDIA_PROJECTION; do
             sed -i "s#</manifest>#<uses-permission android:name=\"android.permission.$p\" />\n</manifest>#" android/app/src/main/AndroidManifest.xml
           done
           sed -i 's#</manifest>#<queries><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>\n</manifest>#' android/app/src/main/AndroidManifest.xml
           sed -i '0,/<activity/s#<activity#<activity android:supportsPictureInPicture="true"#' android/app/src/main/AndroidManifest.xml
           sed -i 's#</application>#<service android:name=".AKFirebaseService" android:exported="false"><intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter></service>\n<receiver android:name=".AKCallReceiver" android:exported="false" />\n<receiver android:name=".AKReplyReceiver" android:exported="false" />\n</application>#' android/app/src/main/AndroidManifest.xml
           sed -i '0,/^dependencies {/s#^dependencies {#dependencies {\n    implementation "com.google.firebase:firebase-messaging:24.1.0"\n    implementation "androidx.biometric:biometric:1.1.0"#' android/app/build.gradle
+          for f in android/build.gradle android/settings.gradle android/app/build.gradle; do [ -f "$f" ] && sed -i 's#mavenCentral()#mavenCentral()\n        maven { url "https://jitpack.io" }#' "$f"; done
+          sed -i 's/minSdkVersion = [0-9]*/minSdkVersion = 24/' android/variables.gradle
+          sed -i 's#</application>#<service android:name="io.livekit.android.room.track.screencapture.ScreenCaptureService" android:exported="false" android:foregroundServiceType="mediaProjection" />\n</application>#' android/app/src/main/AndroidManifest.xml
+          sed -i '0,/^dependencies {/s#^dependencies {#dependencies {\n    implementation "io.livekit:livekit-android:2.12.3"#' android/app/build.gradle
           if [ -n "$GSJ" ]; then echo "$GSJ" > android/app/google-services.json; echo "Firebase config added - closed-app ringing is ON"; else echo "::warning::GOOGLE_SERVICES_JSON secret not set - closed-app ringing is OFF"; fi
           cat > android/app/src/main/java/com/akphone/app/MainActivity.java <<'JAVA'
           package com.akphone.app;
