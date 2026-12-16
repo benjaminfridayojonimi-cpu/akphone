@@ -78,10 +78,12 @@ jobs:
             private volatile boolean videoOn = false;
             private boolean callAudioOn = false;
             public static volatile boolean fg = false;
+            public static volatile String currentChat = "";
             public class AKBridge {
               @JavascriptInterface public void setVideo(boolean on) { videoOn = on; }
               @JavascriptInterface public void setCallAudio(boolean on, boolean speaker) { final boolean o = on, s = speaker; runOnUiThread(() -> callAudio(o, s)); }
               @JavascriptInterface public void enterPip() { runOnUiThread(() -> goPip()); }
+              @JavascriptInterface public void setChat(String id) { currentChat = id == null ? "" : id; }
               @JavascriptInterface public void bioAuth() { runOnUiThread(() -> bio()); }
               @JavascriptInterface public boolean consumeAnswer() {
                 try {
@@ -309,7 +311,7 @@ jobs:
                 if (nm == null) return;
                 if ("cancel".equals(type)) { nm.cancel(NOTE_ID); return; }
                 if ("msg".equals(type)) {
-                  if (MainActivity.fg) return;
+                  if (MainActivity.fg && d.get("chat") != null && d.get("chat").equals(MainActivity.currentChat)) return;
                   if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel("ak_msgs") == null) {
                     NotificationChannel mc = new NotificationChannel("ak_msgs", "Messages", NotificationManager.IMPORTANCE_HIGH);
                     mc.enableVibration(true);
@@ -343,7 +345,7 @@ jobs:
                     ri.putExtra("title", mt);
                     PendingIntent rp = PendingIntent.getBroadcast(this, mid, ri, PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0));
                     androidx.core.app.RemoteInput rin = new androidx.core.app.RemoteInput.Builder("ak_reply").setLabel("Reply").build();
-                    NotificationCompat.Action act = new NotificationCompat.Action.Builder(android.R.drawable.ic_menu_send, "Reply", rp).addRemoteInput(rin).build();
+                    NotificationCompat.Action act = new NotificationCompat.Action.Builder(android.R.drawable.ic_menu_send, "Reply", mp).build();
                     mnb.addAction(act);
                   }
                   nm.notify(mid, mnb.build());
