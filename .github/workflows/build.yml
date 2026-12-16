@@ -106,7 +106,7 @@ jobs:
           
                   lifecycleScope.launch {
                       launch {
-                          room.collect { event ->
+                          room.collect { event: RoomEvent ->
                               if (event is RoomEvent.TrackSubscribed) {
                                   val track = event.track
                                   if (track is VideoTrack) track.addRenderer(remoteView)
