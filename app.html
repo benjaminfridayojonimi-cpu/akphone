@@ -5323,6 +5323,51 @@ $("storyFile").addEventListener("change", function () {
   function deepLink() { if (pendingChat) { var id = pendingChat; pendingChat = null; setTimeout(function () { openChatFor(id); }, 400); } }
   if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function (e) { if (e.data && e.data.type === "open-chat") openChatFor(e.data.id); });
   setInterval(function () { try { if (window.AKNative && AKNative.setChat) AKNative.setChat(peer && peer.id ? String(peer.id) : ""); } catch (e) {} }, 1000);
+  var lkLoading = null;
+  function loadLK() {
+    if (window.LivekitClient) return Promise.resolve(window.LivekitClient);
+    if (lkLoading) return lkLoading;
+    lkLoading = new Promise(function (res, rej) { var sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/livekit-client@2.20.2/dist/livekit-client.umd.min.js"; sc.onload = function () { res(window.LivekitClient); }; sc.onerror = function () { lkLoading = null; rej(new Error("livekit load")); }; document.head.appendChild(sc); });
+    return lkLoading;
+  }
+  function liveBox() {
+    var box = document.getElementById("akLiveBox");
+    if (box) return box;
+    box = document.createElement("div"); box.id = "akLiveBox";
+    box.style.cssText = "position:fixed;inset:0;background:#000;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;overflow:auto;padding:8px;box-sizing:border-box";
+    var grid = document.createElement("div"); grid.className = "akLiveGrid"; grid.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%";
+    var end = document.createElement("button"); end.className = "akLiveEnd"; end.textContent = "End call"; end.style.cssText = "padding:14px 28px;border-radius:30px;border:0;background:#e5484d;color:#fff;font-size:16px;margin-top:8px";
+    box.appendChild(grid); box.appendChild(end); document.body.appendChild(box);
+    return box;
+  }
+  window.akLiveJoin = function (roomName) {
+    loadLK().then(function (LK) {
+      return sb.auth.getSession().then(function (r) {
+        var t = r && r.data && r.data.session && r.data.session.access_token; if (!t) return;
+        return fetch(SUPABASE_URL + "/functions/v1/livekit-token", { method: "POST", headers: { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify({ room: roomName }) })
+          .then(function (x) { return x.json(); })
+          .then(function (j) {
+            if (!j.token) return;
+            var box = liveBox(), grid = box.querySelector(".akLiveGrid");
+            var room = new LK.Room({ adaptiveStream: true });
+            function show(track) {
+              var el = track.attach(); el.style.cssText = "width:48%;min-width:260px;max-height:60vh;background:#111;border-radius:12px";
+              if (el.tagName === "VIDEO") { el.playsInline = true; el.autoplay = true; }
+              grid.appendChild(el); return el;
+            }
+            room.on(LK.RoomEvent.TrackSubscribed, function (track) { show(track); });
+            room.on(LK.RoomEvent.LocalTrackPublished, function (pub) { if (pub.track && pub.track.kind === "video") { var el = pub.track.attach(); el.muted = true; el.style.cssText = "width:30%;min-width:160px;background:#111;border-radius:12px;transform:scaleX(-1)"; grid.appendChild(el); } });
+            room.on(LK.RoomEvent.Disconnected, function () { var b = document.getElementById("akLiveBox"); if (b) b.remove(); });
+            box.querySelector(".akLiveEnd").onclick = function () { room.disconnect(); };
+            return room.connect(j.url, j.token).then(function () { return room.localParticipant.setMicrophoneEnabled(true); }).then(function () { return room.localParticipant.setCameraEnabled(true); });
+          });
+      });
+    }).catch(function () { var b = document.getElementById("akLiveBox"); if (b) b.remove(); });
+  };
+  window.akOpenLive = function (roomName) {
+    if (window.AKNative && AKNative.startLiveCall) return akStartLiveCall(roomName);
+    return akLiveJoin(roomName);
+  };
   window.akStartLiveCall = function (room) {
     sb.auth.getSession().then(function (r) {
       var t = r && r.data && r.data.session && r.data.session.access_token; if (!t) return;
@@ -6211,7 +6256,7 @@ $("storyFile").addEventListener("change", function () {
       if (call) return; if (PREVIEW || OFFLINE || !sb || navigator.onLine === false) return lowData(name(ids[0]), v);
       if (!navigator.mediaDevices || !window.RTCPeerConnection) return alert("This browser cannot make calls.");
       prime(); ids = ids.slice(0, 5); call = { id: String(Date.now()) + Math.random().toString(36).slice(2), video: v, members: ids.slice(), pcs: {} };
-      if (v && window.AKNative && AKNative.startLiveCall) { call.live = true; ids.forEach(ring1); akStartLiveCall(call.id); call = null; return; }
+      if (v) { call.live = true; ids.forEach(ring1); akOpenLive(call.id); call = null; return; }
       save([{ ids: ids, video: v, dir: "out", at: new Date().toISOString() }].concat(load())); screen(); netProbe().then(function (ok) { if (ok || !call || call.incoming || call.since) return; var lb = name(call.members[0]), lv = call.video; clearTimeout(call.ut); end(null); lowData(lb, lv, 2000); });
       Promise.all([media(), loadIce()]).then(function () { ids.forEach(ring1); call.rt = setInterval(function () { if (!call || call.incoming || call.since) return; call.members.forEach(function (i) { if (!call.pcs[i]) sig(i, "ring", { video: call.video, members: [me.id].concat(call.members) }); }); }, 4000); screen(); call.ut = setTimeout(unavailable, 15000); call.timer = setTimeout(function () { if (call && !call.since) { if (call.ringing) noResponse(); else end(null, "No answer"); } }, 25000); }).catch(function () { end(null); alert("Please allow the microphone (and camera) to make calls."); });
     }
@@ -6231,7 +6276,7 @@ $("storyFile").addEventListener("change", function () {
       call.members = call.members.concat(ids); call.members.forEach(function (i) { sig(i, "members", { members: call.members }); }); ids.forEach(ring1); screen();
     }
     function accept() {
-      if (call.live && window.AKNative && AKNative.startLiveCall) { var lid = call.id; ring(false); clearTimeout(call.timer); call = null; akStartLiveCall(lid); return; }
+      if (call.live) { var lid = call.id; ring(false); clearTimeout(call.timer); call = null; akOpenLive(lid); return; }
       call.answering = true; try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
       ring(false); clearTimeout(call.timer);
       Promise.all([media(), loadIce()]).then(function () { call.incoming = false; save([{ ids: call.members, video: call.video, dir: "in", at: new Date().toISOString() }].concat(load())); call.members.forEach(function (i) { sig(i, "join"); }); screen(); }).catch(function () { end("miss"); alert("Please allow the microphone (and camera)."); });
