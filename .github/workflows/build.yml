@@ -66,15 +66,19 @@ jobs:
 
           import android.app.Activity
           import android.graphics.Color
-          import android.media.projection.MediaProjectionManager
+          import android.graphics.drawable.GradientDrawable
+          import android.media.AudioManager
           import android.media.projection.MediaProjectionConfig
-          import android.os.Bundle
+          import android.media.projection.MediaProjectionManager
           import android.os.Build
+          import android.os.Bundle
+          import android.util.TypedValue
           import android.view.Gravity
           import android.view.ViewGroup
-          import android.widget.Button
-          import android.widget.Toast
           import android.widget.FrameLayout
+          import android.widget.LinearLayout
+          import android.widget.TextView
+          import android.widget.Toast
           import androidx.activity.result.contract.ActivityResultContracts
           import androidx.appcompat.app.AppCompatActivity
           import androidx.lifecycle.lifecycleScope
@@ -89,8 +93,14 @@ jobs:
           class LiveCallActivity : AppCompatActivity() {
               private lateinit var room: Room
               private lateinit var remoteView: SurfaceViewRenderer
-              private lateinit var shareBtn: Button
+              private lateinit var shareBtn: TextView
+              private lateinit var camBtn: TextView
+              private lateinit var micBtn: TextView
+              private lateinit var spkBtn: TextView
               private var sharing = false
+              private var camOn = true
+              private var micOn = true
+              private var spkOn = false
 
               private val screenLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
                   val data = result.data
@@ -98,7 +108,56 @@ jobs:
                       lifecycleScope.launch {
                           try { room.localParticipant.setScreenShareEnabled(true, data) } catch (e: Throwable) { Toast.makeText(this@LiveCallActivity, "Share failed: " + e, Toast.LENGTH_LONG).show() }
                           sharing = true
-                          shareBtn.text = "Stop share"
+                          paint(shareBtn, true)
+                      }
+                  }
+              }
+
+              private fun dp(v: Int): Int = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
+
+              private fun paint(btn: TextView, active: Boolean) {
+                  val bg = GradientDrawable()
+                  bg.shape = GradientDrawable.OVAL
+                  bg.setColor(if (active) Color.WHITE else Color.parseColor("#262626"))
+                  btn.background = bg
+                  btn.setTextColor(if (active) Color.BLACK else Color.WHITE)
+              }
+
+              private fun action(glyph: String, caption: String, onTap: (TextView) -> Unit): LinearLayout {
+                  val col = LinearLayout(this)
+                  col.orientation = LinearLayout.VERTICAL
+                  col.gravity = Gravity.CENTER_HORIZONTAL
+                  val circle = TextView(this)
+                  circle.text = glyph
+                  circle.textSize = 12f
+                  circle.setTextColor(Color.WHITE)
+                  circle.gravity = Gravity.CENTER
+                  circle.layoutParams = LinearLayout.LayoutParams(dp(56), dp(56))
+                  paint(circle, false)
+                  circle.setOnClickListener { onTap(circle) }
+                  col.addView(circle)
+                  val cap = TextView(this)
+                  cap.text = caption
+                  cap.textSize = 11f
+                  cap.setTextColor(Color.parseColor("#DDDDDD"))
+                  cap.gravity = Gravity.CENTER
+                  col.addView(cap)
+                  return col
+              }
+
+              private fun toggleShare() {
+                  if (sharing) {
+                      lifecycleScope.launch {
+                          try { room.localParticipant.setScreenShareEnabled(false) } catch (e: Throwable) { Toast.makeText(this@LiveCallActivity, "Stop share failed: " + e, Toast.LENGTH_LONG).show() }
+                          sharing = false
+                          paint(shareBtn, false)
+                      }
+                  } else {
+                      val mpm = getSystemService(MediaProjectionManager::class.java)
+                      try {
+                          screenLauncher.launch(if (Build.VERSION.SDK_INT >= 34) mpm.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay()) else mpm.createScreenCaptureIntent())
+                      } catch (e: Throwable) {
+                          Toast.makeText(this, "Share failed: " + e, Toast.LENGTH_LONG).show()
                       }
                   }
               }
@@ -106,38 +165,88 @@ jobs:
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
                   val url = intent.getStringExtra("url") ?: ""
+                  val video = intent.getBooleanExtra("video", true)
+                  camOn = video
                   val token = intent.getStringExtra("token") ?: ""
 
-                  val root = FrameLayout(this)
+                  val root = LinearLayout(this)
+                  root.orientation = LinearLayout.VERTICAL
                   root.setBackgroundColor(Color.BLACK)
+
+                  val header = LinearLayout(this)
+                  header.orientation = LinearLayout.VERTICAL
+                  header.setBackgroundColor(Color.parseColor("#1E7F55"))
+                  header.setPadding(dp(16), dp(20), dp(16), dp(16))
+                  val title = TextView(this)
+                  title.text = "AK Phone"
+                  title.setTextColor(Color.WHITE)
+                  title.textSize = 18f
+                  title.gravity = Gravity.CENTER
+                  header.addView(title)
+                  val sub = TextView(this)
+                  sub.text = "Video call"
+                  sub.setTextColor(Color.parseColor("#D7F0E3"))
+                  sub.textSize = 12f
+                  sub.gravity = Gravity.CENTER
+                  header.addView(sub)
+                  root.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+
+                  val videoArea = FrameLayout(this)
                   remoteView = SurfaceViewRenderer(this)
-                  root.addView(remoteView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+                  videoArea.addView(remoteView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+                  root.addView(videoArea, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
-                  val end = Button(this)
-                  end.text = "End call"
-                  end.setOnClickListener { lifecycleScope.launch { room.disconnect(); finish() } }
-                  val el = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
-                  el.bottomMargin = 120
-                  root.addView(end, el)
+                  val panel = LinearLayout(this)
+                  panel.orientation = LinearLayout.VERTICAL
+                  panel.setBackgroundColor(Color.parseColor("#111111"))
+                  panel.setPadding(dp(8), dp(16), dp(8), dp(16))
+                  val row = LinearLayout(this)
+                  row.orientation = LinearLayout.HORIZONTAL
+                  row.gravity = Gravity.CENTER
 
-                  shareBtn = Button(this)
-                  shareBtn.text = "Share screen"
-                  shareBtn.setOnClickListener {
-                      if (sharing) {
-                          lifecycleScope.launch {
-                              room.localParticipant.setScreenShareEnabled(false)
-                              sharing = false
-                              shareBtn.text = "Share screen"
-                          }
-                      } else {
-                          val mpm = getSystemService(MediaProjectionManager::class.java)
-                          try { screenLauncher.launch(if (Build.VERSION.SDK_INT >= 34) mpm.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay()) else mpm.createScreenCaptureIntent()) } catch (e: Throwable) { Toast.makeText(this@LiveCallActivity, "Share failed: " + e, Toast.LENGTH_LONG).show() }
-                      }
+                  val camCol = action("cam", "Camera") { b ->
+                      camOn = !camOn
+                      paint(b, !camOn)
+                      lifecycleScope.launch { try { room.localParticipant.setCameraEnabled(camOn) } catch (e: Throwable) { } }
                   }
-                  val sl = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.START)
-                  sl.bottomMargin = 120
-                  sl.leftMargin = 24
-                  root.addView(shareBtn, sl)
+                  val micCol = action("mic", "Mute") { b ->
+                      micOn = !micOn
+                      paint(b, !micOn)
+                      lifecycleScope.launch { try { room.localParticipant.setMicrophoneEnabled(micOn) } catch (e: Throwable) { } }
+                  }
+                  val spkCol = action("spk", "Speaker") { b ->
+                      spkOn = !spkOn
+                      paint(b, spkOn)
+                      getSystemService(AudioManager::class.java)?.isSpeakerphoneOn = spkOn
+                  }
+                  val shareCol = action("share", "Share screen") { _ -> toggleShare() }
+                  camBtn = camCol.getChildAt(0) as TextView
+                  paint(camBtn, !camOn)
+                  micBtn = micCol.getChildAt(0) as TextView
+                  spkBtn = spkCol.getChildAt(0) as TextView
+                  shareBtn = shareCol.getChildAt(0) as TextView
+
+                  row.addView(camCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                  row.addView(micCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                  row.addView(spkCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                  row.addView(shareCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                  panel.addView(row)
+
+                  val end = TextView(this)
+                  end.text = "End call"
+                  end.setTextColor(Color.WHITE)
+                  end.textSize = 16f
+                  end.gravity = Gravity.CENTER
+                  end.setPadding(dp(24), dp(14), dp(24), dp(14))
+                  val endBg = GradientDrawable()
+                  endBg.cornerRadius = dp(28).toFloat()
+                  endBg.setColor(Color.parseColor("#E5484D"))
+                  end.background = endBg
+                  end.setOnClickListener { lifecycleScope.launch { room.disconnect(); finish() } }
+                  val el = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                  el.topMargin = dp(16)
+                  panel.addView(end, el)
+                  root.addView(panel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
                   setContentView(root)
 
                   room = LiveKit.create(applicationContext)
@@ -154,7 +263,7 @@ jobs:
                       }
                       room.connect(url, token)
                       room.localParticipant.setMicrophoneEnabled(true)
-                      room.localParticipant.setCameraEnabled(true)
+                      room.localParticipant.setCameraEnabled(video)
                   }
               }
           }
@@ -201,6 +310,7 @@ jobs:
               @JavascriptInterface public void setCallAudio(boolean on, boolean speaker) { final boolean o = on, s = speaker; runOnUiThread(() -> callAudio(o, s)); }
               @JavascriptInterface public void enterPip() { runOnUiThread(() -> goPip()); }
               @JavascriptInterface public void setChat(String id) { currentChat = id == null ? "" : id; }
+              @JavascriptInterface public void startLiveCallV(String u, String t, boolean video) { runOnUiThread(() -> { Intent li = new Intent(MainActivity.this, LiveCallActivity.class); li.putExtra("url", u); li.putExtra("token", t); li.putExtra("video", video); startActivity(li); }); }
               @JavascriptInterface public void startLiveCall(String u, String t) { runOnUiThread(() -> { Intent li = new Intent(MainActivity.this, LiveCallActivity.class); li.putExtra("url", u); li.putExtra("token", t); startActivity(li); }); }
               @JavascriptInterface public void bioAuth() { runOnUiThread(() -> bio()); }
               @JavascriptInterface public boolean consumeAnswer() {
