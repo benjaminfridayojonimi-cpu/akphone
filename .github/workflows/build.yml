@@ -61,6 +61,65 @@ jobs:
               open(p,'w').write(s)
           print("Kotlin plugin added")
           PY
+          cat > android/app/src/main/java/com/akphone/app/LiveCallActivity.kt <<'KT'
+          package com.akphone.app
+          
+          import android.graphics.Color
+          import android.os.Bundle
+          import android.view.Gravity
+          import android.view.ViewGroup
+          import android.widget.Button
+          import android.widget.FrameLayout
+          import androidx.appcompat.app.AppCompatActivity
+          import androidx.lifecycle.lifecycleScope
+          import io.livekit.android.LiveKit
+          import io.livekit.android.events.RoomEvent
+          import io.livekit.android.renderer.SurfaceViewRenderer
+          import io.livekit.android.room.Room
+          import io.livekit.android.room.track.VideoTrack
+          import kotlinx.coroutines.launch
+          
+          class LiveCallActivity : AppCompatActivity() {
+              private lateinit var room: Room
+              private lateinit var remoteView: SurfaceViewRenderer
+          
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  val url = intent.getStringExtra("url") ?: ""
+                  val token = intent.getStringExtra("token") ?: ""
+          
+                  val root = FrameLayout(this)
+                  root.setBackgroundColor(Color.BLACK)
+                  remoteView = SurfaceViewRenderer(this)
+                  root.addView(remoteView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+                  val end = Button(this)
+                  end.text = "End call"
+                  end.setOnClickListener { lifecycleScope.launch { room.disconnect(); finish() } }
+                  val lp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
+                  lp.bottomMargin = 120
+                  root.addView(end, lp)
+                  setContentView(root)
+          
+                  room = LiveKit.create(applicationContext)
+                  room.initVideoRenderer(remoteView)
+          
+                  lifecycleScope.launch {
+                      launch {
+                          room.events.collect { event ->
+                              if (event is RoomEvent.TrackSubscribed) {
+                                  val track = event.track
+                                  if (track is VideoTrack) track.addRenderer(remoteView)
+                              }
+                          }
+                      }
+                      room.connect(url, token)
+                      room.localParticipant.setMicrophoneEnabled(true)
+                      room.localParticipant.setCameraEnabled(true)
+                  }
+              }
+          }
+          KT
+          sed -i 's#</application>#<activity android:name=".LiveCallActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" />\n</application>#' android/app/src/main/AndroidManifest.xml
           if [ -n "$GSJ" ]; then echo "$GSJ" > android/app/google-services.json; echo "Firebase config added - closed-app ringing is ON"; else echo "::warning::GOOGLE_SERVICES_JSON secret not set - closed-app ringing is OFF"; fi
           cat > android/app/src/main/java/com/akphone/app/MainActivity.java <<'JAVA'
           package com.akphone.app;
@@ -102,6 +161,7 @@ jobs:
               @JavascriptInterface public void setCallAudio(boolean on, boolean speaker) { final boolean o = on, s = speaker; runOnUiThread(() -> callAudio(o, s)); }
               @JavascriptInterface public void enterPip() { runOnUiThread(() -> goPip()); }
               @JavascriptInterface public void setChat(String id) { currentChat = id == null ? "" : id; }
+              @JavascriptInterface public void startLiveCall(String u, String t) { runOnUiThread(() -> { Intent li = new Intent(MainActivity.this, LiveCallActivity.class); li.putExtra("url", u); li.putExtra("token", t); startActivity(li); }); }
               @JavascriptInterface public void bioAuth() { runOnUiThread(() -> bio()); }
               @JavascriptInterface public boolean consumeAnswer() {
                 try {
