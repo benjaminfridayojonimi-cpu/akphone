@@ -67,7 +67,9 @@ jobs:
           import android.app.Activity
           import android.graphics.Color
           import android.media.projection.MediaProjectionManager
+          import android.media.projection.MediaProjectionConfig
           import android.os.Bundle
+          import android.os.Build
           import android.view.Gravity
           import android.view.ViewGroup
           import android.widget.Button
@@ -128,7 +130,7 @@ jobs:
                           }
                       } else {
                           val mpm = getSystemService(MediaProjectionManager::class.java)
-                          screenLauncher.launch(mpm.createScreenCaptureIntent())
+                          screenLauncher.launch(if (Build.VERSION.SDK_INT >= 34) mpm.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay()) else mpm.createScreenCaptureIntent())
                       }
                   }
                   val sl = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.START)
