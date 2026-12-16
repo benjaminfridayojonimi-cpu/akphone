@@ -6152,6 +6152,7 @@ $("storyFile").addEventListener("change", function () {
       if (m.t === "ring") {
         if (call) return call.id === m.call ? sig(id, "ringing") : sig(id, "no", { call: m.call, busy: 1 });
         call = { id: m.call, video: m.video, members: m.members.filter(function (i) { return i !== me.id; }), from: id, incoming: true, pcs: {} };
+        call.live = !!m.live;
         sig(id, "ringing"); loadIce(); need(call.members).then(screen, screen); screen(); announceRing(id); call.timer = setTimeout(function () { end("miss"); }, 25000); return;
       }
       if (m.t === "no" && m.nat && call && !call.incoming && !call.since && call.members.indexOf(id) >= 0) { m.call = call.id; m.busy = 1; }
@@ -6210,6 +6211,7 @@ $("storyFile").addEventListener("change", function () {
       if (call) return; if (PREVIEW || OFFLINE || !sb || navigator.onLine === false) return lowData(name(ids[0]), v);
       if (!navigator.mediaDevices || !window.RTCPeerConnection) return alert("This browser cannot make calls.");
       prime(); ids = ids.slice(0, 5); call = { id: String(Date.now()) + Math.random().toString(36).slice(2), video: v, members: ids.slice(), pcs: {} };
+      if (v && window.AKNative && AKNative.startLiveCall) { call.live = true; ids.forEach(ring1); akStartLiveCall(call.id); call = null; return; }
       save([{ ids: ids, video: v, dir: "out", at: new Date().toISOString() }].concat(load())); screen(); netProbe().then(function (ok) { if (ok || !call || call.incoming || call.since) return; var lb = name(call.members[0]), lv = call.video; clearTimeout(call.ut); end(null); lowData(lb, lv, 2000); });
       Promise.all([media(), loadIce()]).then(function () { ids.forEach(ring1); call.rt = setInterval(function () { if (!call || call.incoming || call.since) return; call.members.forEach(function (i) { if (!call.pcs[i]) sig(i, "ring", { video: call.video, members: [me.id].concat(call.members) }); }); }, 4000); screen(); call.ut = setTimeout(unavailable, 15000); call.timer = setTimeout(function () { if (call && !call.since) { if (call.ringing) noResponse(); else end(null, "No answer"); } }, 25000); }).catch(function () { end(null); alert("Please allow the microphone (and camera) to make calls."); });
     }
@@ -6223,12 +6225,13 @@ $("storyFile").addEventListener("change", function () {
         }).catch(function () {});
       } catch (e) {}
     }
-    function ring1(id) { sig(id, "ring", { video: call.video, members: [me.id].concat(call.members) }); pushCall(id, call.video); }
+    function ring1(id) { sig(id, "ring", { video: call.video, members: [me.id].concat(call.members), live: !!call.live }); pushCall(id, call.video); }
     function add(ids) {
       if (!call) return; ids = ids.filter(function (i) { return call.members.indexOf(i) < 0; }).slice(0, 5 - call.members.length);
       call.members = call.members.concat(ids); call.members.forEach(function (i) { sig(i, "members", { members: call.members }); }); ids.forEach(ring1); screen();
     }
     function accept() {
+      if (call.live && window.AKNative && AKNative.startLiveCall) { var lid = call.id; ring(false); clearTimeout(call.timer); call = null; akStartLiveCall(lid); return; }
       call.answering = true; try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
       ring(false); clearTimeout(call.timer);
       Promise.all([media(), loadIce()]).then(function () { call.incoming = false; save([{ ids: call.members, video: call.video, dir: "in", at: new Date().toISOString() }].concat(load())); call.members.forEach(function (i) { sig(i, "join"); }); screen(); }).catch(function () { end("miss"); alert("Please allow the microphone (and camera)."); });
