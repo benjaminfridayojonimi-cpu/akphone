@@ -6059,7 +6059,11 @@ $("storyFile").addEventListener("change", function () {
       }, 30);
     }
     function media() {
-      return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: call.video ? { facingMode: "user" } : false }).then(function (s) {
+      var aud = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+      return navigator.mediaDevices.getUserMedia({ audio: aud, video: call.video ? { facingMode: "user" } : false }).catch(function (err) {
+        if (!call || !call.video) throw err;
+        return navigator.mediaDevices.getUserMedia({ audio: aud, video: false });
+      }).then(function (s) {
         if (!call) { s.getTracks().forEach(function (t) { t.stop(); }); throw new Error("ended"); } local = s;
       });
     }
