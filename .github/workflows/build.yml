@@ -63,47 +63,83 @@ jobs:
           PY
           cat > android/app/src/main/java/com/akphone/app/LiveCallActivity.kt <<'KT'
           package com.akphone.app
-          
+
+          import android.app.Activity
           import android.graphics.Color
+          import android.media.projection.MediaProjectionManager
           import android.os.Bundle
           import android.view.Gravity
           import android.view.ViewGroup
           import android.widget.Button
           import android.widget.FrameLayout
+          import androidx.activity.result.contract.ActivityResultContracts
           import androidx.appcompat.app.AppCompatActivity
           import androidx.lifecycle.lifecycleScope
           import io.livekit.android.LiveKit
           import io.livekit.android.events.RoomEvent
+          import io.livekit.android.events.collect
           import io.livekit.android.renderer.SurfaceViewRenderer
           import io.livekit.android.room.Room
           import io.livekit.android.room.track.VideoTrack
           import kotlinx.coroutines.launch
-          import io.livekit.android.events.collect
-          
+
           class LiveCallActivity : AppCompatActivity() {
               private lateinit var room: Room
               private lateinit var remoteView: SurfaceViewRenderer
-          
+              private lateinit var shareBtn: Button
+              private var sharing = false
+
+              private val screenLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+                  val data = result.data
+                  if (result.resultCode == Activity.RESULT_OK && data != null) {
+                      lifecycleScope.launch {
+                          room.localParticipant.setScreenShareEnabled(true, data)
+                          sharing = true
+                          shareBtn.text = "Stop share"
+                      }
+                  }
+              }
+
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
                   val url = intent.getStringExtra("url") ?: ""
                   val token = intent.getStringExtra("token") ?: ""
-          
+
                   val root = FrameLayout(this)
                   root.setBackgroundColor(Color.BLACK)
                   remoteView = SurfaceViewRenderer(this)
                   root.addView(remoteView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+
                   val end = Button(this)
                   end.text = "End call"
                   end.setOnClickListener { lifecycleScope.launch { room.disconnect(); finish() } }
-                  val lp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
-                  lp.bottomMargin = 120
-                  root.addView(end, lp)
+                  val el = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
+                  el.bottomMargin = 120
+                  root.addView(end, el)
+
+                  shareBtn = Button(this)
+                  shareBtn.text = "Share screen"
+                  shareBtn.setOnClickListener {
+                      if (sharing) {
+                          lifecycleScope.launch {
+                              room.localParticipant.setScreenShareEnabled(false)
+                              sharing = false
+                              shareBtn.text = "Share screen"
+                          }
+                      } else {
+                          val mpm = getSystemService(MediaProjectionManager::class.java)
+                          screenLauncher.launch(mpm.createScreenCaptureIntent())
+                      }
+                  }
+                  val sl = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.START)
+                  sl.bottomMargin = 120
+                  sl.leftMargin = 24
+                  root.addView(shareBtn, sl)
                   setContentView(root)
-          
+
                   room = LiveKit.create(applicationContext)
                   room.initVideoRenderer(remoteView)
-          
+
                   lifecycleScope.launch {
                       launch {
                           room.events.collect { event: RoomEvent ->
