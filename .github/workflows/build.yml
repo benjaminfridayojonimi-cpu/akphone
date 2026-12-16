@@ -407,7 +407,7 @@ jobs:
                                   if (event.publication.kind == Track.Kind.VIDEO && event.participant != room.localParticipant) offText.visibility = View.GONE
                               } else if (event is RoomEvent.ParticipantConnected) {
                                   showName(event.participant.name, event.participant.identity)
-                              } else if (event is RoomEvent.LocalTrackPublished) {
+                              } else if (event is RoomEvent.TrackPublished) {
                                   val t = event.publication.track
                                   if (t is VideoTrack && event.publication.source == Track.Source.CAMERA) t.addRenderer(localView)
                               }
