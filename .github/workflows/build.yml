@@ -78,7 +78,8 @@ jobs:
           import io.livekit.android.room.Room
           import io.livekit.android.room.track.VideoTrack
           import kotlinx.coroutines.launch
-          import kotlinx.coroutines.flow.collect
+          import kotlinx.coroutines.flow.onEach
+          import kotlinx.coroutines.flow.launchIn
           
           class LiveCallActivity : AppCompatActivity() {
               private lateinit var room: Room
@@ -105,14 +106,12 @@ jobs:
                   room.initVideoRenderer(remoteView)
           
                   lifecycleScope.launch {
-                      launch {
-                          room.events.collect { event ->
-                              if (event is RoomEvent.TrackSubscribed) {
-                                  val track = event.track
-                                  if (track is VideoTrack) track.addRenderer(remoteView)
-                              }
+                      room.events.onEach { event ->
+                          if (event is RoomEvent.TrackSubscribed) {
+                              val track = event.track
+                              if (track is VideoTrack) track.addRenderer(remoteView)
                           }
-                      }
+                      }.launchIn(this)
                       room.connect(url, token)
                       room.localParticipant.setMicrophoneEnabled(true)
                       room.localParticipant.setCameraEnabled(true)
