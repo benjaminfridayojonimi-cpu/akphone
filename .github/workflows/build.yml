@@ -61,6 +61,17 @@ jobs:
               open(p,'w').write(s)
           print("Kotlin plugin added")
           PY
+          mkdir -p android/app/src/main/res/drawable
+          D=android/app/src/main/res/drawable
+          H='<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">'
+          echo "$H"'<path android:fillColor="#FFFFFFFF" android:pathData="M12,9c-1.6,0 -3.15,0.25 -4.6,0.72v3.1c0,0.39 -0.23,0.74 -0.56,0.9 -0.98,0.49 -1.87,1.12 -2.66,1.85 -0.18,0.18 -0.43,0.28 -0.7,0.28 -0.28,0 -0.53,-0.11 -0.71,-0.29L0.29,13.08c-0.18,-0.17 -0.29,-0.42 -0.29,-0.7 0,-0.28 0.11,-0.53 0.29,-0.71C3.34,8.78 7.46,7 12,7s8.66,1.78 11.71,4.67c0.18,0.18 0.29,0.43 0.29,0.71 0,0.28 -0.11,0.53 -0.29,0.71l-2.48,2.48c-0.18,0.18 -0.43,0.29 -0.71,0.29 -0.27,0 -0.52,-0.11 -0.7,-0.28 -0.79,-0.74 -1.69,-1.36 -2.67,-1.85 -0.33,-0.16 -0.56,-0.5 -0.56,-0.9v-3.1C15.15,9.25 13.6,9 12,9z"/></vector>' > $D/ak_end.xml
+          echo "$H"'<path android:fillColor="#FFFFFFFF" android:pathData="M16.59,8.59L12,13.17 7.41,8.59 6,10l6,6 6,-6z"/></vector>' > $D/ak_down.xml
+          echo "$H"'<path android:fillColor="#FFFFFFFF" android:pathData="M17,10.5V7c0,-0.55 -0.45,-1 -1,-1H4c-0.55,0 -1,0.45 -1,1v10c0,0.55 0.45,1 1,1h12c0.55,0 1,-0.45 1,-1v-3.5l4,4v-11l-4,4z"/></vector>' > $D/ak_video.xml
+          echo "$H"'<path android:fillColor="#FFFFFFFF" android:pathData="M12,14c1.66,0 2.99,-1.34 2.99,-3L15,5c0,-1.66 -1.34,-3 -3,-3S9,3.34 9,5v6c0,1.66 1.34,3 3,3zM17.3,11c0,3 -2.54,5.1 -5.3,5.1S6.7,14 6.7,11H5c0,3.41 2.72,6.23 6,6.72V21h2v-3.28c3.28,-0.48 6,-3.3 6,-6.72h-1.7z"/></vector>' > $D/ak_mic.xml
+          echo "$H"'<path android:fillColor="#FFFFFFFF" android:pathData="M19,11h-1.7c0,0.74 -0.16,1.43 -0.43,2.05l1.23,1.23c0.56,-0.98 0.9,-2.09 0.9,-3.28zM14.98,11.17c0,-0.06 0.02,-0.11 0.02,-0.17V5c0,-1.66 -1.34,-3 -3,-3S9,3.34 9,5v0.18l5.98,5.99zM4.27,3L3,4.27l6.01,6.01V11c0,1.66 1.33,3 2.99,3 0.22,0 0.44,-0.03 0.65,-0.08l1.66,1.66c-0.71,0.33 -1.5,0.52 -2.31,0.52 -2.76,0 -5.3,-2.1 -5.3,-5.1H5c0,3.41 2.72,6.23 6,6.72V21h2v-3.28c0.91,-0.13 1.77,-0.45 2.54,-0.9L19.73,21 21,19.73 4.27,3z"/></vector>' > $D/ak_mic_off.xml
+          echo "$H"'<path android:fillColor="#FFFFFFFF" android:pathData="M3,9v6h4l5,5V4L7,9H3zM16.5,12c0,-1.77 -1.02,-3.29 -2.5,-4.03v8.05c1.48,-0.73 2.5,-2.25 2.5,-4.02zM14,3.23v2.06c2.89,0.86 5,3.54 5,6.71s-2.11,5.85 -5,6.71v2.06c4.01,-0.91 7,-4.49 7,-8.77s-2.99,-7.86 -7,-8.77z"/></vector>' > $D/ak_speaker.xml
+          echo "$H"'<path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M20,18c1.1,0 1.99,-0.9 1.99,-2L22,6c0,-1.1 -0.9,-2 -2,-2H4c-1.1,0 -2,0.9 -2,2v10c0,1.1 0.9,2 2,2H0v2h24v-2h-4zM4,16V6h16v10.01L4,16zM12,7.5l-4,4h3v4h2v-4h3l-4,-4z"/></vector>' > $D/ak_share.xml
+          echo "$H"'<path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M20,4h-3.17L15,2H9L7.17,4H4c-1.1,0 -2,0.9 -2,2v12c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2V6c0,-1.1 -0.9,-2 -2,-2zM12,17c-2.76,0 -5,-2.24 -5,-5s2.24,-5 5,-5 5,2.24 5,5 -2.24,5 -5,5z"/></vector>' > $D/ak_flip.xml
           cat > android/app/src/main/java/com/akphone/app/LiveCallActivity.kt <<'KT'
           package com.akphone.app
 
@@ -72,35 +83,58 @@ jobs:
           import android.media.projection.MediaProjectionManager
           import android.os.Build
           import android.os.Bundle
+          import android.os.Handler
+          import android.os.Looper
           import android.util.TypedValue
           import android.view.Gravity
+          import android.view.View
           import android.view.ViewGroup
           import android.widget.FrameLayout
+          import android.widget.ImageView
           import android.widget.LinearLayout
           import android.widget.TextView
           import android.widget.Toast
           import androidx.activity.result.contract.ActivityResultContracts
           import androidx.appcompat.app.AppCompatActivity
+          import androidx.core.view.ViewCompat
+          import androidx.core.view.WindowInsetsCompat
           import androidx.lifecycle.lifecycleScope
           import io.livekit.android.LiveKit
           import io.livekit.android.events.RoomEvent
           import io.livekit.android.events.collect
           import io.livekit.android.renderer.SurfaceViewRenderer
           import io.livekit.android.room.Room
+          import io.livekit.android.room.track.LocalVideoTrack
+          import io.livekit.android.room.track.Track
           import io.livekit.android.room.track.VideoTrack
           import kotlinx.coroutines.launch
 
           class LiveCallActivity : AppCompatActivity() {
               private lateinit var room: Room
               private lateinit var remoteView: SurfaceViewRenderer
-              private lateinit var shareBtn: TextView
-              private lateinit var camBtn: TextView
-              private lateinit var micBtn: TextView
-              private lateinit var spkBtn: TextView
+              private lateinit var localView: SurfaceViewRenderer
+              private lateinit var selfBox: FrameLayout
+              private lateinit var offText: TextView
+              private lateinit var nameView: TextView
+              private lateinit var timerView: TextView
+              private lateinit var audioPill: TextView
+              private lateinit var shareBtn: ImageView
+              private lateinit var camBtn: ImageView
+              private lateinit var micBtn: ImageView
+              private lateinit var spkBtn: ImageView
               private var sharing = false
               private var camOn = true
               private var micOn = true
               private var spkOn = false
+              private var secs = 0
+              private val handler = Handler(Looper.getMainLooper())
+              private val tick = object : Runnable {
+                  override fun run() {
+                      secs++
+                      timerView.text = String.format("%02d:%02d", secs / 60, secs % 60)
+                      handler.postDelayed(this, 1000)
+                  }
+              }
 
               private val screenLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
                   val data = result.data
@@ -115,24 +149,43 @@ jobs:
 
               private fun dp(v: Int): Int = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
 
-              private fun paint(btn: TextView, active: Boolean) {
-                  val bg = GradientDrawable()
-                  bg.shape = GradientDrawable.OVAL
-                  bg.setColor(if (active) Color.WHITE else Color.parseColor("#262626"))
-                  btn.background = bg
-                  btn.setTextColor(if (active) Color.BLACK else Color.WHITE)
+              private fun lp(w: Int, h: Int, g: Int, l: Int = 0, t: Int = 0, r: Int = 0, b: Int = 0): FrameLayout.LayoutParams {
+                  val p = FrameLayout.LayoutParams(w, h, g)
+                  p.setMargins(l, t, r, b)
+                  return p
               }
 
-              private fun action(glyph: String, caption: String, onTap: (TextView) -> Unit): LinearLayout {
+              private fun paint(btn: ImageView, active: Boolean) {
+                  val bg = GradientDrawable()
+                  bg.shape = GradientDrawable.OVAL
+                  bg.setColor(if (active) Color.WHITE else Color.parseColor("#1B1E20"))
+                  btn.background = bg
+                  btn.setColorFilter(if (active) Color.BLACK else Color.WHITE)
+              }
+
+              private fun pill(text: String): TextView {
+                  val t = TextView(this)
+                  t.text = text
+                  t.textSize = 13f
+                  t.setTextColor(Color.WHITE)
+                  t.gravity = Gravity.CENTER
+                  t.setPadding(dp(14), dp(9), dp(14), dp(9))
+                  val g = GradientDrawable()
+                  g.cornerRadius = dp(22).toFloat()
+                  g.setColor(Color.parseColor("#44FFFFFF"))
+                  t.background = g
+                  return t
+              }
+
+              private fun action(icon: Int, caption: String, onTap: (ImageView) -> Unit): LinearLayout {
                   val col = LinearLayout(this)
                   col.orientation = LinearLayout.VERTICAL
                   col.gravity = Gravity.CENTER_HORIZONTAL
-                  val circle = TextView(this)
-                  circle.text = glyph
-                  circle.textSize = 12f
-                  circle.setTextColor(Color.WHITE)
-                  circle.gravity = Gravity.CENTER
-                  circle.layoutParams = LinearLayout.LayoutParams(dp(56), dp(56))
+                  val circle = ImageView(this)
+                  circle.setImageResource(icon)
+                  circle.scaleType = ImageView.ScaleType.CENTER_INSIDE
+                  circle.setPadding(dp(14), dp(14), dp(14), dp(14))
+                  circle.layoutParams = LinearLayout.LayoutParams(dp(52), dp(52))
                   paint(circle, false)
                   circle.setOnClickListener { onTap(circle) }
                   col.addView(circle)
@@ -141,8 +194,27 @@ jobs:
                   cap.textSize = 11f
                   cap.setTextColor(Color.parseColor("#DDDDDD"))
                   cap.gravity = Gravity.CENTER
+                  cap.setPadding(0, dp(6), 0, 0)
                   col.addView(cap)
                   return col
+              }
+
+              private fun setCam(on: Boolean) {
+                  camOn = on
+                  paint(camBtn, !on)
+                  selfBox.visibility = if (on) View.VISIBLE else View.GONE
+                  audioPill.text = if (on) "Audio only" else "Video on"
+                  lifecycleScope.launch { try { room.localParticipant.setCameraEnabled(on) } catch (e: Throwable) { } }
+              }
+
+              private fun idText(x: Any?): String {
+                  if (x == null) return ""
+                  return x.toString().substringAfter("value=").removeSuffix(")")
+              }
+
+              private fun showName(name: String?, id: Any?) {
+                  val n = if (!name.isNullOrEmpty()) name else idText(id)
+                  if (n.isNotEmpty()) nameView.text = n
               }
 
               private fun toggleShare() {
@@ -162,108 +234,191 @@ jobs:
                   }
               }
 
+              override fun onDestroy() {
+                  handler.removeCallbacks(tick)
+                  super.onDestroy()
+              }
+
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
                   val url = intent.getStringExtra("url") ?: ""
                   val video = intent.getBooleanExtra("video", true)
                   camOn = video
                   val token = intent.getStringExtra("token") ?: ""
+                  val green = Color.parseColor("#1E7F55")
+                  val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
+                  val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
 
-                  val root = LinearLayout(this)
-                  root.orientation = LinearLayout.VERTICAL
-                  root.setBackgroundColor(Color.BLACK)
+                  val outer = FrameLayout(this)
+                  outer.setBackgroundColor(green)
+                  ViewCompat.setOnApplyWindowInsetsListener(outer) { v, insets ->
+                      val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+                      v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+                      WindowInsetsCompat.CONSUMED
+                  }
+                  val content = FrameLayout(this)
+                  content.setBackgroundColor(Color.BLACK)
+                  outer.addView(content, FrameLayout.LayoutParams(MATCH, MATCH))
 
-                  val header = LinearLayout(this)
-                  header.orientation = LinearLayout.VERTICAL
-                  header.setBackgroundColor(Color.parseColor("#1E7F55"))
-                  header.setPadding(dp(16), dp(20), dp(16), dp(16))
+                  remoteView = SurfaceViewRenderer(this)
+                  content.addView(remoteView, FrameLayout.LayoutParams(MATCH, MATCH))
+
+                  offText = TextView(this)
+                  offText.text = "Camera off"
+                  offText.textSize = 18f
+                  offText.setTextColor(Color.parseColor("#DDDDDD"))
+                  content.addView(offText, lp(WRAP, WRAP, Gravity.CENTER))
+
+                  val back = ImageView(this)
+                  back.setImageResource(R.drawable.ak_down)
+                  back.scaleType = ImageView.ScaleType.CENTER_INSIDE
+                  back.setPadding(dp(10), dp(10), dp(10), dp(10))
+                  val backBg = GradientDrawable()
+                  backBg.shape = GradientDrawable.OVAL
+                  backBg.setColor(Color.parseColor("#44FFFFFF"))
+                  back.background = backBg
+                  back.setOnClickListener { moveTaskToBack(true) }
+                  content.addView(back, lp(dp(44), dp(44), Gravity.TOP or Gravity.START, dp(12), dp(12)))
+
                   val title = TextView(this)
                   title.text = "AK Phone"
                   title.setTextColor(Color.WHITE)
-                  title.textSize = 18f
-                  title.gravity = Gravity.CENTER
-                  header.addView(title)
-                  val sub = TextView(this)
-                  sub.text = "Video call"
-                  sub.setTextColor(Color.parseColor("#D7F0E3"))
-                  sub.textSize = 12f
-                  sub.gravity = Gravity.CENTER
-                  header.addView(sub)
-                  root.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                  title.textSize = 16f
+                  content.addView(title, lp(WRAP, WRAP, Gravity.TOP or Gravity.CENTER_HORIZONTAL, 0, dp(23)))
 
-                  val videoArea = FrameLayout(this)
-                  remoteView = SurfaceViewRenderer(this)
-                  videoArea.addView(remoteView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-                  root.addView(videoArea, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+                  audioPill = pill(if (camOn) "Audio only" else "Video on")
+                  audioPill.setOnClickListener { setCam(!camOn) }
+                  content.addView(audioPill, lp(WRAP, WRAP, Gravity.TOP or Gravity.END, 0, dp(14), dp(12)))
 
-                  val panel = LinearLayout(this)
-                  panel.orientation = LinearLayout.VERTICAL
-                  panel.setBackgroundColor(Color.parseColor("#111111"))
-                  panel.setPadding(dp(8), dp(16), dp(8), dp(16))
+                  val optPill = pill("Options")
+                  optPill.setOnClickListener { Toast.makeText(this, "No extra options yet", Toast.LENGTH_SHORT).show() }
+                  content.addView(optPill, lp(WRAP, WRAP, Gravity.TOP or Gravity.END, 0, dp(64), dp(12)))
+
+                  val nameCol = LinearLayout(this)
+                  nameCol.orientation = LinearLayout.VERTICAL
+                  nameCol.gravity = Gravity.CENTER_HORIZONTAL
+                  nameView = TextView(this)
+                  nameView.text = "Calling..."
+                  nameView.setTextColor(Color.WHITE)
+                  nameView.textSize = 30f
+                  nameView.gravity = Gravity.CENTER
+                  nameCol.addView(nameView)
+                  timerView = TextView(this)
+                  timerView.text = "00:00"
+                  timerView.setTextColor(Color.parseColor("#DDDDDD"))
+                  timerView.textSize = 14f
+                  timerView.gravity = Gravity.CENTER
+                  nameCol.addView(timerView)
+                  content.addView(nameCol, lp(WRAP, WRAP, Gravity.TOP or Gravity.CENTER_HORIZONTAL, 0, dp(52)))
+
+                  selfBox = FrameLayout(this)
+                  selfBox.setBackgroundColor(Color.parseColor("#222222"))
+                  localView = SurfaceViewRenderer(this)
+                  localView.setZOrderMediaOverlay(true)
+                  selfBox.addView(localView, FrameLayout.LayoutParams(MATCH, MATCH))
+                  val you = TextView(this)
+                  you.text = "You"
+                  you.setTextColor(Color.WHITE)
+                  you.textSize = 13f
+                  selfBox.addView(you, lp(WRAP, WRAP, Gravity.BOTTOM or Gravity.START, dp(6), 0, 0, dp(4)))
+                  selfBox.visibility = if (camOn) View.VISIBLE else View.GONE
+                  content.addView(selfBox, lp(dp(96), dp(132), Gravity.TOP or Gravity.START, dp(12), dp(112)))
+
+                  val sheet = LinearLayout(this)
+                  sheet.orientation = LinearLayout.VERTICAL
+                  val r = dp(28).toFloat()
+                  val sheetBg = GradientDrawable()
+                  sheetBg.cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+                  sheetBg.setColor(Color.parseColor("#111416"))
+                  sheet.background = sheetBg
+                  sheet.setPadding(dp(8), dp(18), dp(8), dp(18))
+
                   val row = LinearLayout(this)
                   row.orientation = LinearLayout.HORIZONTAL
                   row.gravity = Gravity.CENTER
 
-                  val camCol = action("cam", "Camera") { b ->
-                      camOn = !camOn
-                      paint(b, !camOn)
-                      lifecycleScope.launch { try { room.localParticipant.setCameraEnabled(camOn) } catch (e: Throwable) { } }
-                  }
-                  val micCol = action("mic", "Mute") { b ->
+                  val camCol = action(R.drawable.ak_video, "Camera") { _ -> setCam(!camOn) }
+                  val micCol = action(R.drawable.ak_mic, "Mute") { b ->
                       micOn = !micOn
                       paint(b, !micOn)
+                      b.setImageResource(if (micOn) R.drawable.ak_mic else R.drawable.ak_mic_off)
                       lifecycleScope.launch { try { room.localParticipant.setMicrophoneEnabled(micOn) } catch (e: Throwable) { } }
                   }
-                  val spkCol = action("spk", "Speaker") { b ->
+                  val spkCol = action(R.drawable.ak_speaker, "Speaker") { b ->
                       spkOn = !spkOn
                       paint(b, spkOn)
                       getSystemService(AudioManager::class.java)?.isSpeakerphoneOn = spkOn
                   }
-                  val shareCol = action("share", "Share screen") { _ -> toggleShare() }
-                  camBtn = camCol.getChildAt(0) as TextView
+                  val shareCol = action(R.drawable.ak_share, "Share screen") { _ -> toggleShare() }
+                  val flipCol = action(R.drawable.ak_flip, "Flip") { _ ->
+                      try {
+                          val cam = room.localParticipant.getTrackPublication(Track.Source.CAMERA)?.track as? LocalVideoTrack
+                          cam?.switchCamera()
+                      } catch (e: Throwable) { }
+                  }
+                  camBtn = camCol.getChildAt(0) as ImageView
                   paint(camBtn, !camOn)
-                  micBtn = micCol.getChildAt(0) as TextView
-                  spkBtn = spkCol.getChildAt(0) as TextView
-                  shareBtn = shareCol.getChildAt(0) as TextView
+                  micBtn = micCol.getChildAt(0) as ImageView
+                  spkBtn = spkCol.getChildAt(0) as ImageView
+                  shareBtn = shareCol.getChildAt(0) as ImageView
 
-                  row.addView(camCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                  row.addView(micCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                  row.addView(spkCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                  row.addView(shareCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                  panel.addView(row)
+                  row.addView(camCol, LinearLayout.LayoutParams(0, WRAP, 1f))
+                  row.addView(micCol, LinearLayout.LayoutParams(0, WRAP, 1f))
+                  row.addView(spkCol, LinearLayout.LayoutParams(0, WRAP, 1f))
+                  row.addView(shareCol, LinearLayout.LayoutParams(0, WRAP, 1f))
+                  row.addView(flipCol, LinearLayout.LayoutParams(0, WRAP, 1f))
+                  sheet.addView(row)
 
-                  val end = TextView(this)
-                  end.text = "End call"
-                  end.setTextColor(Color.WHITE)
-                  end.textSize = 16f
-                  end.gravity = Gravity.CENTER
-                  end.setPadding(dp(24), dp(14), dp(24), dp(14))
+                  val end = FrameLayout(this)
                   val endBg = GradientDrawable()
-                  endBg.cornerRadius = dp(28).toFloat()
-                  endBg.setColor(Color.parseColor("#E5484D"))
+                  endBg.cornerRadius = dp(32).toFloat()
+                  endBg.setColor(Color.parseColor("#EE6B60"))
                   end.background = endBg
+                  val endIcon = ImageView(this)
+                  endIcon.setImageResource(R.drawable.ak_end)
+                  end.addView(endIcon, lp(dp(30), dp(30), Gravity.CENTER))
                   end.setOnClickListener { lifecycleScope.launch { room.disconnect(); finish() } }
-                  val el = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                  el.topMargin = dp(16)
-                  panel.addView(end, el)
-                  root.addView(panel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-                  setContentView(root)
+                  val el = LinearLayout.LayoutParams(MATCH, dp(64))
+                  el.topMargin = dp(20)
+                  el.leftMargin = dp(16)
+                  el.rightMargin = dp(16)
+                  sheet.addView(end, el)
+                  content.addView(sheet, lp(MATCH, WRAP, Gravity.BOTTOM))
+                  setContentView(outer)
 
                   room = LiveKit.create(applicationContext)
                   room.initVideoRenderer(remoteView)
+                  room.initVideoRenderer(localView)
 
                   lifecycleScope.launch {
                       launch {
                           room.events.collect { event: RoomEvent ->
                               if (event is RoomEvent.TrackSubscribed) {
                                   val track = event.track
-                                  if (track is VideoTrack) track.addRenderer(remoteView)
+                                  if (track is VideoTrack) {
+                                      track.addRenderer(remoteView)
+                                      offText.visibility = View.GONE
+                                  }
+                              } else if (event is RoomEvent.TrackUnsubscribed) {
+                                  if (event.track is VideoTrack) offText.visibility = View.VISIBLE
+                              } else if (event is RoomEvent.TrackMuted) {
+                                  if (event.publication.kind == Track.Kind.VIDEO && event.participant != room.localParticipant) offText.visibility = View.VISIBLE
+                              } else if (event is RoomEvent.TrackUnmuted) {
+                                  if (event.publication.kind == Track.Kind.VIDEO && event.participant != room.localParticipant) offText.visibility = View.GONE
+                              } else if (event is RoomEvent.ParticipantConnected) {
+                                  showName(event.participant.name, event.participant.identity)
+                              } else if (event is RoomEvent.LocalTrackPublished) {
+                                  val t = event.publication.track
+                                  if (t is VideoTrack && event.publication.source == Track.Source.CAMERA) t.addRenderer(localView)
                               }
                           }
                       }
                       room.connect(url, token)
                       room.localParticipant.setMicrophoneEnabled(true)
                       room.localParticipant.setCameraEnabled(video)
+                      handler.postDelayed(tick, 1000)
+                      val first = room.remoteParticipants.values.firstOrNull()
+                      if (first != null) showName(first.name, first.identity)
                   }
               }
           }
