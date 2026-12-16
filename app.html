@@ -1391,7 +1391,20 @@ html body #app #tbub .tdots i:nth-child(3){animation-delay:.3s!important}
 #akc .akvy{background:#2e9e68!important;color:#fff!important}
 #akc .akswb{position:fixed;right:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:5;height:44px;border-radius:22px;padding:0 16px!important;background:rgba(255,255,255,.16)!important;color:#fff!important;font-size:13px;font-weight:700}
 </style>
-<style>#akc .akme{top:calc(64px + env(safe-area-inset-top,0px))!important;bottom:auto!important;left:12px!important;right:auto!important}</style>
+<style>#akc .akme{top:calc(64px + env(safe-area-inset-top,0px))!important;bottom:auto!important;left:12px!important;right:auto!important}
+/* ---- Video call page: every top button and the timer are always clearly visible ---- */
+#akc .akhead{z-index:6}
+#akc .akhead>div:first-child{color:#fff!important;font-size:16px;font-weight:600;text-shadow:0 1px 6px #000}
+#akc .akhead b{color:#fff!important;max-width:60%;margin-left:auto!important;margin-right:auto!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 2px 8px rgba(0,0,0,.8)}
+#akc .akhead .aktm{color:#fff!important;font-size:17px;font-weight:600;opacity:1!important;text-shadow:0 1px 6px #000}
+#akc .akminb,#akc .akswb{background:rgba(0,0,0,.62)!important;border:1.5px solid rgba(255,255,255,.75)!important;color:#fff!important;opacity:1!important;box-shadow:0 2px 10px rgba(0,0,0,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#akc .akminb svg{color:#fff!important;stroke:#fff!important;stroke-width:2.4}
+#akc .akswb{font-size:14px!important;font-weight:700!important;text-shadow:none}
+#akc .akpanel.vid{background:rgba(10,10,10,.92)!important}
+#akc .akpanel.vid .akopt{color:#fff!important;opacity:1!important}
+#akc .akpanel.vid .akopt .akic{background:#0b0b0b!important;border:1px solid rgba(255,255,255,.25)!important}
+#akc .akpanel.vid .akopt.on .akic{background:#fff!important}
+</style>
 </head>
 <body>
 <style>
@@ -6234,7 +6247,7 @@ $("storyFile").addEventListener("change", function () {
       else if (m.t === "vres") {
         if (call.vwait) {
           delete call.vwait[id];
-          if (m.ok) { call.vwait = null; clearTimeout(call.vwt); call.video = true; spkVideo(true); camSet(true).then(function (d) { if (!call) return; if (!d && !vTrack()) { call.video = false; spkBack(); vMsg("Couldn\u2019t open your camera. Check the camera permission.", 4000); } else screen(); }); }
+          if (m.ok) { call.vwait = null; clearTimeout(call.vwt); call.video = true; call.vmode = true; call.vpg = 0; call.optsOpen = false; call.min = false; spkVideo(true); screen(); camSet(true).then(function (d) { if (!call) return; if (!d && !vTrack()) { call.video = false; call.vmode = false; spkBack(); vMsg("Couldn\u2019t open your camera. Check the camera permission.", 4000); } else screen(); }); }
           else if (!Object.keys(call.vwait).length) { call.vwait = null; clearTimeout(call.vwt); vMsg(name(id) + " didn\u2019t accept video.", 3500); }
           else screen();
         }
@@ -6243,7 +6256,7 @@ $("storyFile").addEventListener("change", function () {
       else if (m.t === "aud") {
         call.vreq = null; call.vwait = null;
         if (call.members.length > 1) screen();
-        else { call.video = false; spkVideo(false); camSet(false).then(function () { vMsg(name(id) + " switched to an audio call.", 3500); }); }
+        else { call.video = false; call.vmode = false; call.vpg = 0; spkVideo(false); camSet(false).then(function () { vMsg(name(id) + " switched to an audio call.", 3500); }); }
       }
       else if (m.t === "members") { m.members.forEach(function (i) { if (i !== me.id && call.members.indexOf(i) < 0) call.members.push(i); }); need(call.members).then(screen, screen); }
       else if (m.t === "no" && m.busy && !call.incoming && !call.since && call.members.length <= 1) { if (call.note !== "Busy") busyMsg(); }
@@ -6592,8 +6605,8 @@ $("storyFile").addEventListener("change", function () {
       if (!call || picks) return;
       if (call.min && !call.incoming) { C.hidden = true; C.textContent = ""; return miniDraw(); }
       call.min = false; miniClear(); C.hidden = false; C.textContent = "";
-      var vid = call.sharing || call.video || (local && vTrack()) || call.members.some(function (i) { var x = call.pcs[i]; return x && x.cam; });
-      if (!vid || !call.since) { selfBig = false; return audioScreen(vid); }
+      var vid = call.vmode || call.sharing || call.video || (local && vTrack()) || call.members.some(function (i) { var x = call.pcs[i]; return x && x.cam; });
+      if (!vid || !call.since) { selfBig = false; call.vpg = 0; C.classList.remove("akhide"); return audioScreen(vid); }
       var head = el("div", "akhead"); head.append(el("div", null, "AK Phone"), el("b", null, call.members.map(name).join(", ")), el("div", "aktm", fmtT())); head.appendChild(minBtn()); head.appendChild(btn("akswb", "Audio only", function (ev) { if (ev) ev.stopPropagation(); toAudio(); })); head.appendChild(btn("akswb akopb", "Options", function (ev) { if (ev) ev.stopPropagation(); call.optsOpen = !call.optsOpen; screen(); })); if (call.sharing) head.appendChild(el("div", "aksharing", "You are sharing your screen"));
       var n = call.members.length, grid = el("div", "akgrid" + (n > 2 ? " two" : "")), pn = el("div", "akpanel vid");
       var spkv = call.layout === "speaker" && n > 1;
@@ -6606,7 +6619,7 @@ $("storyFile").addEventListener("change", function () {
       });
       C.classList.toggle("akbgl", call.bg === "light");
       controls(pn, true); C.append(grid, head, pn);
-      if (!call.hid) { call.hid = 1; setTimeout(function () { if (call) C.classList.add("akhide"); }, 3500); }
+      if (!call.vpg) { call.vpg = 1; C.classList.remove("akhide"); }
       C.onclick = function (ev) { if (!ev.target.closest("button") && !ev.target.closest(".akme")) C.classList.toggle("akhide"); };
       if (!(local && vTrack())) { selfBig = false; return; }
       var mineT = tile(me.id, local, true, true); mineT.onclick = function () { selfBig = !selfBig; screen(); }; C.appendChild(mineT);
@@ -6672,16 +6685,16 @@ $("storyFile").addEventListener("change", function () {
       if (!call || !call.vreq) return;
       var from = call.vreq; call.vreq = null; clearTimeout(call.vrt);
       if (!ok) { sig(from, "vres", { ok: false }); return screen(); }
-      call.video = true; spkVideo(true);
+      call.video = true; call.vmode = true; call.vpg = 0; call.optsOpen = false; call.min = false; spkVideo(true);
       camSet(true).then(function (d) {
         if (!call) return;
-        if (!d && !vTrack()) { call.video = false; spkBack(); vMsg("Couldn\u2019t open your camera. Check the camera permission.", 4000); }
+        if (!d && !vTrack()) { call.video = false; call.vmode = false; spkBack(); vMsg("Couldn\u2019t open your camera. Check the camera permission.", 4000); }
         sig(from, "vres", { ok: !!(d || vTrack()) }); screen();
       });
     }
     function toAudio() {
       if (!call || call.incoming) return;
-      call.vwait = null; call.vreq = null; call.video = false;
+      call.vwait = null; call.vreq = null; call.video = false; call.vmode = false; call.vpg = 0;
       call.members.forEach(function (i) { sig(i, "aud"); });
       if (call.members.length <= 1 || !call.members.some(function (i) { var x = call.pcs[i]; return x && x.cam; })) spkVideo(false);
       camSet(false).then(function () { if (call) screen(); });
