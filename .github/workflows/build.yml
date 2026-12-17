@@ -18,6 +18,7 @@ jobs:
         run: |
           mkdir -p www
           cp *.png *.mp3 www/
+          cp model.json model.bin www/
           python3 - <<'PY'
           s = open('app.html', encoding='utf-8').read()
           s = s.replace('<head>', '<head><script>history.replaceState(null,"","?app=phone"+((location.search.match(/[?&]chat=[A-Za-z0-9-]+/)||[""])[0]))</script>', 1)
@@ -32,7 +33,7 @@ jobs:
       - name: Bundle Supabase inside the app
         run: cp node_modules/@supabase/supabase-js/dist/umd/supabase.js www/supabase.js
       - run: npx cap add android
-      - name: Add permissions and green bars
+      - name: Add permissions and black bars
         env:
           GSJ: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
@@ -97,6 +98,7 @@ jobs:
           import androidx.activity.result.contract.ActivityResultContracts
           import androidx.appcompat.app.AppCompatActivity
           import androidx.core.view.ViewCompat
+          import androidx.core.view.WindowCompat
           import androidx.core.view.WindowInsetsCompat
           import androidx.lifecycle.lifecycleScope
           import io.livekit.android.LiveKit
@@ -161,7 +163,7 @@ jobs:
               private fun paint(btn: ImageView, active: Boolean) {
                   val bg = GradientDrawable()
                   bg.shape = GradientDrawable.OVAL
-                  bg.setColor(if (active) Color.WHITE else Color.parseColor("#1B1E20"))
+                  bg.setColor(if (active) Color.WHITE else Color.parseColor("#1D2025"))
                   btn.background = bg
                   btn.setColorFilter(if (active) Color.BLACK else Color.WHITE)
               }
@@ -175,7 +177,7 @@ jobs:
                   t.setPadding(dp(14), dp(9), dp(14), dp(9))
                   val g = GradientDrawable()
                   g.cornerRadius = dp(22).toFloat()
-                  g.setColor(Color.parseColor("#44FFFFFF"))
+                  g.setColor(Color.parseColor("#1D2025"))
                   t.background = g
                   return t
               }
@@ -268,19 +270,26 @@ jobs:
                   val video = intent.getBooleanExtra("video", true)
                   camOn = video
                   val token = intent.getStringExtra("token") ?: ""
-                  val green = Color.parseColor("#1E7F55")
+                  val black = Color.parseColor("#000000")
                   val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
                   val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
 
+                  window.statusBarColor = black
+                  window.navigationBarColor = black
+                  window.decorView.setBackgroundColor(black)
+                  val wic = WindowCompat.getInsetsController(window, window.decorView)
+                  wic.isAppearanceLightStatusBars = false
+                  wic.isAppearanceLightNavigationBars = false
+
                   val outer = FrameLayout(this)
-                  outer.setBackgroundColor(green)
+                  outer.setBackgroundColor(black)
                   ViewCompat.setOnApplyWindowInsetsListener(outer) { v, insets ->
                       val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
                       v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
                       WindowInsetsCompat.CONSUMED
                   }
                   val content = FrameLayout(this)
-                  content.setBackgroundColor(Color.BLACK)
+                  content.setBackgroundColor(black)
                   outer.addView(content, FrameLayout.LayoutParams(MATCH, MATCH))
 
                   remoteView = SurfaceViewRenderer(this)
@@ -298,7 +307,7 @@ jobs:
                   back.setPadding(dp(10), dp(10), dp(10), dp(10))
                   val backBg = GradientDrawable()
                   backBg.shape = GradientDrawable.OVAL
-                  backBg.setColor(Color.parseColor("#44FFFFFF"))
+                  backBg.setColor(Color.parseColor("#1D2025"))
                   back.background = backBg
                   back.setOnClickListener { moveTaskToBack(true) }
                   content.addView(back, lp(dp(44), dp(44), Gravity.TOP or Gravity.START, dp(12), dp(12)))
@@ -335,7 +344,7 @@ jobs:
                   content.addView(nameCol, lp(WRAP, WRAP, Gravity.TOP or Gravity.CENTER_HORIZONTAL, 0, dp(52)))
 
                   selfBox = FrameLayout(this)
-                  selfBox.setBackgroundColor(Color.parseColor("#222222"))
+                  selfBox.setBackgroundColor(Color.parseColor("#1D2025"))
                   localView = SurfaceViewRenderer(this)
                   localView.setZOrderMediaOverlay(true)
                   selfBox.addView(localView, FrameLayout.LayoutParams(MATCH, MATCH))
@@ -352,7 +361,7 @@ jobs:
                   val r = dp(28).toFloat()
                   val sheetBg = GradientDrawable()
                   sheetBg.cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
-                  sheetBg.setColor(Color.parseColor("#111416"))
+                  sheetBg.setColor(Color.parseColor("#000000"))
                   sheet.background = sheetBg
                   sheet.setPadding(dp(8), dp(18), dp(8), dp(18))
 
@@ -643,12 +652,12 @@ jobs:
                   try { if (task.isSuccessful() && task.getResult() != null) getSharedPreferences("akpush", MODE_PRIVATE).edit().putString("token", task.getResult()).apply(); } catch (Exception e) { }
                 });
               } catch (Throwable e) { }
-              int green = Color.parseColor("#1E7F55");
+              int bar = Color.parseColor("#000000");
               Window w = getWindow();
-              w.setStatusBarColor(green);
-              w.setNavigationBarColor(green);
+              w.setStatusBarColor(bar);
+              w.setNavigationBarColor(bar);
               View decor = w.getDecorView();
-              decor.setBackgroundColor(green);
+              decor.setBackgroundColor(bar);
               WindowInsetsControllerCompat c = WindowCompat.getInsetsController(w, decor);
               c.setAppearanceLightStatusBars(false);
               c.setAppearanceLightNavigationBars(false);
