@@ -110,6 +110,9 @@ jobs:
           import kotlinx.coroutines.launch
 
           class LiveCallActivity : AppCompatActivity() {
+              companion object {
+                  @JvmField var current: LiveCallActivity? = null
+              }
               private lateinit var room: Room
               private lateinit var remoteView: SurfaceViewRenderer
               private lateinit var localView: SurfaceViewRenderer
@@ -203,7 +206,6 @@ jobs:
                   camOn = on
                   paint(camBtn, !on)
                   selfBox.visibility = if (on) View.VISIBLE else View.GONE
-                  audioPill.text = if (on) "Audio only" else "Video on"
                   lifecycleScope.launch { try { room.localParticipant.setCameraEnabled(on) } catch (e: Throwable) { } }
               }
 
@@ -234,13 +236,34 @@ jobs:
                   }
               }
 
+              /* "Switch to audio": leave the video room, go back to the in-app call page (app.html) and let it ring the other person into an audio call */
+              private fun switchToAudio() {
+                  val main = MainActivity.inst
+                  if (main == null) { Toast.makeText(this, "Could not switch to audio", Toast.LENGTH_SHORT).show(); return }
+                  lifecycleScope.launch {
+                      try { room.disconnect() } catch (e: Throwable) { }
+                      main.runOnUiThread { main.fireToAudio() }
+                      finish()
+                  }
+              }
+
+              /* called from the web page when the other person switched to audio first */
+              fun finishLive() {
+                  lifecycleScope.launch {
+                      try { room.disconnect() } catch (e: Throwable) { }
+                      finish()
+                  }
+              }
+
               override fun onDestroy() {
+                  if (current === this) current = null
                   handler.removeCallbacks(tick)
                   super.onDestroy()
               }
 
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
+                  current = this
                   val url = intent.getStringExtra("url") ?: ""
                   val video = intent.getBooleanExtra("video", true)
                   camOn = video
@@ -286,8 +309,8 @@ jobs:
                   title.textSize = 16f
                   content.addView(title, lp(WRAP, WRAP, Gravity.TOP or Gravity.CENTER_HORIZONTAL, 0, dp(23)))
 
-                  audioPill = pill(if (camOn) "Audio only" else "Video on")
-                  audioPill.setOnClickListener { setCam(!camOn) }
+                  audioPill = pill("Switch to audio")
+                  audioPill.setOnClickListener { switchToAudio() }
                   content.addView(audioPill, lp(WRAP, WRAP, Gravity.TOP or Gravity.END, 0, dp(14), dp(12)))
 
                   val optPill = pill("Options")
@@ -460,9 +483,13 @@ jobs:
             private boolean callAudioOn = false;
             public static volatile boolean fg = false;
             public static volatile String currentChat = "";
+            public static volatile MainActivity inst;
+            private volatile boolean keepWeb = false;
             public class AKBridge {
               @JavascriptInterface public void setVideo(boolean on) { videoOn = on; }
               @JavascriptInterface public void setCallAudio(boolean on, boolean speaker) { final boolean o = on, s = speaker; runOnUiThread(() -> callAudio(o, s)); }
+              @JavascriptInterface public void keepAlive(boolean on) { keepWeb = on; }
+              @JavascriptInterface public void endLive() { runOnUiThread(() -> { LiveCallActivity a = LiveCallActivity.current; if (a != null) a.finishLive(); }); }
               @JavascriptInterface public void enterPip() { runOnUiThread(() -> goPip()); }
               @JavascriptInterface public void setChat(String id) { currentChat = id == null ? "" : id; }
               @JavascriptInterface public void startLiveCallV(String u, String t, boolean video) { runOnUiThread(() -> { Intent li = new Intent(MainActivity.this, LiveCallActivity.class); li.putExtra("url", u); li.putExtra("token", t); li.putExtra("video", video); startActivity(li); }); }
@@ -478,6 +505,14 @@ jobs:
               }
               @JavascriptInterface public void saveInfo(String u, String k, String m) { try { getSharedPreferences("akpush", MODE_PRIVATE).edit().putString("url", u).putString("key", k).putString("me", m).apply(); } catch (Exception e) { } }
               @JavascriptInterface public String getPushToken() { try { return getSharedPreferences("akpush", MODE_PRIVATE).getString("token", ""); } catch (Exception e) { return ""; } }
+            }
+            /* the native video page asked the web page to start the in-app audio call */
+            public void fireToAudio() {
+              try {
+                final WebView wv = getBridge().getWebView();
+                wv.onResume(); wv.resumeTimers();
+                wv.postDelayed(() -> wv.evaluateJavascript("window.akLiveToAudio&&window.akLiveToAudio()", null), 500);
+              } catch (Exception e) { }
             }
             private void callAudio(boolean on, boolean speaker) {
               try {
@@ -513,6 +548,7 @@ jobs:
               } catch (Throwable e) { }
             }
             @Override public void onDestroy() {
+              if (inst == this) inst = null;
               try { callAudio(false, false); } catch (Throwable e) { }
               super.onDestroy();
             }
@@ -571,6 +607,7 @@ jobs:
             @Override public void onResume() {
               super.onResume();
               fg = true;
+              keepWeb = false;
               try {
                 if (Build.VERSION.SDK_INT >= 34) {
                   NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
@@ -585,17 +622,19 @@ jobs:
             }
             @Override public void onStop() {
               super.onStop();
+              if (keepWeb) { try { WebView sw = getBridge().getWebView(); sw.onResume(); sw.resumeTimers(); } catch (Exception e) { } }
               try { if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(false); setTurnScreenOn(false); } } catch (Exception e) { }
             }
             @Override public void onPause() {
               super.onPause();
               fg = false;
-              if (videoOn) {
+              if (videoOn || keepWeb) {
                 try { WebView wv = getBridge().getWebView(); wv.onResume(); wv.resumeTimers(); } catch (Exception e) { }
               }
             }
             @Override public void onCreate(Bundle b) {
               super.onCreate(b);
+              inst = this;
               try { getBridge().getWebView().addJavascriptInterface(new AKBridge(), "AKNative"); } catch (Exception e) { }
               handleCall(getIntent());
               try { if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[] { "android.permission.POST_NOTIFICATIONS" }, 77); } catch (Exception e) { }
