@@ -1092,6 +1092,8 @@ jobs:
             }
           }
           JAVA
+      - name: Add share target
+        run: python3 patch_share.py
       - run: npx cap sync android
       - name: Set app icon
         run: |
