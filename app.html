@@ -1472,6 +1472,7 @@ footer{display:flex;align-items:center;gap:8px;padding:8px 10px 10px;flex:none}
 .msg img{display:block;max-width:100%;max-height:240px;border-radius:10px}
 .msg.me.pic{background:none;padding:0}
 </style>
+<style>*{-webkit-tap-highlight-color:transparent!important}html body button:not(#_a):not(#_b):not(#_c):active,html body a:not(#_a):not(#_b):not(#_c):active,html body [role=button]:not(#_a):not(#_b):not(#_c):active,html body label:not(#_a):not(#_b):not(#_c):active{background-image:radial-gradient(circle closest-side,rgba(255,255,255,.4) 98%,transparent 100%)!important;background-position:center!important;background-size:100% 100%!important;background-repeat:no-repeat!important}</style>
 </head>
 <body>
 
@@ -1692,6 +1693,12 @@ const ready=(async()=>{
   load(await (await get('model.bin')).arrayBuffer());
   T=makeTok(M.tokenizer);
 })();
+/* newest taught answers from the website; the copy inside the app stays if there is no network */
+function freshBook(){
+  return fetch('https://benjaminfridayojonimi-cpu.github.io/ak-ai/model.json',{cache:'no-cache'})
+    .then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.book))M.book=j.book}).catch(()=>{});
+}
+ready.then(()=>{freshBook();setInterval(()=>{if(!document.hidden&&document.body.offsetParent)freshBook()},120000);addEventListener('online',freshBook)}).catch(()=>{});
 ready.catch(()=>{});
 <\/script>
 <script>
@@ -1850,6 +1857,64 @@ ready.catch(()=>{});
     window.scrollTo(0,0); chat.scrollTop=chat.scrollHeight;
   });
   box.addEventListener('focus',function(){setTimeout(function(){chat.scrollTop=chat.scrollHeight},300)});
+})();
+<\/script>
+<style>
+#adm{border-top:1px solid #2c3037;margin-bottom:10px;padding-top:6px}
+#adm input{width:100%;box-sizing:border-box;margin:4px 0;padding:10px;border-radius:10px;border:1px solid #2c3037;background:var(--field);color:var(--ink);font:inherit}
+#adm a{display:block;padding:12px;border-radius:10px;color:var(--ink);text-decoration:none;background:var(--field);margin:4px 0}
+#adm [hidden]{display:none!important}
+#adm small{display:block;color:var(--muted);padding:2px 4px}
+</style>
+<script>
+(function(){
+  var URL_='https://rzoiysfjgovulswrovwl.supabase.co', KEY='sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-';
+  var OWNER='fac6ba27b99d6ea7d495177b9467d42f03598481ce93f8bfe4f1b4bf87fc7c82', STORE='ak_ai_login';
+  var nav=document.querySelector('#past nav'); if(!nav) return;
+  var box=document.createElement('div'); box.id='adm';
+  box.innerHTML='<a id="a1" href="https://benjaminfridayojonimi-cpu.github.io/ak-ai/teach.html" target="_blank" hidden>Admin 1</a><a id="a2" href="https://benjaminfridayojonimi-cpu.github.io/ak-ai/bulk.html" target="_blank" hidden>Admin 2</a>'+
+    '<button type="button" id="lin">Log in</button><div id="lf" hidden>'+
+    '<input id="le" type="email" placeholder="Email address" autocomplete="username">'+
+    '<input id="lp" type="password" placeholder="Password" autocomplete="current-password" hidden>'+
+    '<button type="button" id="ln">Next</button></div><button type="button" id="lout" hidden>Log out</button><small id="lm"></small>';
+  nav.insertBefore(box,nav.children[1]||null);
+  function $(i){return document.getElementById(i)}
+  function note(t){$('lm').textContent=t||''}
+  async function isOwner(user){
+    if(!user||!user.email||!(user.email_confirmed_at||user.confirmed_at)) return false;
+    var d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(user.email.toLowerCase()));
+    return Array.from(new Uint8Array(d)).map(function(b){return b.toString(16).padStart(2,'0')}).join('')===OWNER;
+  }
+  function show(inn,owner){
+    own=owner;
+    $('a1').hidden=$('a2').hidden=!owner; $('lin').hidden=inn; $('lout').hidden=!inn; $('lf').hidden=true;
+  }
+  async function token(type,body){
+    var r=await fetch(URL_+'/auth/v1/token?grant_type='+type,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+    var j=await r.json().catch(function(){return {}});
+    if(!r.ok){var e=new Error(j.error_description||j.msg||'Could not log in.');e.status=r.status;throw e}
+    try{localStorage.setItem(STORE,j.refresh_token)}catch(e){}
+    show(true,await isOwner(j.user));
+  }
+  var own=false;
+  async function fromApp(){
+    var u=null; try{u=JSON.parse(localStorage.getItem('sb-rzoiysfjgovulswrovwl-auth-token')).user}catch(e){}
+    var ok=await isOwner(u); $('a1').hidden=$('a2').hidden=!(ok||own); $('lin').hidden=ok||own||!$('lf').hidden;
+  }
+  fromApp(); document.getElementById('side').addEventListener('click',fromApp);
+  $('lin').onclick=function(){$('lf').hidden=false;$('lin').hidden=true;note('')};
+  $('ln').onclick=async function(){
+    var em=$('le').value.trim().toLowerCase(), pw=$('lp');
+    if(!em){note('Enter your email.');return}
+    if(pw.hidden){pw.hidden=false;this.textContent='Log in';pw.focus();return}
+    if(!pw.value){note('Enter your password.');return}
+    note('Checking...');
+    try{await token('password',{email:em,password:pw.value});pw.value='';note('')}
+    catch(e){note(e.status===400?'Incorrect email or password.':'No connection. Try again.')}
+  };
+  $('lout').onclick=function(){try{localStorage.removeItem(STORE)}catch(e){} show(false,false);note('')};
+  var rt=null; try{rt=localStorage.getItem(STORE)}catch(e){}
+  if(rt) token('refresh_token',{refresh_token:rt}).catch(function(e){if(e.status===400){try{localStorage.removeItem(STORE)}catch(x){}}});
 })();
 <\/script>
 </body>
@@ -2716,14 +2781,37 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
   }
   function whereOf(gid) { var g = gGet(gid), sx = sCache.filter(function (x) { return x.groups.indexOf(gid) >= 0; })[0]; var gn = g ? g.name : "a group"; return (sx ? sx.name + " · " : "") + gn; }
   /* ---------- signed in ---------- */
+  /* offline is not for ever: when the server answers again, restart the app online (saved messages are kept) */
+  var backT = null, backBusy = false;
+  function backOnline() {
+    if (backT) return;
+    function tryNow() {
+      if (!OFFLINE || backBusy || (typeof call !== "undefined" && call) || document.hidden || navigator.onLine === false || !window.supabase || !SUPABASE_URL || !SUPABASE_KEY) return;
+      var a = document.activeElement; if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.value) return;
+      var last = 0; try { last = +sessionStorage.getItem("ak_back") || 0; } catch (e) {}
+      if (Date.now() - last < 45000) return;
+      backBusy = true;
+      var c = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { detectSessionInUrl: false } });
+      c.auth.getSession().then(function (r) {
+        if (!r.data || !r.data.session) return;
+        return c.from("profiles").select("id").eq("id", r.data.session.user.id).single().then(function (q) {
+          if (q.error || !OFFLINE) return;
+          try { sessionStorage.setItem("ak_back", Date.now()); } catch (e) {}
+          location.reload();
+        });
+      }).catch(function () {}).then(function () { backBusy = false; });
+    }
+    backT = setInterval(tryNow, 10000); window.addEventListener("online", tryNow);
+  }
   function enterOffline() {
     var cached = null; try { cached = JSON.parse(localStorage.getItem(LASTP)); } catch (e) {}
     OFFLINE = true; sb = offlineBackend();
+    backOnline();
     me = cached && cached.p ? cached.p : { id: "offline", username: "me", full_name: (flow && flow.email ? flow.email.split("@")[0] : "You"), bio: "", avatar_url: "", show_online: false };
     mail = (cached && cached.mail) || (flow && flow.email) || ""; phone = ""; people[me.id] = me;
     var snap0 = null; try { snap0 = JSON.parse(localStorage.getItem("ak_cc_" + me.id)); } catch (e) {}
     if (snap0 && snap0.chats) { Object.assign(people, snap0.ppl || {}); Object.assign(contacts, snap0.con || {}); if (snap0.groups && snap0.groups.length) gCache = snap0.groups.concat(gCache.filter(function (c) { return !c.srv; })); chats = snap0.chats.filter(function (c) { return !hideChat(c); }); }
-    if (!sCache.length) sCache = socLoad();
+    if (!Array.isArray(sCache)) sCache = [];
     history.replaceState(null, "", location.pathname + location.search);
     lockedNow = false; show("main"); loadLook(); fillProfile(); openTab("chats"); drawChats(); netShow("Offline mode. You can read your saved chats and posts. Sending works when your data is back.");
     return Promise.resolve();
@@ -3639,7 +3727,7 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
       camStop(); fl.classList.remove("on");
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return nativeCam();
       navigator.mediaDevices.getUserMedia({ video: { facingMode: camFacing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: true }).catch(function () { return navigator.mediaDevices.getUserMedia({ video: { facingMode: camFacing } }); })
-        .then(function (st) { if (!camBox) { st.getTracks().forEach(function (t) { t.stop(); }); return; } camStream = st; vid.srcObject = st; vid.style.transform = camFacing === "user" ? "scaleX(-1)" : ""; vid.style.filter = CAM_FILTERS[camFilter][1]; vid.play().catch(function () {}); })
+        .then(function (st) { if (!camBox) { st.getTracks().forEach(function (t) { t.stop(); }); return; } camStream = st; if (nHint) { nHint.remove(); nHint = null; } vid.srcObject = st; vid.style.transform = camFacing === "user" ? "scaleX(-1)" : ""; vid.style.filter = CAM_FILTERS[camFilter][1]; vid.play().catch(function () {}); })
         .catch(function () { nativeCam(); });
     }
     function draw(cv) { var c = cv.getContext("2d"); c.filter = CAM_FILTERS[camFilter][1]; if (camFacing === "user") { c.translate(cv.width, 0); c.scale(-1, 1); } c.drawImage(vid, 0, 0, cv.width, cv.height); }
@@ -5930,7 +6018,7 @@ $("storyFile").addEventListener("change", function () {
   function gCode() { var c = ""; while (c.length < 6) c += "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".charAt(Math.floor(Math.random() * 32)); return c; }
   function gMigrate() {
     var k = "ak_gmig_" + me.id; try { if (localStorage.getItem(k)) return; localStorage.setItem(k, "1"); } catch (e) { return; }
-    var old = socLoad(), keep = [], all = gAll(), moved = false;
+    var old = [], keep = [], all = gAll(), moved = false;
     old.forEach(function (s) {
       if (!s.solo || !s.groups || !s.groups[0]) { keep.push(s); return; }
       var g0 = s.groups[0]; moved = true;
@@ -6915,5 +7003,6 @@ window.addEventListener("appinstalled",function(){var d=document.getElementById(
   }, 700);
 })();
 </script>
+<style>*{-webkit-tap-highlight-color:transparent!important}html body button:not(#_a):not(#_b):not(#_c):active,html body a:not(#_a):not(#_b):not(#_c):active,html body [role=button]:not(#_a):not(#_b):not(#_c):active,html body label:not(#_a):not(#_b):not(#_c):active{background-image:radial-gradient(circle closest-side,rgba(255,255,255,.4) 98%,transparent 100%)!important;background-position:center!important;background-size:100% 100%!important;background-repeat:no-repeat!important}</style>
 </body>
 </html>
