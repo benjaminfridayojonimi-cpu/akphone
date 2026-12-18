@@ -501,6 +501,7 @@ jobs:
               @JavascriptInterface public void endLive() { runOnUiThread(() -> { LiveCallActivity a = LiveCallActivity.current; if (a != null) a.finishLive(); }); }
               @JavascriptInterface public void enterPip() { runOnUiThread(() -> goPip()); }
               @JavascriptInterface public void setChat(String id) { currentChat = id == null ? "" : id; }
+              @JavascriptInterface public void setBars(boolean light) { final boolean l = light; runOnUiThread(() -> applyBars(l)); }
               @JavascriptInterface public void startLiveCallV(String u, String t, boolean video) { runOnUiThread(() -> { Intent li = new Intent(MainActivity.this, LiveCallActivity.class); li.putExtra("url", u); li.putExtra("token", t); li.putExtra("video", video); startActivity(li); }); }
               @JavascriptInterface public void startLiveCall(String u, String t) { runOnUiThread(() -> { Intent li = new Intent(MainActivity.this, LiveCallActivity.class); li.putExtra("url", u); li.putExtra("token", t); startActivity(li); }); }
               @JavascriptInterface public void bioAuth() { runOnUiThread(() -> bio()); }
@@ -522,6 +523,21 @@ jobs:
                 wv.onResume(); wv.resumeTimers();
                 wv.postDelayed(() -> wv.evaluateJavascript("window.akLiveToAudio&&window.akLiveToAudio()", null), 500);
               } catch (Exception e) { }
+            }
+            /* light mode = white status bar and navigation bar with dark icons; dark mode = black bars with white icons */
+            private void applyBars(boolean light) {
+              try {
+                getSharedPreferences("akpush", MODE_PRIVATE).edit().putBoolean("light", light).apply();
+                int bar = light ? Color.WHITE : Color.BLACK;
+                Window w = getWindow();
+                w.setStatusBarColor(bar);
+                w.setNavigationBarColor(bar);
+                View decor = w.getDecorView();
+                decor.setBackgroundColor(bar);
+                WindowInsetsControllerCompat c = WindowCompat.getInsetsController(w, decor);
+                c.setAppearanceLightStatusBars(light);
+                c.setAppearanceLightNavigationBars(light);
+              } catch (Throwable e) { }
             }
             private void callAudio(boolean on, boolean speaker) {
               try {
@@ -661,6 +677,7 @@ jobs:
               WindowInsetsControllerCompat c = WindowCompat.getInsetsController(w, decor);
               c.setAppearanceLightStatusBars(false);
               c.setAppearanceLightNavigationBars(false);
+              applyBars(getSharedPreferences("akpush", MODE_PRIVATE).getBoolean("light", false));
               getBridge().getWebView().getSettings().setTextZoom(120);
               getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
                 @Override public void handleOnBackPressed() {
