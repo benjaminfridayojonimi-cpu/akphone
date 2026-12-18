@@ -28,5 +28,10 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "share_target": {
+    "action": "app.html",
+    "method": "GET",
+    "params": { "title": "sh_t", "text": "sh_x", "url": "sh_u" }
+  }
 }
