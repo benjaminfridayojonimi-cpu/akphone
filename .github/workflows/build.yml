@@ -133,14 +133,62 @@ jobs:
               private var spkOn = false
               private var secs = 0
               private val handler = Handler(Looper.getMainLooper())
+              private var selfFull = false
+              private lateinit var contentRoot: FrameLayout
+              private val overlays = ArrayList<View>()
+              private fun toggleSelf() {
+                  selfFull = !selfFull
+                  selfBox.translationX = 0f
+                  selfBox.translationY = 0f
+                  selfBox.layoutParams = if (selfFull) FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT) else lp(dp(96), dp(132), Gravity.TOP or Gravity.START, dp(12), dp(112))
+                  if (selfFull) { selfBox.bringToFront(); overlays.forEach { it.bringToFront() } }
+                  contentRoot.requestLayout()
+              }
+              private fun setupSelfDrag() {
+                  val slop = android.view.ViewConfiguration.get(this).scaledTouchSlop
+                  var ox = 0f; var oy = 0f; var sx = 0f; var sy = 0f; var drag = false
+                  selfBox.setOnTouchListener { v, e ->
+                      when (e.actionMasked) {
+                          android.view.MotionEvent.ACTION_DOWN -> { sx = e.rawX; sy = e.rawY; ox = v.translationX - e.rawX; oy = v.translationY - e.rawY; drag = false; true }
+                          android.view.MotionEvent.ACTION_MOVE -> {
+                              if (!selfFull) {
+                                  if (!drag && (Math.abs(e.rawX - sx) > slop || Math.abs(e.rawY - sy) > slop)) drag = true
+                                  if (drag) {
+                                      v.translationX = (e.rawX + ox).coerceIn(-v.left.toFloat(), (contentRoot.width - v.width - v.left).toFloat())
+                                      v.translationY = (e.rawY + oy).coerceIn(-v.top.toFloat(), (contentRoot.height - v.height - v.top).toFloat())
+                                  }
+                              }
+                              true
+                          }
+                          android.view.MotionEvent.ACTION_UP -> { if (!drag) toggleSelf(); true }
+                          else -> true
+                      }
+                  }
+              }
               private var started = false
               private var remoteVideo = false
               private var tts: android.speech.tts.TextToSpeech? = null
               private val camCheck = Runnable { if (!remoteVideo) offText.visibility = View.VISIBLE }
-              private val noAnswer = Runnable {
-                  if (!started) {
-                      nameView.text = "Not reachable"
-                      speakNotReachable()
+              private var ringing = false
+              private var outcome = false
+              private val unavail = Runnable { if (!started && !ringing && !outcome) finishWith("Not available", "ak-unavailable.mp3") }
+              private val noAnswer = Runnable { if (!started && !outcome) finishWith("Not responding", "ak-no-response.mp3") }
+              private fun finishWith(label: String, mp3: String) {
+                  if (outcome) return
+                  outcome = true
+                  handler.removeCallbacks(unavail)
+                  handler.removeCallbacks(noAnswer)
+                  nameView.text = label
+                  playAsset(mp3, false) { endNoAnswer() }
+                  handler.postDelayed({ endNoAnswer() }, 15000)
+              }
+              /* events sent by the web page while the call is being set up: ringing, busy (or declined), ended */
+              fun onWebEvent(ev: String) {
+                  if (started || outcome) return
+                  when (ev) {
+                      "ringing" -> if (!ringing) { ringing = true; handler.removeCallbacks(unavail); playAsset("ak-ring.mp3", true, null) }
+                      "busy" -> finishWith("Busy", "ak-busy.mp3")
+                      "ended" -> { outcome = true; handler.removeCallbacks(unavail); handler.removeCallbacks(noAnswer); stopAsset(); endNoAnswer() }
                   }
               }
               private fun startTimer() {
@@ -151,24 +199,36 @@ jobs:
               }
               private fun onRemoteJoined() {
                   handler.removeCallbacks(noAnswer)
+                  handler.removeCallbacks(unavail)
+                  outcome = false
+                  stopAsset()
                   startTimer()
                   handler.postDelayed(camCheck, 4000)
               }
-              private fun speakNotReachable() {
-                  tts = android.speech.tts.TextToSpeech(applicationContext) { st ->
-                      if (st == android.speech.tts.TextToSpeech.SUCCESS) {
-                          tts?.language = java.util.Locale.getDefault()
-                          tts?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
-                              override fun onStart(u: String?) { }
-                              override fun onError(u: String?) { runOnUiThread { finishLive() } }
-                              override fun onDone(u: String?) { runOnUiThread { finishLive() } }
-                          })
-                          tts?.speak("The person you are trying to call is not reachable", android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "nr")
-                      } else {
-                          handler.postDelayed({ finishLive() }, 2500)
-                      }
-                  }
+              private var mp: android.media.MediaPlayer? = null
+              private var ending = false
+              private fun stopAsset() {
+                  try { mp?.stop() } catch (e: Throwable) { }
+                  try { mp?.release() } catch (e: Throwable) { }
+                  mp = null
               }
+              private fun playAsset(name: String, loop: Boolean, onDone: (() -> Unit)?) {
+                  stopAsset()
+                  try {
+                      val fd = assets.openFd("public/" + name)
+                      val m = android.media.MediaPlayer()
+                      m.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
+                      fd.close()
+                      m.setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                      m.isLooping = loop
+                      m.setOnCompletionListener { onDone?.invoke() }
+                      m.setOnErrorListener { _, _, _ -> onDone?.invoke(); true }
+                      m.setOnPreparedListener { it.start() }
+                      m.prepareAsync()
+                      mp = m
+                  } catch (e: Throwable) { onDone?.invoke() }
+              }
+              private fun endNoAnswer() { if (ending || started) return; ending = true; finishLive() }
 
               private val tick = object : Runnable {
                   override fun run() {
@@ -243,6 +303,7 @@ jobs:
               }
 
               private fun setCam(on: Boolean) {
+                  if (!on && selfFull) toggleSelf()
                   camOn = on
                   paint(camBtn, !on)
                   selfBox.visibility = if (on) View.VISIBLE else View.GONE
@@ -299,8 +360,9 @@ jobs:
                   if (current === this) current = null
                   handler.removeCallbacks(tick)
                   handler.removeCallbacks(noAnswer)
+                  handler.removeCallbacks(unavail)
                   handler.removeCallbacks(camCheck)
-                  try { tts?.stop(); tts?.shutdown() } catch (e: Throwable) { }
+                  stopAsset()
                   super.onDestroy()
               }
 
@@ -403,6 +465,8 @@ jobs:
                   selfBox.addView(you, lp(WRAP, WRAP, Gravity.BOTTOM or Gravity.START, dp(6), 0, 0, dp(4)))
                   selfBox.visibility = if (camOn) View.VISIBLE else View.GONE
                   content.addView(selfBox, lp(dp(96), dp(132), Gravity.TOP or Gravity.START, dp(12), dp(112)))
+                  contentRoot = content
+                  setupSelfDrag()
 
                   val sheet = LinearLayout(this)
                   sheet.orientation = LinearLayout.VERTICAL
@@ -464,6 +528,7 @@ jobs:
                   el.rightMargin = dp(16)
                   sheet.addView(end, el)
                   content.addView(sheet, lp(MATCH, WRAP, Gravity.BOTTOM))
+                  overlays.addAll(listOf(back, title, audioPill, optPill, nameCol, sheet))
                   setContentView(outer)
 
                   room = LiveKit.create(applicationContext)
@@ -499,7 +564,7 @@ jobs:
                       room.localParticipant.setMicrophoneEnabled(true)
                       room.localParticipant.setCameraEnabled(video)
                       val first = room.remoteParticipants.values.firstOrNull()
-                      if (first != null) { showName(first.name, first.identity); onRemoteJoined() } else handler.postDelayed(noAnswer, 45000)
+                      if (first != null) { showName(first.name, first.identity); onRemoteJoined() } else { handler.postDelayed(unavail, 15000); handler.postDelayed(noAnswer, 25000) }
                   }
               }
           }
@@ -547,6 +612,7 @@ jobs:
               @JavascriptInterface public void setVideo(boolean on) { videoOn = on; }
               @JavascriptInterface public void setCallAudio(boolean on, boolean speaker) { final boolean o = on, s = speaker; runOnUiThread(() -> callAudio(o, s)); }
               @JavascriptInterface public void keepAlive(boolean on) { keepWeb = on; }
+              @JavascriptInterface public void liveEvent(String ev) { runOnUiThread(() -> { LiveCallActivity a = LiveCallActivity.current; if (a != null) a.onWebEvent(ev); }); }
               @JavascriptInterface public void endLive() { runOnUiThread(() -> { LiveCallActivity a = LiveCallActivity.current; if (a != null) a.finishLive(); }); }
               @JavascriptInterface public void enterPip() { runOnUiThread(() -> goPip()); }
               @JavascriptInterface public void setChat(String id) { currentChat = id == null ? "" : id; }
