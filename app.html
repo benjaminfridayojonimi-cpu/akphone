@@ -2044,7 +2044,7 @@ html[data-theme=light] #akad{--b:#f4f7f5;--c:#fff;--t:#14241c;--l:#cfded5;--m:#5
       <label class="field"><svg><use href="#i-mail"/></svg><input id="sEmail" type="email" inputmode="email" autocapitalize="none" placeholder="Email address" aria-label="Email address" autocomplete="email" enterkeyhint="next"></label>
       <div class="msg" role="alert"></div>
     </form></div>
-    <div class="bottom"><button class="round go" form="sef" aria-label="Next"><svg><use href="#i-arrow"/></svg></button></div>
+    <div class="bottom" style="justify-content:space-between"><button type="button" class="pill" id="toSignin">Sign in</button><button class="round go" form="sef" aria-label="Next"><svg><use href="#i-arrow"/></svg></button></div>
   </section>
 
   <section class="view" id="v-first">
@@ -2567,6 +2567,7 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
   $("ef").addEventListener("submit", function (e) {
     e.preventDefault(); if (!validEmail(emailIn.value.trim())) return say($("ef"), "Enter a valid email address."); emailNext();
   });
+  $("toSignin").onclick = function () { flow.needEmail = false; flow.type = ""; flow.existing = false; flow.verified = false; go("email"); };
   $("toSignup").onclick = function () {
     var v = emailIn.value.trim().toLowerCase();
     flow.email = validEmail(v) ? v : ""; flow.needEmail = !flow.email;
@@ -3892,11 +3893,11 @@ $("storyFile").addEventListener("change", function () {
   function showGroupTyping() {
     var now = Date.now(), names = [];
     Object.keys(gTyp.users).forEach(function (k) { if (gTyp.users[k].until > now) names.push(gTyp.users[k].name); else delete gTyp.users[k]; });
-    var on = names.length > 0 && !!(peer && peer.isGroup);
+    var on = names.length > 0 && !!(peer && peer.isGroup), sc0 = $("msgs"), nb0 = sc0.scrollHeight - sc0.scrollTop - sc0.clientHeight < 90;
     $("tbub").hidden = !on;
     var lab = $("tlab"); lab.hidden = !on;
     lab.textContent = !on ? "" : (names.length === 1 ? names[0] + " is typing" : names.length + " people are typing");
-    if (on) { var sc = $("msgs"); sc.scrollTop = sc.scrollHeight; clearTimeout(gTyp.t); gTyp.t = setTimeout(showGroupTyping, 3100); }
+    if (on) { if (nb0) { sc0.scrollTop = sc0.scrollHeight; requestAnimationFrame(function () { sc0.scrollTop = sc0.scrollHeight; }); } clearTimeout(gTyp.t); gTyp.t = setTimeout(showGroupTyping, 3100); }
   }
   function sendGroupTyping() {
     var c = peer && gChans[peer.id]; if (!c || !c.ready || !me) return;
@@ -3904,9 +3905,9 @@ $("storyFile").addEventListener("change", function () {
     try { c.ch.send({ type: "broadcast", event: "typing", payload: { from: me.id, name: nm(me) } }); } catch (e) {}
   }
   function refreshTyping() { if (peer && peer.isGroup) return;
-    var on = !!(peer && !peer.isGroup && isTyping(peer.id));
+    var on = !!(peer && !peer.isGroup && isTyping(peer.id)), s = $("msgs"), nb = s.scrollHeight - s.scrollTop - s.clientHeight < 90;
     $("tbub").hidden = !on; $("tlab").hidden = !on || !typeRec[peer.id]; $("tlab").textContent = on && typeRec[peer.id] ? "recording audio…" : "";
-    if (on) { var s = $("msgs"); s.scrollTop = s.scrollHeight; }
+    if (on && nb) { s.scrollTop = s.scrollHeight; requestAnimationFrame(function () { s.scrollTop = s.scrollHeight; }); }
   }
   function redrawChatsIfShown() { if (!$("main").hidden && tab === "chats") drawChats(); }
   function onTyping(id, rec) {
@@ -5279,7 +5280,7 @@ $("storyFile").addEventListener("change", function () {
       if (call) return; if (PREVIEW || OFFLINE || !sb || navigator.onLine === false) return lowData(name(ids[0]), v);
       if (!navigator.mediaDevices || !window.RTCPeerConnection) return alert("This browser cannot make calls.");
       prime(); ids = ids.slice(0, 5); call = { id: String(Date.now()) + Math.random().toString(36).slice(2), video: v, members: ids.slice(), pcs: {} };
-      if (v) { call.live = true; ids.forEach(ring1); akOpenLive(call.id); call = null; return; }
+      if (v) { call.live = true; save([{ ids: ids, video: true, dir: "out", at: new Date().toISOString() }].concat(load())); ids.forEach(ring1); akOpenLive(call.id); call = null; return; }
       save([{ ids: ids, video: v, dir: "out", at: new Date().toISOString() }].concat(load())); screen(); netProbe().then(function (ok) { if (ok || !call || call.incoming || call.since) return; var lb = name(call.members[0]), lv = call.video; clearTimeout(call.ut); end(null); lowData(lb, lv, 2000); });
       Promise.all([media(), loadIce()]).then(function () { ids.forEach(ring1); call.rt = setInterval(function () { if (!call || call.incoming || call.since) return; call.members.forEach(function (i) { if (!call.pcs[i]) sig(i, "ring", { video: call.video, members: [me.id].concat(call.members) }); }); }, 4000); screen(); call.ut = setTimeout(unavailable, 15000); call.timer = setTimeout(function () { if (call && !call.since) { if (call.ringing) noResponse(); else end(null, "No answer"); } }, 25000); }).catch(function () { end(null); alert("Please allow the microphone (and camera) to make calls."); });
     }
@@ -6755,6 +6756,16 @@ $("storyFile").addEventListener("change", function () {
   $("pickImg").onchange = function () { takeFile(this); }; $("pickVid").onchange = function () { takeFile(this, "video"); }; $("pickAud").onchange = function () { takeFile(this, "voice"); };
   $("msgs").addEventListener("scroll", function () { var b = $("msgs"); $("down").hidden = b.scrollHeight - b.scrollTop - b.clientHeight < 160; });
   $("down").onclick = function () { $("msgs").scrollTop = $("msgs").scrollHeight; };
+  (function () {
+    var box = $("msgs"), stick = true;
+    function near() { return box.scrollHeight - box.scrollTop - box.clientHeight < 90; }
+    box.addEventListener("scroll", function () { stick = near(); });
+    function follow() { if ($("room").hidden || (!stick && !near())) return; box.scrollTop = box.scrollHeight; }
+    function burst() { follow(); [80, 200, 400, 700].forEach(function (ms) { setTimeout(follow, ms); }); }
+    $("text").addEventListener("focus", burst);
+    window.addEventListener("resize", follow);
+    if (window.visualViewport) visualViewport.addEventListener("resize", follow);
+  })();
   $("back").addEventListener("click", function () { if (vr) vr.stop(false); });
 
   /* ---------- chat theme: wallpaper and bubble colour, saved per account on this device ---------- */
