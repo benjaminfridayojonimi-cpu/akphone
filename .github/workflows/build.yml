@@ -167,6 +167,22 @@ jobs:
               }
               private var started = false
               private var remoteVideo = false
+              private var remoteCam: VideoTrack? = null
+              private var remoteScreen: VideoTrack? = null
+              private var shownRemote: VideoTrack? = null
+              private var remoteCamMuted = false
+              private var wentBackground = false
+              /* The big picture shows the other person's screen share when they have one, otherwise their camera. Only one track is drawn at a time. */
+              private fun showRemote() {
+                  val want = remoteScreen ?: remoteCam
+                  if (want !== shownRemote) {
+                      shownRemote?.removeRenderer(remoteView)
+                      shownRemote = want
+                      want?.addRenderer(remoteView)
+                  }
+                  remoteVideo = want != null
+                  offText.visibility = if (want == null || (want === remoteCam && remoteCamMuted)) View.VISIBLE else View.GONE
+              }
               private var tts: android.speech.tts.TextToSpeech? = null
               private val camCheck = Runnable { if (!remoteVideo) offText.visibility = View.VISIBLE }
               private var ringing = false
@@ -356,6 +372,16 @@ jobs:
                   }
               }
 
+              override fun onStop() { super.onStop(); wentBackground = true }
+              override fun onStart() {
+                  super.onStart()
+                  if (!wentBackground || !::room.isInitialized) return
+                  wentBackground = false
+                  try { shownRemote?.let { it.removeRenderer(remoteView); it.addRenderer(remoteView) } } catch (e: Throwable) { }
+                  lifecycleScope.launch {
+                      try { if (camOn) { room.localParticipant.setCameraEnabled(false); room.localParticipant.setCameraEnabled(true) } } catch (e: Throwable) { }
+                  }
+              }
               override fun onDestroy() {
                   if (current === this) current = null
                   handler.removeCallbacks(tick)
@@ -541,16 +567,23 @@ jobs:
                               if (event is RoomEvent.TrackSubscribed) {
                                   val track = event.track
                                   if (track is VideoTrack) {
-                                      track.addRenderer(remoteView)
-                                      remoteVideo = true
-                                      offText.visibility = View.GONE
+                                      if (event.publication.source == Track.Source.SCREEN_SHARE) remoteScreen = track else { remoteCam = track; remoteCamMuted = false }
+                                      showRemote()
                                   }
                               } else if (event is RoomEvent.TrackUnsubscribed) {
-                                  if (event.track is VideoTrack) offText.visibility = View.VISIBLE
+                                  val track = event.track
+                                  if (track is VideoTrack) {
+                                      if (remoteScreen === track) remoteScreen = null
+                                      if (remoteCam === track) remoteCam = null
+                                      showRemote()
+                                  }
                               } else if (event is RoomEvent.TrackMuted) {
-                                  if (event.publication.kind == Track.Kind.VIDEO && event.participant != room.localParticipant) offText.visibility = View.VISIBLE
+                                  if (event.publication.kind == Track.Kind.VIDEO && event.participant != room.localParticipant && event.publication.source == Track.Source.CAMERA) { remoteCamMuted = true; showRemote() }
                               } else if (event is RoomEvent.TrackUnmuted) {
-                                  if (event.publication.kind == Track.Kind.VIDEO && event.participant != room.localParticipant) offText.visibility = View.GONE
+                                  if (event.publication.kind == Track.Kind.VIDEO && event.participant != room.localParticipant && event.publication.source == Track.Source.CAMERA) { remoteCamMuted = false; showRemote() }
+                              } else if (event is RoomEvent.ParticipantDisconnected) {
+                                  /* the other person left (for example by switching to audio): close this video room too */
+                                  if (room.remoteParticipants.isEmpty()) { lifecycleScope.launch { try { room.disconnect() } catch (e: Throwable) { }; finish() } }
                               } else if (event is RoomEvent.ParticipantConnected) {
                                   showName(event.participant.name, event.participant.identity)
                                   onRemoteJoined()
@@ -561,8 +594,8 @@ jobs:
                           }
                       }
                       room.connect(url, token)
-                      room.localParticipant.setMicrophoneEnabled(true)
-                      room.localParticipant.setCameraEnabled(video)
+                      launch { try { room.localParticipant.setMicrophoneEnabled(true) } catch (e: Throwable) { } }
+                      launch { try { room.localParticipant.setCameraEnabled(video) } catch (e: Throwable) { } }
                       val first = room.remoteParticipants.values.firstOrNull()
                       if (first != null) { showName(first.name, first.identity); onRemoteJoined() } else { handler.postDelayed(unavail, 15000); handler.postDelayed(noAnswer, 25000) }
                   }
@@ -608,6 +641,7 @@ jobs:
             public static volatile String currentChat = "";
             public static volatile MainActivity inst;
             private volatile boolean keepWeb = false;
+            private boolean created = false;
             public class AKBridge {
               @JavascriptInterface public void setVideo(boolean on) { videoOn = on; }
               @JavascriptInterface public void setCallAudio(boolean on, boolean speaker) { final boolean o = on, s = speaker; runOnUiThread(() -> callAudio(o, s)); }
@@ -725,7 +759,7 @@ jobs:
               try { getBridge().getWebView().evaluateJavascript("window.akPip&&window.akPip(" + inPip + ")", null); } catch (Exception e) { }
             }
             private void handleCall(Intent i) {
-              try { String ch = i == null ? null : i.getStringExtra("akchat"); if (ch != null && ch.matches("[A-Za-z0-9-]+")) { i.removeExtra("akchat"); getBridge().getWebView().postDelayed(() -> getBridge().getWebView().evaluateJavascript("location.search='?app=phone&chat=" + ch + "'", null), 1500); } } catch (Exception e) { }
+              try { String ch = i == null ? null : i.getStringExtra("akchat"); if (ch != null && ch.matches("[A-Za-z0-9-]+")) { i.removeExtra("akchat"); getBridge().getWebView().postDelayed(() -> getBridge().getWebView().evaluateJavascript("window.akOpenChat?window.akOpenChat('" + ch + "'):(location.search='?app=phone&chat=" + ch + "')", null), created ? 250 : 1500); } } catch (Exception e) { }
               try {
                 if (i != null && i.getBooleanExtra("akcall", false)) {
                   if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true); }
@@ -777,6 +811,7 @@ jobs:
               inst = this;
               try { getBridge().getWebView().addJavascriptInterface(new AKBridge(), "AKNative"); } catch (Exception e) { }
               handleCall(getIntent());
+              created = true;
               try { if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[] { "android.permission.POST_NOTIFICATIONS" }, 77); } catch (Exception e) { }
               try {
                 com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task -> {
@@ -1092,8 +1127,6 @@ jobs:
             }
           }
           JAVA
-      - name: Add share target
-        run: python3 patch_share.py
       - run: npx cap sync android
       - name: Set app icon
         run: |
