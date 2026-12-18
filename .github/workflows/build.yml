@@ -133,6 +133,43 @@ jobs:
               private var spkOn = false
               private var secs = 0
               private val handler = Handler(Looper.getMainLooper())
+              private var started = false
+              private var remoteVideo = false
+              private var tts: android.speech.tts.TextToSpeech? = null
+              private val camCheck = Runnable { if (!remoteVideo) offText.visibility = View.VISIBLE }
+              private val noAnswer = Runnable {
+                  if (!started) {
+                      nameView.text = "Not reachable"
+                      speakNotReachable()
+                  }
+              }
+              private fun startTimer() {
+                  if (started) return
+                  started = true
+                  timerView.visibility = View.VISIBLE
+                  handler.postDelayed(tick, 1000)
+              }
+              private fun onRemoteJoined() {
+                  handler.removeCallbacks(noAnswer)
+                  startTimer()
+                  handler.postDelayed(camCheck, 4000)
+              }
+              private fun speakNotReachable() {
+                  tts = android.speech.tts.TextToSpeech(applicationContext) { st ->
+                      if (st == android.speech.tts.TextToSpeech.SUCCESS) {
+                          tts?.language = java.util.Locale.getDefault()
+                          tts?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                              override fun onStart(u: String?) { }
+                              override fun onError(u: String?) { runOnUiThread { finishLive() } }
+                              override fun onDone(u: String?) { runOnUiThread { finishLive() } }
+                          })
+                          tts?.speak("The person you are trying to call is not reachable", android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "nr")
+                      } else {
+                          handler.postDelayed({ finishLive() }, 2500)
+                      }
+                  }
+              }
+
               private val tick = object : Runnable {
                   override fun run() {
                       secs++
@@ -163,7 +200,7 @@ jobs:
               private fun paint(btn: ImageView, active: Boolean) {
                   val bg = GradientDrawable()
                   bg.shape = GradientDrawable.OVAL
-                  bg.setColor(if (active) Color.WHITE else Color.parseColor("#1D2025"))
+                  bg.setColor(if (active) Color.WHITE else Color.parseColor("#66000000"))
                   btn.background = bg
                   btn.setColorFilter(if (active) Color.BLACK else Color.WHITE)
               }
@@ -177,7 +214,7 @@ jobs:
                   t.setPadding(dp(14), dp(9), dp(14), dp(9))
                   val g = GradientDrawable()
                   g.cornerRadius = dp(22).toFloat()
-                  g.setColor(Color.parseColor("#1D2025"))
+                  g.setColor(Color.parseColor("#66000000"))
                   t.background = g
                   return t
               }
@@ -199,6 +236,7 @@ jobs:
                   cap.textSize = 11f
                   cap.setTextColor(Color.parseColor("#DDDDDD"))
                   cap.gravity = Gravity.CENTER
+                  cap.setShadowLayer(6f, 0f, 2f, Color.BLACK)
                   cap.setPadding(0, dp(6), 0, 0)
                   col.addView(cap)
                   return col
@@ -260,11 +298,16 @@ jobs:
               override fun onDestroy() {
                   if (current === this) current = null
                   handler.removeCallbacks(tick)
+                  handler.removeCallbacks(noAnswer)
+                  handler.removeCallbacks(camCheck)
+                  try { tts?.stop(); tts?.shutdown() } catch (e: Throwable) { }
                   super.onDestroy()
               }
 
               override fun onCreate(savedInstanceState: Bundle?) {
+                  supportRequestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
                   super.onCreate(savedInstanceState)
+                  supportActionBar?.hide()
                   current = this
                   val url = intent.getStringExtra("url") ?: ""
                   val video = intent.getBooleanExtra("video", true)
@@ -299,6 +342,7 @@ jobs:
                   offText.text = "Camera off"
                   offText.textSize = 18f
                   offText.setTextColor(Color.parseColor("#DDDDDD"))
+                  offText.visibility = View.GONE
                   content.addView(offText, lp(WRAP, WRAP, Gravity.CENTER))
 
                   val back = ImageView(this)
@@ -307,7 +351,7 @@ jobs:
                   back.setPadding(dp(10), dp(10), dp(10), dp(10))
                   val backBg = GradientDrawable()
                   backBg.shape = GradientDrawable.OVAL
-                  backBg.setColor(Color.parseColor("#1D2025"))
+                  backBg.setColor(Color.parseColor("#66000000"))
                   back.background = backBg
                   back.setOnClickListener { moveTaskToBack(true) }
                   content.addView(back, lp(dp(44), dp(44), Gravity.TOP or Gravity.START, dp(12), dp(12)))
@@ -316,6 +360,7 @@ jobs:
                   title.text = "AK Phone"
                   title.setTextColor(Color.WHITE)
                   title.textSize = 16f
+                  title.setShadowLayer(6f, 0f, 2f, Color.BLACK)
                   content.addView(title, lp(WRAP, WRAP, Gravity.TOP or Gravity.CENTER_HORIZONTAL, 0, dp(23)))
 
                   audioPill = pill("Switch to audio")
@@ -334,12 +379,15 @@ jobs:
                   nameView.setTextColor(Color.WHITE)
                   nameView.textSize = 30f
                   nameView.gravity = Gravity.CENTER
+                  nameView.setShadowLayer(8f, 0f, 2f, Color.BLACK)
                   nameCol.addView(nameView)
                   timerView = TextView(this)
                   timerView.text = "00:00"
                   timerView.setTextColor(Color.parseColor("#DDDDDD"))
                   timerView.textSize = 14f
+                  timerView.visibility = View.GONE
                   timerView.gravity = Gravity.CENTER
+                  timerView.setShadowLayer(6f, 0f, 2f, Color.BLACK)
                   nameCol.addView(timerView)
                   content.addView(nameCol, lp(WRAP, WRAP, Gravity.TOP or Gravity.CENTER_HORIZONTAL, 0, dp(52)))
 
@@ -361,7 +409,7 @@ jobs:
                   val r = dp(28).toFloat()
                   val sheetBg = GradientDrawable()
                   sheetBg.cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
-                  sheetBg.setColor(Color.parseColor("#000000"))
+                  sheetBg.setColor(Color.TRANSPARENT)
                   sheet.background = sheetBg
                   sheet.setPadding(dp(8), dp(18), dp(8), dp(18))
 
@@ -429,6 +477,7 @@ jobs:
                                   val track = event.track
                                   if (track is VideoTrack) {
                                       track.addRenderer(remoteView)
+                                      remoteVideo = true
                                       offText.visibility = View.GONE
                                   }
                               } else if (event is RoomEvent.TrackUnsubscribed) {
@@ -439,6 +488,7 @@ jobs:
                                   if (event.publication.kind == Track.Kind.VIDEO && event.participant != room.localParticipant) offText.visibility = View.GONE
                               } else if (event is RoomEvent.ParticipantConnected) {
                                   showName(event.participant.name, event.participant.identity)
+                                  onRemoteJoined()
                               } else if (event is RoomEvent.TrackPublished) {
                                   val t = event.publication.track
                                   if (t is VideoTrack && event.publication.source == Track.Source.CAMERA) t.addRenderer(localView)
@@ -448,9 +498,8 @@ jobs:
                       room.connect(url, token)
                       room.localParticipant.setMicrophoneEnabled(true)
                       room.localParticipant.setCameraEnabled(video)
-                      handler.postDelayed(tick, 1000)
                       val first = room.remoteParticipants.values.firstOrNull()
-                      if (first != null) showName(first.name, first.identity)
+                      if (first != null) { showName(first.name, first.identity); onRemoteJoined() } else handler.postDelayed(noAnswer, 45000)
                   }
               }
           }
