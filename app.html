@@ -4292,7 +4292,39 @@ $("storyFile").addEventListener("change", function () {
       openTab("chats"); openRoom(p); setTimeout(function () { try { $("text").focus(); } catch (e) {} }, 350);
     }).catch(function () {});
   }
-  function deepLink() { if (pendingChat) { var id = pendingChat; pendingChat = null; setTimeout(function () { openChatFor(id); }, 400); } }
+  /* ---------- receive shares from other apps (Web Share Target) ---------- */
+  var pendingShare = null;
+  try {
+    var _sp = new URLSearchParams(location.search);
+    if (_sp.has("sh_t") || _sp.has("sh_x") || _sp.has("sh_u")) {
+      var _t = (_sp.get("sh_t") || "").trim(), _x = (_sp.get("sh_x") || "").trim(), _u = (_sp.get("sh_u") || "").trim();
+      var _parts = []; if (_x) _parts.push(_x); else if (_t) _parts.push(_t);
+      if (_u && _x.indexOf(_u) < 0) _parts.push(_u);
+      pendingShare = _parts.join("\n").slice(0, 4000) || null;
+      if (pendingShare) { try { sessionStorage.setItem("ak_pending_share", pendingShare); } catch (e) {} }
+      history.replaceState(null, "", location.pathname + "?app=phone");
+    } else { try { pendingShare = sessionStorage.getItem("ak_pending_share") || null; } catch (e) {} }
+  } catch (e) {}
+  function shareIn() {
+    var text = pendingShare; if (!text || !me) return; pendingShare = null;
+    try { sessionStorage.removeItem("ak_pending_share"); } catch (e) {}
+    var ids = {};
+    Object.keys(contacts).concat(chats.map(function (c) { return c.peer; })).forEach(function (i) { if (people[i]) ids[i] = people[i]; });
+    gMine().forEach(function (g) { if (gCan(g, "post")) ids[g.id] = gPeer(g); });
+    var had = layerOpen; layerOpen = false; try { _closeAll(); } catch (e) {} layerOpen = had;
+    sheet("s-fwd"); var box = $("fwdList"); box.textContent = "";
+    try { $("s-fwd").querySelector("h2").textContent = "Share to"; } catch (e) {}
+    var pre = el("div", "item"), pi = el("div", "info"); pi.append(el("small", null, "Shared content"), el("div", "wrap", text)); pre.appendChild(pi); box.appendChild(pre);
+    Object.keys(ids).forEach(function (i) { var p = ids[i], w = el("label", "item"), c = el("input"), n = el("div", "info"); c.type = "checkbox"; c.value = i; c.style.cssText = "width:20px;height:20px"; n.append(el("b", null, nm(p)), el("small", null, "@" + p.username)); w.append(avatar(p), n, c); box.appendChild(w); });
+    $("fwdGo").disabled = false;
+    $("fwdGo").onclick = function () {
+      var to = [].map.call(box.querySelectorAll("input:checked"), function (c) { return c.value; }); if (!to.length) return warn("Choose at least one person.");
+      $("fwdGo").disabled = true; var job = Promise.resolve();
+      to.forEach(function (t) { job = job.then(function () { return msgIns({ recipient: t, body: text }).then(must); }); });
+      job.then(function () { closeAll(); toast("Sent."); drawnSig = ""; if (peer) return loadRoom(true); }).then(loadChats).then(drawChats).then(function () { try { $("s-fwd").querySelector("h2").textContent = "Forward to"; } catch (e) {} }).catch(function (e) { $("fwdGo").disabled = false; oops(e); });
+    };
+  }
+  function deepLink() { if (pendingChat) { var id = pendingChat; pendingChat = null; setTimeout(function () { openChatFor(id); }, 400); } if (pendingShare) setTimeout(shareIn, 700); }
   if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function (e) { if (e.data && e.data.type === "open-chat") openChatFor(e.data.id); });
   setInterval(function () { try { if (window.AKNative && AKNative.setChat) AKNative.setChat(peer && peer.id ? String(peer.id) : ""); } catch (e) {} }, 1000);
   var lkLoading = null;
