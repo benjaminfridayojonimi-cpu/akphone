@@ -4324,7 +4324,10 @@ $("storyFile").addEventListener("change", function () {
       job.then(function () { closeAll(); toast("Sent."); drawnSig = ""; if (peer) return loadRoom(true); }).then(loadChats).then(drawChats).then(function () { try { $("s-fwd").querySelector("h2").textContent = "Forward to"; } catch (e) {} }).catch(function (e) { $("fwdGo").disabled = false; oops(e); });
     };
   }
-  function deepLink() { if (pendingChat) { var id = pendingChat; pendingChat = null; setTimeout(function () { openChatFor(id); }, 400); } if (pendingShare) setTimeout(shareIn, 700); }
+  /* Android app: text shared from other apps is handed over by the native side */
+  function nativeShare() { try { var c = window.AKNative && AKNative.consumeShare && AKNative.consumeShare(); if (c) pendingShare = String(c).slice(0, 4000); } catch (e) {} }
+  window.akShareCheck = function () { nativeShare(); if (pendingShare && me) shareIn(); };
+  function deepLink() { if (pendingChat) { var id = pendingChat; pendingChat = null; setTimeout(function () { openChatFor(id); }, 400); } nativeShare(); if (pendingShare) setTimeout(shareIn, 700); }
   if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function (e) { if (e.data && e.data.type === "open-chat") openChatFor(e.data.id); });
   setInterval(function () { try { if (window.AKNative && AKNative.setChat) AKNative.setChat(peer && peer.id ? String(peer.id) : ""); } catch (e) {} }, 1000);
   var lkLoading = null;
