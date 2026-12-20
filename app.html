@@ -1753,6 +1753,30 @@ window.find=function(msg){
   maybe.sort(function(a,b){return b[0]-a[0]});
   return ['Did you mean:\n'+maybe.slice(0,3).map(function(m){return '- '+m[1]}).join('\n')+'\nPlease type one of them.'];
 };
+
+var LIB=null;
+fetch('https://benjaminfridayojonimi-cpu.github.io/ak-ai/library-index.json',{cache:'no-cache'}).then(function(r){return r.json()}).then(function(j){LIB=j.p}).catch(function(){});
+function libSearch(msg){
+  if(!LIB) return [];
+  var k=[...key(msg)].filter(function(w){return w.length>2});
+  if(!k.length) return [];
+  var sc=[];
+  LIB.forEach(function(p){
+    var t=p.t.toLowerCase();
+    var hit=k.filter(function(w){return t.indexOf(w)>-1}).length;
+    if(hit>0) sc.push([hit/k.length,p]);
+  });
+  sc.sort(function(a,b){return b[0]-a[0]});
+  return sc.slice(0,3).map(function(x){return '📖 '+x[1].s+':\n'+x[1].t});
+}
+var oldFind=window.find;
+window.find=function(msg){
+  var r=oldFind(msg);
+  if(r&&!(r.length===1&&/^Did you mean/.test(r[0]))) return r;
+  var h=libSearch(msg);
+  return h.length?h:r;
+};
+
 <\/script>
 <script>
 (function(){
