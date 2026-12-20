@@ -1,0 +1,53 @@
+name: Patch AI search
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch app.html
+        run: |
+          python3 - <<'PY'
+          s = open("app.html", encoding="utf-8").read()
+          if "function libSearch" in s:
+              print("already patched")
+              raise SystemExit
+          code = r"""
+          var LIB=null;
+          fetch('https://benjaminfridayojonimi-cpu.github.io/ak-ai/library-index.json',{cache:'no-cache'}).then(function(r){return r.json()}).then(function(j){LIB=j.p}).catch(function(){});
+          function libSearch(msg){
+            if(!LIB) return [];
+            var k=[...key(msg)].filter(function(w){return w.length>2});
+            if(!k.length) return [];
+            var sc=[];
+            LIB.forEach(function(p){
+              var t=p.t.toLowerCase();
+              var hit=k.filter(function(w){return t.indexOf(w)>-1}).length;
+              if(hit>0) sc.push([hit/k.length,p]);
+            });
+            sc.sort(function(a,b){return b[0]-a[0]});
+            return sc.slice(0,3).map(function(x){return '📖 '+x[1].s+':\n'+x[1].t});
+          }
+          var oldFind=window.find;
+          window.find=function(msg){
+            var r=oldFind(msg);
+            if(r&&!(r.length===1&&/^Did you mean/.test(r[0]))) return r;
+            var h=libSearch(msg);
+            return h.length?h:r;
+          };
+          """
+          a = s.index("Please type one of them.")
+          b = s.index("};", a) + 2
+          s = s[:b] + "\n" + code + s[b:]
+          open("app.html", "w", encoding="utf-8").write(s)
+          print("patched")
+          PY
+      - name: Save
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add app.html
+          git diff --cached --quiet || (git commit -m "Add library search to AI" && git push)
