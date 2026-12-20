@@ -5473,7 +5473,7 @@ $("storyFile").addEventListener("change", function () {
       if (chip === "Contacts" && view === "home") { fav.style.display = "none"; chips.style.display = "none"; }
       if (chatOn && view === "home" && !picks && chip !== "Contacts") { fav.style.display = chips.style.display = box.style.display = "none";
         var cfr = el("div", "akrow akchips akcf"); cfr.style.overflowX = "hidden";
-        [["all", "All"], ["fav", "Favourites"], ["unread", "Unread"], ["group", "Groups"], ["blocked", "Blocked"], ["plus", "+"]].forEach(function (f) { cfr.appendChild(btn("chip" + (cf === f[0] ? " on" : ""), f[1], function () { cf = f[0]; draw(); })); });
+        [["all", "All"], ["fav", "Favourites"], ["unread", "Unread"], ["group", "Groups"], ["blocked", "Blocked"]].forEach(function (f) { cfr.appendChild(btn("chip" + (cf === f[0] ? " on" : ""), f[1], function () { cf = f[0]; draw(); })); });
         cfr.style.overflowX = "auto"; setTimeout(function () { var on = cfr.querySelector(".on"); if (on) cfr.scrollLeft = on.offsetLeft - (cfr.clientWidth - on.offsetWidth) / 2; }, 0);
         cfr.style.flex = "none"; window.akChipRow = cfr; chatEl.hidden = false; P.insertBefore(chatEl, box); chatEl.style.cssText = "flex:1 1 0!important;height:0!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain;padding-bottom:90px!important"; fabs.forEach(function (f) { f.hidden = false; P.appendChild(f); }); setTimeout(drawChats, 0); }
       var finder = null; addBtn = null;
