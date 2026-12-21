@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AK App Builder</title>
+<style>
+body{margin:0;font-family:sans-serif;background:#0b0f14;color:#fff}
+header{padding:14px;text-align:center;font-weight:bold;font-size:18px}
+nav{display:flex;border-bottom:1px solid #223}
+nav button{flex:1;padding:14px;background:none;border:0;color:#9ab;font-size:16px}
+nav button.on{color:#fff;border-bottom:3px solid #4da3ff}
+section{display:none;padding:16px}
+section.on{display:block}
+textarea{width:100%;box-sizing:border-box;height:110px;border-radius:10px;border:1px solid #345;background:#121a24;color:#fff;padding:10px;font-size:16px}
+.go{width:100%;margin-top:10px;padding:14px;border:0;border-radius:10px;background:#345;color:#789;font-size:16px;font-weight:bold}
+.lock{margin-top:10px;color:#fc6;font-size:14px}
+.card{background:#121a24;border-radius:12px;padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 6px}
+.card p{margin:0 0 10px;color:#9ab;font-size:14px}
+.card button{padding:10px 16px;border:0;border-radius:8px;background:#2ecc71;font-weight:bold}
+</style></head><body>
+<header>AK App Builder</header>
+<nav>
+<button id="t1" class="on">AI Builder</button>
+<button id="t2">App Shop</button>
+</nav>
+<section id="p1" class="on">
+<textarea disabled placeholder="Describe the app you want..."></textarea>
+<button class="go" disabled>Build</button>
+<div class="lock">🔒 Buy a plan to use the AI builder.</div>
+</section>
+<section id="p2">
+<div class="card"><h3>Chat App</h3><p>A simple chat app with login.</p><button>Buy</button></div>
+<div class="card"><h3>Shop App</h3><p>Sell products online.</p><button>Buy</button></div>
+<div class="card"><h3>Booking App</h3><p>Let people book a time.</p><button>Buy</button></div>
+</section>
+<script>
+function show(n){
+document.getElementById('p1').className=n==1?'on':'';
+document.getElementById('p2').className=n==2?'on':'';
+document.getElementById('t1').className=n==1?'on':'';
+document.getElementById('t2').className=n==2?'on':'';
+}
+document.getElementById('t1').onclick=function(){show(1)};
+document.getElementById('t2').onclick=function(){show(2)};
+</script>
+</body></html>
