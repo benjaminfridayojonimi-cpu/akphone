@@ -9760,16 +9760,25 @@ html body :is(.sheet,#room) header :is(h2,h3,b,span,small,button):not(#_a):not(#
   window.akYtActions=function(id,own){
     var wrap=el("div"),row=el("div"),note=el("small");wrap.className="akYtAct";wrap.append(row,note);
     function say(t){note.textContent=t}
+    var key=null,touched=false;
+    function load(){var m;try{m=JSON.parse(localStorage.getItem(key))}catch(e){}return m||{r:{},s:{}}}
+    function keep(change){if(!key)return;var m=load();change(m);try{localStorage.setItem(key,JSON.stringify(m))}catch(e){}}
+    /* Teal and bold when on; inline so no theme rule can dim it */
+    function paint(b,on,text){
+      b.akOn=on;b.textContent=text;b.disabled=false;
+      [["background","#14B8A6"],["color","#000"],["font-weight","700"],["opacity","1"],["border-color","#14B8A6"]].forEach(function(x){if(on)b.style.setProperty(x[0],x[1],"important");else b.style.removeProperty(x[0])});
+    }
     function button(label,doneLabel,run){
       var b=el("button",label);b.type="button";row.appendChild(b);
       b.onclick=function(){
+        if(b.akOn)return;
         var c=window.akSb&&window.akSb();if(!c){say("Sign in first.");return}
-        b.disabled=true;say("");
+        touched=true;b.disabled=true;say("");
         c.auth.getSession().then(function(r){
           var u=r.data.session&&r.data.session.user;if(!u)throw new Error("Sign in first.");
           return token(u.id,/youtube\.force-ssl/).then(function(t){
             if(!t){say("Allow AKPhone to do this on your YouTube account, then tap the button again."+(native()&&nativeError?" ("+nativeError+")":""));if(!wrap.querySelector(".akAllow")){var a=el("button","\u25B6 Allow YouTube");a.type="button";a.className="akAllow";a.onclick=function(){allow(say)};wrap.appendChild(a)}b.disabled=false;return}
-            return run(t).then(function(){b.textContent=doneLabel;say("");var a=wrap.querySelector(".akAllow");if(a)a.remove()});
+            return run(t).then(function(){if(doneLabel.indexOf("Disliked")<0)paint(b,true,doneLabel);else b.textContent=doneLabel;say("");var a=wrap.querySelector(".akAllow");if(a)a.remove()});
           });
         }).catch(function(e){b.disabled=false;say((e&&e.message)||"Did not work. Check your data.")});
       };
@@ -9777,15 +9786,39 @@ html body :is(.sheet,#room) header :is(h2,h3,b,span,small,button):not(#_a):not(#
     }
     function call(t,path,body){return fetch("https://www.googleapis.com/youtube/v3/"+path,{method:"POST",headers:{Authorization:"Bearer "+t,"Content-Type":"application/json"},body:body&&JSON.stringify(body)}).then(function(r){if(r.ok)return;return r.json().then(function(j){throw new Error(j.error.message.replace(/<[^>]*>/g,""))})})}
     var up,down;
-    function rate(kind,other,label){return function(t){return call(t,"videos/rate?rating="+kind+"&id="+encodeURIComponent(id)).then(function(){var o=other();o.disabled=false;o.textContent=label})}}
+    function rate(kind,other,label){return function(t){return call(t,"videos/rate?rating="+kind+"&id="+encodeURIComponent(id)).then(function(){var o=other();paint(o,false,label);keep(function(m){m.r[id]=kind})})}}
     up=button("\uD83D\uDC4D Like","\uD83D\uDC4D Liked",rate("like",function(){return down},"\uD83D\uDC4E Dislike"));
     down=button("\uD83D\uDC4E Dislike","\uD83D\uDC4E Disliked",rate("dislike",function(){return up},"\uD83D\uDC4D Like"));
-    if(!own)button("Subscribe","Subscribed",function(t){
+    var subB=null;
+    if(!own)subB=button("Subscribe","\u2713 Subscribed",function(t){
       return fetch("https://www.googleapis.com/youtube/v3/videos?part=snippet&id="+encodeURIComponent(id),{headers:{Authorization:"Bearer "+t}}).then(function(r){return r.json()}).then(function(j){
         if(j.error||!j.items||!j.items[0])throw new Error("Could not find that channel.");
-        return call(t,"subscriptions?part=snippet",{snippet:{resourceId:{kind:"youtube#channel",channelId:j.items[0].snippet.channelId}}}).catch(function(e){if(!/already/i.test(e.message))throw e});
+        return call(t,"subscriptions?part=snippet",{snippet:{resourceId:{kind:"youtube#channel",channelId:j.items[0].snippet.channelId}}}).catch(function(e){if(!/already/i.test(e.message))throw e}).then(function(){keep(function(m){m.s[id]=1})});
       });
     });
+    function show(m){
+      if(m.r[id]==="like")paint(up,true,"\uD83D\uDC4D Liked");else paint(up,false,"\uD83D\uDC4D Like");
+      if(m.r[id]==="dislike"){down.textContent="\uD83D\uDC4E Disliked";down.disabled=true}
+      if(subB)paint(subB,!!m.s[id],m.s[id]?"\u2713 Subscribed":"Subscribe");
+    }
+    /* Show what was saved on this phone, then ask YouTube */
+    var sb=window.akSb&&window.akSb();
+    if(sb)sb.auth.getSession().then(function(r){
+      var u=r.data.session&&r.data.session.user;if(!u)return;
+      var g=(u.identities||[]).filter(function(i){return i.provider==="google"})[0],mail=(g&&g.identity_data&&g.identity_data.email)||"";
+      key="akYtMy:"+u.id+":"+mail;
+      if(!touched)show(load());
+      if(!mail||navigator.onLine===false)return;
+      return token(u.id,/youtube\.force-ssl/).then(function(t){
+        if(!t)return;
+        function get(path){return fetch("https://www.googleapis.com/youtube/v3/"+path,{headers:{Authorization:"Bearer "+t}}).then(function(r){if(!r.ok)throw new Error("check");return r.json()})}
+        function apply(change){if(touched)return;keep(change);show(load())}
+        get("videos/getRating?id="+encodeURIComponent(id)).then(function(j){var v=j.items&&j.items[0]&&j.items[0].rating;if(v)apply(function(m){m.r[id]=v})}).catch(function(){});
+        if(subB)get("videos?part=snippet&id="+encodeURIComponent(id)).then(function(j){
+          return get("subscriptions?part=id&mine=true&forChannelId="+encodeURIComponent(j.items[0].snippet.channelId));
+        }).then(function(j){apply(function(m){if(j.items&&j.items.length)m.s[id]=1;else delete m.s[id]})}).catch(function(){});
+      });
+    }).catch(function(){});
     return wrap;
   };
   window.akYtChoose=function(file,o,done){
@@ -9842,6 +9875,7 @@ html body :is(.sheet,#room) header :is(h2,h3,b,span,small,button):not(#_a):not(#
 #akYtFeed .av,#akYtWatch .av{width:40px;height:40px;flex:none;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center;font-weight:700}
 #akYtWatch{position:fixed;inset:0;z-index:205;overflow-y:auto;background:var(--bg);color:var(--txt);padding:env(safe-area-inset-top,0px) 0 30px}
 #akYtWatch .bk{display:block;border:0;background:none;color:inherit;font:inherit;font-weight:700;padding:14px 12px;min-height:48px}
+#akYtWatch .akPoster{display:block;width:100%;aspect-ratio:16/9;min-height:200px;object-fit:contain;background:#000}
 #akYtWatch iframe{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;display:block;width:100%;aspect-ratio:16/9;min-height:200px;border:0;background:#000}
 #akYtWatch h3{color:inherit!important;text-transform:none!important;letter-spacing:0!important;font-size:16px;margin:16px 0 0;padding:12px;border-top:4px solid var(--soft)}
 #akYtWatch .card{display:block;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0 0 8px}
@@ -9910,9 +9944,19 @@ html body article.post .phead.akVH .dots{flex:none;min-width:40px;min-height:44p
     var w=mk("div");w.id="akYtWatch";
     var back=mk("button","\u2190 Back","bk");back.type="button";back.onclick=function(){history.back()};
     var f=mk("iframe");f.referrerPolicy="strict-origin-when-cross-origin";f.allow="autoplay; encrypted-media; fullscreen";f.allowFullscreen=true;f.title=v.title;
-    f.src="https://www.youtube.com/embed/"+encodeURIComponent(v.id)+"?playsinline=1&autoplay=1";
+    /* Keep the video's picture until YouTube can be reached */
+    var pic=mk("img",null,"akPoster");pic.alt=v.title||"";pic.src=v.pic||"";
+    function start(){
+      if(!pic.isConnected)return;
+      function later(){setTimeout(start,4000)}
+      if(navigator.onLine===false)return later();
+      fetch("https://www.youtube.com/favicon.ico",{mode:"no-cors",cache:"no-store"}).then(function(){
+        if(!pic.isConnected)return;
+        f.src="https://www.youtube.com/embed/"+encodeURIComponent(v.id)+"?playsinline=1&autoplay=1";pic.replaceWith(f);
+      },later);
+    }
     var ch=mk("div",null,"ch");ch.append(mk("span",initial(v),"av"),mk("b",v.name||"YouTube"));
-    w.append(back,f,mk("h2",v.title),mk("small",day(v.published)+" \u00b7 YouTube"),ch);
+    w.append(back,pic,mk("h2",v.title),mk("small",day(v.published)+" \u00b7 YouTube"),ch);
     if(window.akYtActions){
       var act=window.akYtActions(v.id,v.uid===me),sub=act.firstChild.children[2];
       if(sub){sub.className="sub";ch.appendChild(sub)}
@@ -9931,7 +9975,7 @@ html body article.post .phead.akVH .dots{flex:none;min-width:40px;min-height:44p
     var op=mk("a","Open on YouTube");op.href=link;op.target="_blank";op.rel="noopener";
     menu.append(sh,op);ch.appendChild(dots);w.appendChild(menu);if(window.akYtActions)w.insertBefore(menu,act);
     var rel=mk("div",null,"rel");w.appendChild(rel);
-    document.body.appendChild(w);if(!old)history.pushState({ak:"ytwatch"},"");auto();more(rel,v);
+    document.body.appendChild(w);if(!old)history.pushState({ak:"ytwatch"},"");start();auto();more(rel,v);
   }
   window.addEventListener("popstate",function(e){var w=document.getElementById("akYtWatch");if(w){e.stopImmediatePropagation();w.remove()}},true);
   document.addEventListener("play",function(e){if((ytOn||document.getElementById("akYtWatch"))&&e.target.closest&&e.target.closest("#posts")){e.target.akHeld=true;e.target.pause()}},true);
