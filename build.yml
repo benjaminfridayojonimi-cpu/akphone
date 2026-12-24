@@ -1,0 +1,1187 @@
+name: Build AK Phone APK
+on:
+  workflow_dispatch:
+  push:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Prepare web files
+        run: |
+          mkdir -p www
+          cp *.png *.mp3 www/
+          cp model.json model.bin www/
+          python3 - <<'PY'
+          s = open('app.html', encoding='utf-8').read()
+          s = s.replace('<head>', '<head><script>history.replaceState(null,"","?app=phone"+((location.search.match(/[?&]chat=[A-Za-z0-9-]+/)||[""])[0]))</script>', 1)
+          cdn = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js'
+          assert cdn in s, 'Supabase link not found in app.html'
+          s = s.replace(cdn, 'supabase.js', 1)
+          open('www/index.html', 'w', encoding='utf-8').write(s)
+          PY
+          echo '{"appId":"com.akphone.app","appName":"AK Phone","webDir":"www","server":{"androidScheme":"https"}}' > capacitor.config.json
+          echo '{"name":"ak-phone","version":"1.0.0","private":true}' > package.json
+      - run: npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @supabase/supabase-js@2.58.0
+      - name: Bundle Supabase inside the app
+        run: cp node_modules/@supabase/supabase-js/dist/umd/supabase.js www/supabase.js
+      - run: npx cap add android
+      - name: Add permissions and black bars
+        env:
+          GSJ: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          for p in CAMERA RECORD_AUDIO MODIFY_AUDIO_SETTINGS POST_NOTIFICATIONS USE_FULL_SCREEN_INTENT VIBRATE WAKE_LOCK FOREGROUND_SERVICE FOREGROUND_SERVICE_MEDIA_PROJECTION; do
+            sed -i "s#</manifest>#<uses-permission android:name=\"android.permission.$p\" />\n</manifest>#" android/app/src/main/AndroidManifest.xml
+          done
+          sed -i 's#</manifest>#<queries><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>\n</manifest>#' android/app/src/main/AndroidManifest.xml
+          sed -i '0,/<activity/s#<activity#<activity android:supportsPictureInPicture="true"#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#</application>#<service android:name=".AKFirebaseService" android:exported="false"><intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter></service>\n<receiver android:name=".AKCallReceiver" android:exported="false" />\n<receiver android:name=".AKReplyReceiver" android:exported="false" />\n</application>#' android/app/src/main/AndroidManifest.xml
+          sed -i '0,/^dependencies {/s#^dependencies {#dependencies {\n    implementation "com.google.firebase:firebase-messaging:24.1.0"\n    implementation "androidx.biometric:biometric:1.1.0"\n    implementation "com.google.android.gms:play-services-auth:21.3.0"#' android/app/build.gradle
+          for f in android/build.gradle android/settings.gradle android/app/build.gradle; do [ -f "$f" ] && sed -i 's#mavenCentral()#mavenCentral()\n        maven { url "https://jitpack.io" }#' "$f"; done
+          sed -i 's/minSdkVersion = [0-9]*/minSdkVersion = 24/' android/variables.gradle
+          sed -i 's#</application>#<service android:name="io.livekit.android.room.track.screencapture.ScreenCaptureService" android:exported="false" android:foregroundServiceType="mediaProjection" />\n</application>#' android/app/src/main/AndroidManifest.xml
+          sed -i '0,/^dependencies {/s#^dependencies {#dependencies {\n    implementation "io.livekit:livekit-android:2.12.3"#' android/app/build.gradle
+          python3 - <<'PY'
+          import re
+          p='android/build.gradle'; s=open(p).read()
+          if 'kotlin-gradle-plugin' not in s:
+              s=re.sub(r"(classpath ['\"]com\.android\.tools\.build:gradle[^\n]*\n)", lambda m: m.group(1)+"        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21'\n", s, count=1)
+              assert 'kotlin-gradle-plugin' in s, 'Kotlin: no gradle classpath line found in android/build.gradle'
+              open(p,'w').write(s)
+          p='android/app/build.gradle'; s=open(p).read()
+          if 'org.jetbrains.kotlin.android' not in s:
+              s=re.sub(r"(apply plugin: ['\"]com\.android\.application['\"]\n)", lambda m: m.group(1)+"apply plugin: 'org.jetbrains.kotlin.android'\n", s, count=1)
+              assert 'org.jetbrains.kotlin.android' in s, 'Kotlin: no application plugin line found in android/app/build.gradle'
+              open(p,'w').write(s)
+          print("Kotlin plugin added")
+          PY
+          mkdir -p android/app/src/main/res/drawable
+          D=android/app/src/main/res/drawable
+          H='<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">'
+          echo "$H"'<path android:fillColor="#FFFFFFFF" android:pathData="M12,9c-1.6,0 -3.15,0.25 -4.6,0.72v3.1c0,0.39 -0.23,0.74 -0.56,0.9 -0.98,0.49 -1.87,1.12 -2.66,1.85 -0.18,0.18 -0.43,0.28 -0.7,0.28 -0.28,0 -0.53,-0.11 -0.71,-0.29L0.29,13.08c-0.18,-0.17 -0.29,-0.42 -0.29,-0.7 0,-0.28 0.11,-0.53 0.29,-0.71C3.34,8.78 7.46,7 12,7s8.66,1.78 11.71,4.67c0.18,0.18 0.29,0.43 0.29,0.71 0,0.28 -0.11,0.53 -0.29,0.71l-2.48,2.48c-0.18,0.18 -0.43,0.29 -0.71,0.29 -0.27,0 -0.52,-0.11 -0.7,-0.28 -0.79,-0.74 -1.69,-1.36 -2.67,-1.85 -0.33,-0.16 -0.56,-0.5 -0.56,-0.9v-3.1C15.15,9.25 13.6,9 12,9z"/></vector>' > $D/ak_end.xml
+          echo "$H"'<path android:fillColor="#FFFFFFFF" android:pathData="M16.59,8.59L12,13.17 7.41,8.59 6,10l6,6 6,-6z"/></vector>' > $D/ak_down.xml
+          echo "$H"'<path android:fillColor="#FFFFFFFF" android:pathData="M17,10.5V7c0,-0.55 -0.45,-1 -1,-1H4c-0.55,0 -1,0.45 -1,1v10c0,0.55 0.45,1 1,1h12c0.55,0 1,-0.45 1,-1v-3.5l4,4v-11l-4,4z"/></vector>' > $D/ak_video.xml
+          echo "$H"'<path android:fillColor="#FFFFFFFF" android:pathData="M12,14c1.66,0 2.99,-1.34 2.99,-3L15,5c0,-1.66 -1.34,-3 -3,-3S9,3.34 9,5v6c0,1.66 1.34,3 3,3zM17.3,11c0,3 -2.54,5.1 -5.3,5.1S6.7,14 6.7,11H5c0,3.41 2.72,6.23 6,6.72V21h2v-3.28c3.28,-0.48 6,-3.3 6,-6.72h-1.7z"/></vector>' > $D/ak_mic.xml
+          echo "$H"'<path android:fillColor="#FFFFFFFF" android:pathData="M19,11h-1.7c0,0.74 -0.16,1.43 -0.43,2.05l1.23,1.23c0.56,-0.98 0.9,-2.09 0.9,-3.28zM14.98,11.17c0,-0.06 0.02,-0.11 0.02,-0.17V5c0,-1.66 -1.34,-3 -3,-3S9,3.34 9,5v0.18l5.98,5.99zM4.27,3L3,4.27l6.01,6.01V11c0,1.66 1.33,3 2.99,3 0.22,0 0.44,-0.03 0.65,-0.08l1.66,1.66c-0.71,0.33 -1.5,0.52 -2.31,0.52 -2.76,0 -5.3,-2.1 -5.3,-5.1H5c0,3.41 2.72,6.23 6,6.72V21h2v-3.28c0.91,-0.13 1.77,-0.45 2.54,-0.9L19.73,21 21,19.73 4.27,3z"/></vector>' > $D/ak_mic_off.xml
+          echo "$H"'<path android:fillColor="#FFFFFFFF" android:pathData="M3,9v6h4l5,5V4L7,9H3zM16.5,12c0,-1.77 -1.02,-3.29 -2.5,-4.03v8.05c1.48,-0.73 2.5,-2.25 2.5,-4.02zM14,3.23v2.06c2.89,0.86 5,3.54 5,6.71s-2.11,5.85 -5,6.71v2.06c4.01,-0.91 7,-4.49 7,-8.77s-2.99,-7.86 -7,-8.77z"/></vector>' > $D/ak_speaker.xml
+          echo "$H"'<path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M20,18c1.1,0 1.99,-0.9 1.99,-2L22,6c0,-1.1 -0.9,-2 -2,-2H4c-1.1,0 -2,0.9 -2,2v10c0,1.1 0.9,2 2,2H0v2h24v-2h-4zM4,16V6h16v10.01L4,16zM12,7.5l-4,4h3v4h2v-4h3l-4,-4z"/></vector>' > $D/ak_share.xml
+          echo "$H"'<path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M20,4h-3.17L15,2H9L7.17,4H4c-1.1,0 -2,0.9 -2,2v12c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2V6c0,-1.1 -0.9,-2 -2,-2zM12,17c-2.76,0 -5,-2.24 -5,-5s2.24,-5 5,-5 5,2.24 5,5 -2.24,5 -5,5z"/></vector>' > $D/ak_flip.xml
+          cat > android/app/src/main/java/com/akphone/app/LiveCallActivity.kt <<'KT'
+          package com.akphone.app
+
+          import android.app.Activity
+          import android.graphics.Color
+          import android.graphics.drawable.GradientDrawable
+          import android.media.AudioManager
+          import android.media.projection.MediaProjectionConfig
+          import android.media.projection.MediaProjectionManager
+          import android.os.Build
+          import android.os.Bundle
+          import android.os.Handler
+          import android.os.Looper
+          import android.util.TypedValue
+          import android.view.Gravity
+          import android.view.View
+          import android.view.ViewGroup
+          import android.widget.FrameLayout
+          import android.widget.ImageView
+          import android.widget.LinearLayout
+          import android.widget.TextView
+          import android.widget.Toast
+          import androidx.activity.result.contract.ActivityResultContracts
+          import androidx.appcompat.app.AppCompatActivity
+          import androidx.core.view.ViewCompat
+          import androidx.core.view.WindowCompat
+          import androidx.core.view.WindowInsetsCompat
+          import androidx.lifecycle.lifecycleScope
+          import io.livekit.android.LiveKit
+          import io.livekit.android.events.RoomEvent
+          import io.livekit.android.events.collect
+          import io.livekit.android.renderer.SurfaceViewRenderer
+          import io.livekit.android.room.Room
+          import io.livekit.android.room.track.LocalVideoTrack
+          import io.livekit.android.room.track.Track
+          import io.livekit.android.room.track.VideoTrack
+          import kotlinx.coroutines.launch
+
+          class LiveCallActivity : AppCompatActivity() {
+              companion object {
+                  @JvmField var current: LiveCallActivity? = null
+              }
+              private lateinit var room: Room
+              private lateinit var remoteView: SurfaceViewRenderer
+              private lateinit var localView: SurfaceViewRenderer
+              private lateinit var selfBox: FrameLayout
+              private lateinit var offText: TextView
+              private lateinit var nameView: TextView
+              private lateinit var timerView: TextView
+              private lateinit var audioPill: TextView
+              private lateinit var shareBtn: ImageView
+              private lateinit var camBtn: ImageView
+              private lateinit var micBtn: ImageView
+              private lateinit var spkBtn: ImageView
+              private var sharing = false
+              private var camOn = true
+              private var micOn = true
+              private var spkOn = false
+              private var secs = 0
+              private val handler = Handler(Looper.getMainLooper())
+              private var selfFull = false
+              private lateinit var contentRoot: FrameLayout
+              private val overlays = ArrayList<View>()
+              private fun toggleSelf() {
+                  selfFull = !selfFull
+                  selfBox.translationX = 0f
+                  selfBox.translationY = 0f
+                  selfBox.layoutParams = if (selfFull) FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT) else lp(dp(96), dp(132), Gravity.TOP or Gravity.START, dp(12), dp(112))
+                  if (selfFull) { selfBox.bringToFront(); overlays.forEach { it.bringToFront() } }
+                  contentRoot.requestLayout()
+              }
+              private fun setupSelfDrag() {
+                  val slop = android.view.ViewConfiguration.get(this).scaledTouchSlop
+                  var ox = 0f; var oy = 0f; var sx = 0f; var sy = 0f; var drag = false
+                  selfBox.setOnTouchListener { v, e ->
+                      when (e.actionMasked) {
+                          android.view.MotionEvent.ACTION_DOWN -> { sx = e.rawX; sy = e.rawY; ox = v.translationX - e.rawX; oy = v.translationY - e.rawY; drag = false; true }
+                          android.view.MotionEvent.ACTION_MOVE -> {
+                              if (!selfFull) {
+                                  if (!drag && (Math.abs(e.rawX - sx) > slop || Math.abs(e.rawY - sy) > slop)) drag = true
+                                  if (drag) {
+                                      v.translationX = (e.rawX + ox).coerceIn(-v.left.toFloat(), (contentRoot.width - v.width - v.left).toFloat())
+                                      v.translationY = (e.rawY + oy).coerceIn(-v.top.toFloat(), (contentRoot.height - v.height - v.top).toFloat())
+                                  }
+                              }
+                              true
+                          }
+                          android.view.MotionEvent.ACTION_UP -> { if (!drag) toggleSelf(); true }
+                          else -> true
+                      }
+                  }
+              }
+              private var started = false
+              private var remoteVideo = false
+              private var remoteCam: VideoTrack? = null
+              private var remoteScreen: VideoTrack? = null
+              private var shownRemote: VideoTrack? = null
+              private var remoteCamMuted = false
+              private var wentBackground = false
+              /* The big picture shows the other person's screen share when they have one, otherwise their camera. Only one track is drawn at a time. */
+              private fun showRemote() {
+                  val want = remoteScreen ?: remoteCam
+                  if (want !== shownRemote) {
+                      shownRemote?.removeRenderer(remoteView)
+                      shownRemote = want
+                      want?.addRenderer(remoteView)
+                  }
+                  remoteVideo = want != null
+                  offText.visibility = if (want == null || (want === remoteCam && remoteCamMuted)) View.VISIBLE else View.GONE
+              }
+              private var tts: android.speech.tts.TextToSpeech? = null
+              private val camCheck = Runnable { if (!remoteVideo) offText.visibility = View.VISIBLE }
+              private var ringing = false
+              private var outcome = false
+              private val unavail = Runnable { if (!started && !ringing && !outcome) finishWith("Not available", "ak-unavailable.mp3") }
+              private val noAnswer = Runnable { if (!started && !outcome) finishWith("Not responding", "ak-no-response.mp3") }
+              private fun finishWith(label: String, mp3: String) {
+                  if (outcome) return
+                  outcome = true
+                  handler.removeCallbacks(unavail)
+                  handler.removeCallbacks(noAnswer)
+                  nameView.text = label
+                  playAsset(mp3, false) { endNoAnswer() }
+                  handler.postDelayed({ endNoAnswer() }, 15000)
+              }
+              /* events sent by the web page while the call is being set up: ringing, busy (or declined), ended */
+              fun onWebEvent(ev: String) {
+                  if (started || outcome) return
+                  when (ev) {
+                      "ringing" -> if (!ringing) { ringing = true; handler.removeCallbacks(unavail); playAsset("ak-ring.mp3", true, null) }
+                      "busy" -> finishWith("Busy", "ak-busy.mp3")
+                      "ended" -> { outcome = true; handler.removeCallbacks(unavail); handler.removeCallbacks(noAnswer); stopAsset(); endNoAnswer() }
+                  }
+              }
+              private fun startTimer() {
+                  if (started) return
+                  started = true
+                  timerView.visibility = View.VISIBLE
+                  handler.postDelayed(tick, 1000)
+              }
+              private fun onRemoteJoined() {
+                  handler.removeCallbacks(noAnswer)
+                  handler.removeCallbacks(unavail)
+                  outcome = false
+                  stopAsset()
+                  startTimer()
+                  handler.postDelayed(camCheck, 4000)
+              }
+              private var mp: android.media.MediaPlayer? = null
+              private var ending = false
+              private fun stopAsset() {
+                  try { mp?.stop() } catch (e: Throwable) { }
+                  try { mp?.release() } catch (e: Throwable) { }
+                  mp = null
+              }
+              private fun playAsset(name: String, loop: Boolean, onDone: (() -> Unit)?) {
+                  stopAsset()
+                  try {
+                      val fd = assets.openFd("public/" + name)
+                      val m = android.media.MediaPlayer()
+                      m.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
+                      fd.close()
+                      m.setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                      m.isLooping = loop
+                      m.setOnCompletionListener { onDone?.invoke() }
+                      m.setOnErrorListener { _, _, _ -> onDone?.invoke(); true }
+                      m.setOnPreparedListener { it.start() }
+                      m.prepareAsync()
+                      mp = m
+                  } catch (e: Throwable) { onDone?.invoke() }
+              }
+              private fun endNoAnswer() { if (ending || started) return; ending = true; finishLive() }
+
+              private val tick = object : Runnable {
+                  override fun run() {
+                      secs++
+                      timerView.text = String.format("%02d:%02d", secs / 60, secs % 60)
+                      handler.postDelayed(this, 1000)
+                  }
+              }
+
+              private val screenLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+                  val data = result.data
+                  if (result.resultCode == Activity.RESULT_OK && data != null) {
+                      lifecycleScope.launch {
+                          try { room.localParticipant.setScreenShareEnabled(true, data) } catch (e: Throwable) { Toast.makeText(this@LiveCallActivity, "Share failed: " + e, Toast.LENGTH_LONG).show() }
+                          sharing = true
+                          paint(shareBtn, true)
+                      }
+                  }
+              }
+
+              private fun dp(v: Int): Int = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
+
+              private fun lp(w: Int, h: Int, g: Int, l: Int = 0, t: Int = 0, r: Int = 0, b: Int = 0): FrameLayout.LayoutParams {
+                  val p = FrameLayout.LayoutParams(w, h, g)
+                  p.setMargins(l, t, r, b)
+                  return p
+              }
+
+              private fun paint(btn: ImageView, active: Boolean) {
+                  val bg = GradientDrawable()
+                  bg.shape = GradientDrawable.OVAL
+                  bg.setColor(if (active) Color.WHITE else Color.parseColor("#66000000"))
+                  btn.background = bg
+                  btn.setColorFilter(if (active) Color.BLACK else Color.WHITE)
+              }
+
+              private fun pill(text: String): TextView {
+                  val t = TextView(this)
+                  t.text = text
+                  t.textSize = 13f
+                  t.setTextColor(Color.WHITE)
+                  t.gravity = Gravity.CENTER
+                  t.setPadding(dp(14), dp(9), dp(14), dp(9))
+                  val g = GradientDrawable()
+                  g.cornerRadius = dp(22).toFloat()
+                  g.setColor(Color.parseColor("#66000000"))
+                  t.background = g
+                  return t
+              }
+
+              private fun action(icon: Int, caption: String, onTap: (ImageView) -> Unit): LinearLayout {
+                  val col = LinearLayout(this)
+                  col.orientation = LinearLayout.VERTICAL
+                  col.gravity = Gravity.CENTER_HORIZONTAL
+                  val circle = ImageView(this)
+                  circle.setImageResource(icon)
+                  circle.scaleType = ImageView.ScaleType.CENTER_INSIDE
+                  circle.setPadding(dp(14), dp(14), dp(14), dp(14))
+                  circle.layoutParams = LinearLayout.LayoutParams(dp(52), dp(52))
+                  paint(circle, false)
+                  circle.setOnClickListener { onTap(circle) }
+                  col.addView(circle)
+                  val cap = TextView(this)
+                  cap.text = caption
+                  cap.textSize = 11f
+                  cap.setTextColor(Color.parseColor("#DDDDDD"))
+                  cap.gravity = Gravity.CENTER
+                  cap.setShadowLayer(6f, 0f, 2f, Color.BLACK)
+                  cap.setPadding(0, dp(6), 0, 0)
+                  col.addView(cap)
+                  return col
+              }
+
+              private fun setCam(on: Boolean) {
+                  if (!on && selfFull) toggleSelf()
+                  camOn = on
+                  paint(camBtn, !on)
+                  selfBox.visibility = if (on) View.VISIBLE else View.GONE
+                  lifecycleScope.launch { try { room.localParticipant.setCameraEnabled(on) } catch (e: Throwable) { } }
+              }
+
+              private fun idText(x: Any?): String {
+                  if (x == null) return ""
+                  return x.toString().substringAfter("value=").removeSuffix(")")
+              }
+
+              private fun showName(name: String?, id: Any?) {
+                  val n = if (!name.isNullOrEmpty()) name else idText(id)
+                  if (n.isNotEmpty()) nameView.text = n
+              }
+
+              private fun toggleShare() {
+                  if (sharing) {
+                      lifecycleScope.launch {
+                          try { room.localParticipant.setScreenShareEnabled(false) } catch (e: Throwable) { Toast.makeText(this@LiveCallActivity, "Stop share failed: " + e, Toast.LENGTH_LONG).show() }
+                          sharing = false
+                          paint(shareBtn, false)
+                      }
+                  } else {
+                      val mpm = getSystemService(MediaProjectionManager::class.java)
+                      try {
+                          screenLauncher.launch(if (Build.VERSION.SDK_INT >= 34) mpm.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay()) else mpm.createScreenCaptureIntent())
+                      } catch (e: Throwable) {
+                          Toast.makeText(this, "Share failed: " + e, Toast.LENGTH_LONG).show()
+                      }
+                  }
+              }
+
+              /* "Switch to audio": leave the video room, go back to the in-app call page (app.html) and let it ring the other person into an audio call */
+              private fun switchToAudio() {
+                  val main = MainActivity.inst
+                  if (main == null) { Toast.makeText(this, "Could not switch to audio", Toast.LENGTH_SHORT).show(); return }
+                  lifecycleScope.launch {
+                      try { room.disconnect() } catch (e: Throwable) { }
+                      main.runOnUiThread { main.fireToAudio() }
+                      finish()
+                  }
+              }
+
+              /* called from the web page when the other person switched to audio first */
+              fun finishLive() {
+                  lifecycleScope.launch {
+                      try { room.disconnect() } catch (e: Throwable) { }
+                      finish()
+                  }
+              }
+
+              override fun onStop() { super.onStop(); wentBackground = true }
+              override fun onStart() {
+                  super.onStart()
+                  if (!wentBackground || !::room.isInitialized) return
+                  wentBackground = false
+                  try { shownRemote?.let { it.removeRenderer(remoteView); it.addRenderer(remoteView) } } catch (e: Throwable) { }
+                  lifecycleScope.launch {
+                      try { if (camOn) { room.localParticipant.setCameraEnabled(false); room.localParticipant.setCameraEnabled(true) } } catch (e: Throwable) { }
+                  }
+              }
+              override fun onDestroy() {
+                  if (current === this) current = null
+                  handler.removeCallbacks(tick)
+                  handler.removeCallbacks(noAnswer)
+                  handler.removeCallbacks(unavail)
+                  handler.removeCallbacks(camCheck)
+                  stopAsset()
+                  super.onDestroy()
+              }
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  supportRequestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+                  super.onCreate(savedInstanceState)
+                  supportActionBar?.hide()
+                  current = this
+                  val url = intent.getStringExtra("url") ?: ""
+                  val video = intent.getBooleanExtra("video", true)
+                  camOn = video
+                  val token = intent.getStringExtra("token") ?: ""
+                  val black = Color.parseColor("#000000")
+                  val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
+                  val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
+
+                  window.statusBarColor = black
+                  window.navigationBarColor = black
+                  window.decorView.setBackgroundColor(black)
+                  val wic = WindowCompat.getInsetsController(window, window.decorView)
+                  wic.isAppearanceLightStatusBars = false
+                  wic.isAppearanceLightNavigationBars = false
+
+                  val outer = FrameLayout(this)
+                  outer.setBackgroundColor(black)
+                  ViewCompat.setOnApplyWindowInsetsListener(outer) { v, insets ->
+                      val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+                      v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+                      WindowInsetsCompat.CONSUMED
+                  }
+                  val content = FrameLayout(this)
+                  content.setBackgroundColor(black)
+                  outer.addView(content, FrameLayout.LayoutParams(MATCH, MATCH))
+
+                  remoteView = SurfaceViewRenderer(this)
+                  content.addView(remoteView, FrameLayout.LayoutParams(MATCH, MATCH))
+
+                  offText = TextView(this)
+                  offText.text = "Camera off"
+                  offText.textSize = 18f
+                  offText.setTextColor(Color.parseColor("#DDDDDD"))
+                  offText.visibility = View.GONE
+                  content.addView(offText, lp(WRAP, WRAP, Gravity.CENTER))
+
+                  val back = ImageView(this)
+                  back.setImageResource(R.drawable.ak_down)
+                  back.scaleType = ImageView.ScaleType.CENTER_INSIDE
+                  back.setPadding(dp(10), dp(10), dp(10), dp(10))
+                  val backBg = GradientDrawable()
+                  backBg.shape = GradientDrawable.OVAL
+                  backBg.setColor(Color.parseColor("#66000000"))
+                  back.background = backBg
+                  back.setOnClickListener { moveTaskToBack(true) }
+                  content.addView(back, lp(dp(44), dp(44), Gravity.TOP or Gravity.START, dp(12), dp(12)))
+
+                  val title = TextView(this)
+                  title.text = "AK Phone"
+                  title.setTextColor(Color.WHITE)
+                  title.textSize = 16f
+                  title.setShadowLayer(6f, 0f, 2f, Color.BLACK)
+                  content.addView(title, lp(WRAP, WRAP, Gravity.TOP or Gravity.CENTER_HORIZONTAL, 0, dp(23)))
+
+                  audioPill = pill("Switch to audio")
+                  audioPill.setOnClickListener { switchToAudio() }
+                  content.addView(audioPill, lp(WRAP, WRAP, Gravity.TOP or Gravity.END, 0, dp(14), dp(12)))
+
+                  val optPill = pill("Options")
+                  optPill.setOnClickListener { Toast.makeText(this, "No extra options yet", Toast.LENGTH_SHORT).show() }
+                  content.addView(optPill, lp(WRAP, WRAP, Gravity.TOP or Gravity.END, 0, dp(64), dp(12)))
+
+                  val nameCol = LinearLayout(this)
+                  nameCol.orientation = LinearLayout.VERTICAL
+                  nameCol.gravity = Gravity.CENTER_HORIZONTAL
+                  nameView = TextView(this)
+                  nameView.text = "Calling..."
+                  nameView.setTextColor(Color.WHITE)
+                  nameView.textSize = 30f
+                  nameView.gravity = Gravity.CENTER
+                  nameView.setShadowLayer(8f, 0f, 2f, Color.BLACK)
+                  nameCol.addView(nameView)
+                  timerView = TextView(this)
+                  timerView.text = "00:00"
+                  timerView.setTextColor(Color.parseColor("#DDDDDD"))
+                  timerView.textSize = 14f
+                  timerView.visibility = View.GONE
+                  timerView.gravity = Gravity.CENTER
+                  timerView.setShadowLayer(6f, 0f, 2f, Color.BLACK)
+                  nameCol.addView(timerView)
+                  content.addView(nameCol, lp(WRAP, WRAP, Gravity.TOP or Gravity.CENTER_HORIZONTAL, 0, dp(52)))
+
+                  selfBox = FrameLayout(this)
+                  selfBox.setBackgroundColor(Color.parseColor("#1D2025"))
+                  localView = SurfaceViewRenderer(this)
+                  localView.setZOrderMediaOverlay(true)
+                  selfBox.addView(localView, FrameLayout.LayoutParams(MATCH, MATCH))
+                  val you = TextView(this)
+                  you.text = "You"
+                  you.setTextColor(Color.WHITE)
+                  you.textSize = 13f
+                  selfBox.addView(you, lp(WRAP, WRAP, Gravity.BOTTOM or Gravity.START, dp(6), 0, 0, dp(4)))
+                  selfBox.visibility = if (camOn) View.VISIBLE else View.GONE
+                  content.addView(selfBox, lp(dp(96), dp(132), Gravity.TOP or Gravity.START, dp(12), dp(112)))
+                  contentRoot = content
+                  setupSelfDrag()
+
+                  val sheet = LinearLayout(this)
+                  sheet.orientation = LinearLayout.VERTICAL
+                  val r = dp(28).toFloat()
+                  val sheetBg = GradientDrawable()
+                  sheetBg.cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+                  sheetBg.setColor(Color.TRANSPARENT)
+                  sheet.background = sheetBg
+                  sheet.setPadding(dp(8), dp(18), dp(8), dp(18))
+
+                  val row = LinearLayout(this)
+                  row.orientation = LinearLayout.HORIZONTAL
+                  row.gravity = Gravity.CENTER
+
+                  val camCol = action(R.drawable.ak_video, "Camera") { _ -> setCam(!camOn) }
+                  val micCol = action(R.drawable.ak_mic, "Mute") { b ->
+                      micOn = !micOn
+                      paint(b, !micOn)
+                      b.setImageResource(if (micOn) R.drawable.ak_mic else R.drawable.ak_mic_off)
+                      lifecycleScope.launch { try { room.localParticipant.setMicrophoneEnabled(micOn) } catch (e: Throwable) { } }
+                  }
+                  val spkCol = action(R.drawable.ak_speaker, "Speaker") { b ->
+                      spkOn = !spkOn
+                      paint(b, spkOn)
+                      getSystemService(AudioManager::class.java)?.isSpeakerphoneOn = spkOn
+                  }
+                  val shareCol = action(R.drawable.ak_share, "Share screen") { _ -> toggleShare() }
+                  val flipCol = action(R.drawable.ak_flip, "Flip") { _ ->
+                      try {
+                          val cam = room.localParticipant.getTrackPublication(Track.Source.CAMERA)?.track as? LocalVideoTrack
+                          cam?.switchCamera()
+                      } catch (e: Throwable) { }
+                  }
+                  camBtn = camCol.getChildAt(0) as ImageView
+                  paint(camBtn, !camOn)
+                  micBtn = micCol.getChildAt(0) as ImageView
+                  spkBtn = spkCol.getChildAt(0) as ImageView
+                  shareBtn = shareCol.getChildAt(0) as ImageView
+
+                  row.addView(camCol, LinearLayout.LayoutParams(0, WRAP, 1f))
+                  row.addView(micCol, LinearLayout.LayoutParams(0, WRAP, 1f))
+                  row.addView(spkCol, LinearLayout.LayoutParams(0, WRAP, 1f))
+                  row.addView(shareCol, LinearLayout.LayoutParams(0, WRAP, 1f))
+                  row.addView(flipCol, LinearLayout.LayoutParams(0, WRAP, 1f))
+                  sheet.addView(row)
+
+                  val end = FrameLayout(this)
+                  val endBg = GradientDrawable()
+                  endBg.cornerRadius = dp(32).toFloat()
+                  endBg.setColor(Color.parseColor("#EE6B60"))
+                  end.background = endBg
+                  val endIcon = ImageView(this)
+                  endIcon.setImageResource(R.drawable.ak_end)
+                  end.addView(endIcon, lp(dp(30), dp(30), Gravity.CENTER))
+                  end.setOnClickListener { lifecycleScope.launch { room.disconnect(); finish() } }
+                  val el = LinearLayout.LayoutParams(MATCH, dp(64))
+                  el.topMargin = dp(20)
+                  el.leftMargin = dp(16)
+                  el.rightMargin = dp(16)
+                  sheet.addView(end, el)
+                  content.addView(sheet, lp(MATCH, WRAP, Gravity.BOTTOM))
+                  overlays.addAll(listOf(back, title, audioPill, optPill, nameCol, sheet))
+                  setContentView(outer)
+
+                  room = LiveKit.create(applicationContext)
+                  room.initVideoRenderer(remoteView)
+                  room.initVideoRenderer(localView)
+
+                  lifecycleScope.launch {
+                      launch {
+                          room.events.collect { event: RoomEvent ->
+                              if (event is RoomEvent.TrackSubscribed) {
+                                  val track = event.track
+                                  if (track is VideoTrack) {
+                                      if (event.publication.source == Track.Source.SCREEN_SHARE) remoteScreen = track else { remoteCam = track; remoteCamMuted = false }
+                                      showRemote()
+                                  }
+                              } else if (event is RoomEvent.TrackUnsubscribed) {
+                                  val track = event.track
+                                  if (track is VideoTrack) {
+                                      if (remoteScreen === track) remoteScreen = null
+                                      if (remoteCam === track) remoteCam = null
+                                      showRemote()
+                                  }
+                              } else if (event is RoomEvent.TrackMuted) {
+                                  if (event.publication.kind == Track.Kind.VIDEO && event.participant != room.localParticipant && event.publication.source == Track.Source.CAMERA) { remoteCamMuted = true; showRemote() }
+                              } else if (event is RoomEvent.TrackUnmuted) {
+                                  if (event.publication.kind == Track.Kind.VIDEO && event.participant != room.localParticipant && event.publication.source == Track.Source.CAMERA) { remoteCamMuted = false; showRemote() }
+                              } else if (event is RoomEvent.ParticipantDisconnected) {
+                                  /* the other person left (for example by switching to audio): close this video room too */
+                                  if (room.remoteParticipants.isEmpty()) { lifecycleScope.launch { try { room.disconnect() } catch (e: Throwable) { }; finish() } }
+                              } else if (event is RoomEvent.ParticipantConnected) {
+                                  showName(event.participant.name, event.participant.identity)
+                                  onRemoteJoined()
+                              } else if (event is RoomEvent.TrackPublished) {
+                                  val t = event.publication.track
+                                  if (t is VideoTrack && event.publication.source == Track.Source.CAMERA) t.addRenderer(localView)
+                              }
+                          }
+                      }
+                      room.connect(url, token)
+                      launch { try { room.localParticipant.setMicrophoneEnabled(true) } catch (e: Throwable) { } }
+                      launch { try { room.localParticipant.setCameraEnabled(video) } catch (e: Throwable) { } }
+                      val first = room.remoteParticipants.values.firstOrNull()
+                      if (first != null) { showName(first.name, first.identity); onRemoteJoined() } else { handler.postDelayed(unavail, 15000); handler.postDelayed(noAnswer, 25000) }
+                  }
+              }
+          }
+          KT
+          sed -i 's#</application>#<activity android:name=".LiveCallActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" />\n</application>#' android/app/src/main/AndroidManifest.xml
+          if [ -n "$GSJ" ]; then echo "$GSJ" > android/app/google-services.json; echo "Firebase config added - closed-app ringing is ON"; else echo "::warning::GOOGLE_SERVICES_JSON secret not set - closed-app ringing is OFF"; fi
+          cat > android/app/src/main/java/com/akphone/app/MainActivity.java <<'JAVA'
+          package com.akphone.app;
+          import android.app.PictureInPictureParams;
+          import android.content.res.Configuration;
+          import android.app.NotificationManager;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.content.pm.PackageManager;
+          import android.graphics.Color;
+          import android.media.AudioDeviceInfo;
+          import android.media.AudioManager;
+          import android.net.Uri;
+          import android.provider.Settings;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.util.Rational;
+          import android.view.View;
+          import android.view.Window;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebView;
+          import androidx.activity.OnBackPressedCallback;
+          import androidx.core.graphics.Insets;
+          import androidx.core.view.ViewCompat;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
+          import com.getcapacitor.BridgeActivity;
+          import java.util.List;
+
+          public class MainActivity extends BridgeActivity {
+            private volatile boolean videoOn = false;
+            private boolean callAudioOn = false;
+            public static volatile boolean fg = false;
+            public static volatile String currentChat = "";
+            public static volatile MainActivity inst;
+            private volatile boolean keepWeb = false;
+            private boolean created = false;
+            public class AKBridge {
+              @JavascriptInterface public void setVideo(boolean on) { videoOn = on; }
+              @JavascriptInterface public void setCallAudio(boolean on, boolean speaker) { final boolean o = on, s = speaker; runOnUiThread(() -> callAudio(o, s)); }
+              @JavascriptInterface public void keepAlive(boolean on) { keepWeb = on; }
+              @JavascriptInterface public void liveEvent(String ev) { runOnUiThread(() -> { LiveCallActivity a = LiveCallActivity.current; if (a != null) a.onWebEvent(ev); }); }
+              @JavascriptInterface public void endLive() { runOnUiThread(() -> { LiveCallActivity a = LiveCallActivity.current; if (a != null) a.finishLive(); }); }
+              @JavascriptInterface public void enterPip() { runOnUiThread(() -> goPip()); }
+              @JavascriptInterface public void setChat(String id) { currentChat = id == null ? "" : id; }
+              @JavascriptInterface public void setBars(boolean light) { final boolean l = light; runOnUiThread(() -> applyBars(l)); }
+              @JavascriptInterface public void startLiveCallV(String u, String t, boolean video) { runOnUiThread(() -> { Intent li = new Intent(MainActivity.this, LiveCallActivity.class); li.putExtra("url", u); li.putExtra("token", t); li.putExtra("video", video); startActivity(li); }); }
+              @JavascriptInterface public void startLiveCall(String u, String t) { runOnUiThread(() -> { Intent li = new Intent(MainActivity.this, LiveCallActivity.class); li.putExtra("url", u); li.putExtra("token", t); startActivity(li); }); }
+              @JavascriptInterface public void bioAuth() { runOnUiThread(() -> bio()); }
+              @JavascriptInterface public void ytAuth(String email) { runOnUiThread(() -> ytStart(email)); }
+              @JavascriptInterface public boolean consumeAnswer() {
+                try {
+                  SharedPreferences sp = getSharedPreferences("akpush", MODE_PRIVATE);
+                  long t = sp.getLong("answerAt", 0);
+                  if (t > 0 && System.currentTimeMillis() - t < 30000) { sp.edit().remove("answerAt").apply(); return true; }
+                } catch (Exception e) { }
+                return false;
+              }
+              @JavascriptInterface public void saveInfo(String u, String k, String m) { try { getSharedPreferences("akpush", MODE_PRIVATE).edit().putString("url", u).putString("key", k).putString("me", m).apply(); } catch (Exception e) { } }
+              @JavascriptInterface public String getPushToken() { try { return getSharedPreferences("akpush", MODE_PRIVATE).getString("token", ""); } catch (Exception e) { return ""; } }
+            }
+            /* the native video page asked the web page to start the in-app audio call */
+            public void fireToAudio() {
+              try {
+                final WebView wv = getBridge().getWebView();
+                wv.onResume(); wv.resumeTimers();
+                wv.postDelayed(() -> wv.evaluateJavascript("window.akLiveToAudio&&window.akLiveToAudio()", null), 500);
+              } catch (Exception e) { }
+            }
+            /* light mode = white status bar and navigation bar with dark icons; dark mode = black bars with white icons */
+            private void applyBars(boolean light) {
+              try {
+                getSharedPreferences("akpush", MODE_PRIVATE).edit().putBoolean("light", light).apply();
+                int bar = light ? Color.WHITE : Color.BLACK;
+                Window w = getWindow();
+                w.setStatusBarColor(bar);
+                w.setNavigationBarColor(bar);
+                View decor = w.getDecorView();
+                decor.setBackgroundColor(bar);
+                WindowInsetsControllerCompat c = WindowCompat.getInsetsController(w, decor);
+                c.setAppearanceLightStatusBars(light);
+                c.setAppearanceLightNavigationBars(light);
+              } catch (Throwable e) { }
+            }
+            private void callAudio(boolean on, boolean speaker) {
+              try {
+                AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                if (am == null) return;
+                if (on) {
+                  callAudioOn = true;
+                  am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                  if (Build.VERSION.SDK_INT >= 31) {
+                    AudioDeviceInfo pick = null;
+                    List<AudioDeviceInfo> devs = am.getAvailableCommunicationDevices();
+                    if (speaker) {
+                      for (AudioDeviceInfo d : devs) { if (d.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) { pick = d; break; } }
+                    } else {
+                      for (AudioDeviceInfo d : devs) {
+                        int t = d.getType();
+                        if (t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == AudioDeviceInfo.TYPE_BLE_HEADSET || t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_WIRED_HEADPHONES || t == AudioDeviceInfo.TYPE_USB_HEADSET) { pick = d; break; }
+                      }
+                      if (pick == null) {
+                        for (AudioDeviceInfo d : devs) { if (d.getType() == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE) { pick = d; break; } }
+                      }
+                    }
+                    if (pick != null) am.setCommunicationDevice(pick);
+                  } else {
+                    am.setSpeakerphoneOn(speaker);
+                  }
+                } else {
+                  if (!callAudioOn) return;
+                  callAudioOn = false;
+                  if (Build.VERSION.SDK_INT >= 31) am.clearCommunicationDevice(); else am.setSpeakerphoneOn(false);
+                  am.setMode(AudioManager.MODE_NORMAL);
+                }
+              } catch (Throwable e) { }
+            }
+            @Override public void onDestroy() {
+              if (inst == this) inst = null;
+              try { callAudio(false, false); } catch (Throwable e) { }
+              super.onDestroy();
+            }
+            /* YouTube permission: Google's own pop-up inside the app */
+            private void ytResult(String token, String error) {
+              try {
+                final String js = "window.akYtNative&&window.akYtNative(" + org.json.JSONObject.quote(token == null ? "" : token) + "," + org.json.JSONObject.quote(error == null ? "" : error) + ")";
+                runOnUiThread(() -> getBridge().getWebView().evaluateJavascript(js, null));
+              } catch (Exception e) { }
+            }
+            private void ytStart(String email) {
+              try {
+                java.util.List<com.google.android.gms.common.api.Scope> scopes = new java.util.ArrayList<>();
+                for (String s : new String[] { "youtube.readonly", "youtube.upload", "youtube.force-ssl" }) scopes.add(new com.google.android.gms.common.api.Scope("https://www.googleapis.com/auth/" + s));
+                com.google.android.gms.auth.api.identity.AuthorizationRequest.Builder ab = com.google.android.gms.auth.api.identity.AuthorizationRequest.builder().setRequestedScopes(scopes);
+                if (email != null && email.length() > 0) ab.setAccount(new android.accounts.Account(email, "com.google"));
+                com.google.android.gms.auth.api.identity.AuthorizationRequest req = ab.build();
+                com.google.android.gms.auth.api.identity.Identity.getAuthorizationClient(this).authorize(req)
+                  .addOnSuccessListener(r -> {
+                    if (!r.hasResolution()) { ytResult(r.getAccessToken(), ""); return; }
+                    try { startIntentSenderForResult(r.getPendingIntent().getIntentSender(), 9901, null, 0, 0, 0); }
+                    catch (Exception e) { ytResult("", e.getMessage()); }
+                  })
+                  .addOnFailureListener(e -> ytResult("", e.getMessage()));
+              } catch (Throwable e) { ytResult("", e.toString()); }
+            }
+            @Override public void onActivityResult(int code, int result, Intent data) {
+              if (code != 9901) { super.onActivityResult(code, result, data); return; }
+              try { ytResult(com.google.android.gms.auth.api.identity.Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(data).getAccessToken(), ""); }
+              catch (Exception e) { ytResult("", e.getMessage()); }
+            }
+            private void bioDone(boolean ok) {
+              try { getBridge().getWebView().evaluateJavascript("window.akBio&&window.akBio(" + ok + ")", null); } catch (Exception e) { }
+            }
+            private void bio() {
+              try {
+                androidx.biometric.BiometricPrompt.PromptInfo info = new androidx.biometric.BiometricPrompt.PromptInfo.Builder()
+                  .setTitle("AK Phone")
+                  .setSubtitle("Use your fingerprint or screen lock")
+                  .setAllowedAuthenticators(androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK | androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+                  .build();
+                androidx.biometric.BiometricPrompt p = new androidx.biometric.BiometricPrompt(this, androidx.core.content.ContextCompat.getMainExecutor(this), new androidx.biometric.BiometricPrompt.AuthenticationCallback() {
+                  @Override public void onAuthenticationSucceeded(androidx.biometric.BiometricPrompt.AuthenticationResult r) { bioDone(true); }
+                  @Override public void onAuthenticationError(int code, CharSequence msg) { bioDone(false); }
+                });
+                p.authenticate(info);
+              } catch (Throwable e) { bioDone(false); }
+            }
+            private void goPip() {
+              if (Build.VERSION.SDK_INT >= 26 && !isInPictureInPictureMode()) {
+                try {
+                  enterPictureInPictureMode(new PictureInPictureParams.Builder().setAspectRatio(new Rational(16, 9)).build());
+                } catch (Exception e) { }
+              }
+            }
+            @Override protected void onUserLeaveHint() {
+              super.onUserLeaveHint();
+              if (videoOn) goPip();
+            }
+            @Override public void onPictureInPictureModeChanged(boolean inPip, Configuration cfg) {
+              super.onPictureInPictureModeChanged(inPip, cfg);
+              try { getBridge().getWebView().evaluateJavascript("window.akPip&&window.akPip(" + inPip + ")", null); } catch (Exception e) { }
+            }
+            private void handleCall(Intent i) {
+              try { String ch = i == null ? null : i.getStringExtra("akchat"); if (ch != null && ch.matches("[A-Za-z0-9-]+")) { i.removeExtra("akchat"); getBridge().getWebView().postDelayed(() -> getBridge().getWebView().evaluateJavascript("window.akOpenChat?window.akOpenChat('" + ch + "'):(location.search='?app=phone&chat=" + ch + "')", null), created ? 250 : 1500); } } catch (Exception e) { }
+              try {
+                if (i != null && i.getBooleanExtra("akcall", false)) {
+                  if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true); }
+                  NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                  if (nm != null) nm.cancel(7001);
+                  i.removeExtra("akcall");
+                  if (i.getBooleanExtra("akanswer", false)) {
+                    getSharedPreferences("akpush", MODE_PRIVATE).edit().putLong("answerAt", System.currentTimeMillis()).apply();
+                    i.removeExtra("akanswer");
+                  }
+                }
+              } catch (Exception e) { }
+            }
+            @Override public void onNewIntent(Intent i) {
+              super.onNewIntent(i);
+              setIntent(i);
+              handleCall(i);
+            }
+            @Override public void onResume() {
+              super.onResume();
+              fg = true;
+              keepWeb = false;
+              try {
+                if (Build.VERSION.SDK_INT >= 34) {
+                  NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                  SharedPreferences sp = getSharedPreferences("akpush", MODE_PRIVATE);
+                  boolean notifOk = checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED;
+                  if (notifOk && nm != null && !nm.canUseFullScreenIntent() && !sp.getBoolean("fsAsked", false)) {
+                    sp.edit().putBoolean("fsAsked", true).apply();
+                    startActivity(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + getPackageName())));
+                  }
+                }
+              } catch (Exception e) { }
+            }
+            @Override public void onStop() {
+              super.onStop();
+              if (keepWeb) { try { WebView sw = getBridge().getWebView(); sw.onResume(); sw.resumeTimers(); } catch (Exception e) { } }
+              try { if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(false); setTurnScreenOn(false); } } catch (Exception e) { }
+            }
+            @Override public void onPause() {
+              super.onPause();
+              fg = false;
+              if (videoOn || keepWeb) {
+                try { WebView wv = getBridge().getWebView(); wv.onResume(); wv.resumeTimers(); } catch (Exception e) { }
+              }
+            }
+            @Override public void onCreate(Bundle b) {
+              super.onCreate(b);
+              inst = this;
+              try { getBridge().getWebView().addJavascriptInterface(new AKBridge(), "AKNative"); } catch (Exception e) { }
+              handleCall(getIntent());
+              created = true;
+              try { if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[] { "android.permission.POST_NOTIFICATIONS" }, 77); } catch (Exception e) { }
+              try {
+                com.google.firebase.messaging.FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task -> {
+                  try { if (task.isSuccessful() && task.getResult() != null) getSharedPreferences("akpush", MODE_PRIVATE).edit().putString("token", task.getResult()).apply(); } catch (Exception e) { }
+                });
+              } catch (Throwable e) { }
+              int bar = Color.parseColor("#000000");
+              Window w = getWindow();
+              w.setStatusBarColor(bar);
+              w.setNavigationBarColor(bar);
+              View decor = w.getDecorView();
+              decor.setBackgroundColor(bar);
+              WindowInsetsControllerCompat c = WindowCompat.getInsetsController(w, decor);
+              c.setAppearanceLightStatusBars(false);
+              c.setAppearanceLightNavigationBars(false);
+              applyBars(getSharedPreferences("akpush", MODE_PRIVATE).getBoolean("light", false));
+              getBridge().getWebView().getSettings().setTextZoom(120);
+              getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+                @Override public void handleOnBackPressed() {
+                  WebView wv = getBridge().getWebView();
+                  if (wv != null && wv.canGoBack()) wv.goBack();
+                  else moveTaskToBack(true);
+                }
+              });
+              View content = findViewById(android.R.id.content);
+              ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
+                Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+                Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
+                v.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom));
+                return WindowInsetsCompat.CONSUMED;
+              });
+            }
+          }
+          JAVA
+          cat > android/app/src/main/java/com/akphone/app/AKFirebaseService.java <<'JAVA'
+          package com.akphone.app;
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.media.AudioAttributes;
+          import android.media.RingtoneManager;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.speech.tts.TextToSpeech;
+          import android.speech.tts.UtteranceProgressListener;
+          import androidx.core.app.NotificationCompat;
+          import com.google.firebase.messaging.FirebaseMessagingService;
+          import com.google.firebase.messaging.RemoteMessage;
+          import java.util.Locale;
+          import java.util.Map;
+          import java.util.concurrent.CountDownLatch;
+          import java.util.concurrent.TimeUnit;
+
+          public class AKFirebaseService extends FirebaseMessagingService {
+            public static final String CHANNEL = "ak_calls";
+            public static final int NOTE_ID = 7001;
+            private TextToSpeech tts;
+
+            @Override public void onNewToken(String token) {
+              super.onNewToken(token);
+              try { getSharedPreferences("akpush", MODE_PRIVATE).edit().putString("token", token).apply(); } catch (Exception e) { }
+            }
+
+            private void speak(final String text) {
+              final CountDownLatch done = new CountDownLatch(1);
+              try {
+                tts = new TextToSpeech(getApplicationContext(), status -> {
+                  try {
+                    if (status != TextToSpeech.SUCCESS || tts == null) { done.countDown(); return; }
+                    int r = tts.setLanguage(Locale.getDefault());
+                    if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) tts.setLanguage(Locale.US);
+                    tts.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
+                    tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                      @Override public void onStart(String id) { }
+                      @Override public void onDone(String id) { done.countDown(); }
+                      @Override public void onError(String id) { done.countDown(); }
+                    });
+                    tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "akname");
+                  } catch (Exception e) { done.countDown(); }
+                });
+                done.await(5, TimeUnit.SECONDS);
+              } catch (Exception e) { }
+              try { if (tts != null) { tts.stop(); tts.shutdown(); } } catch (Exception e) { }
+              tts = null;
+            }
+
+            @Override public void onMessageReceived(RemoteMessage msg) {
+              try {
+                Map<String, String> d = msg.getData();
+                String type = d.get("type");
+                NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm == null) return;
+                if ("cancel".equals(type)) { nm.cancel(NOTE_ID); return; }
+                if ("msg".equals(type)) {
+                  if (MainActivity.fg && d.get("chat") != null && d.get("chat").equals(MainActivity.currentChat)) return;
+                  if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel("ak_msgs") == null) {
+                    NotificationChannel mc = new NotificationChannel("ak_msgs", "Messages", NotificationManager.IMPORTANCE_HIGH);
+                    mc.enableVibration(true);
+                    nm.createNotificationChannel(mc);
+                  }
+                  String mt = d.get("title");
+                  String mb = d.get("body");
+                  String mc2 = d.get("chat");
+                  int mid = mc2 == null ? 7002 : 7100 + Math.abs(mc2.hashCode() % 800);
+                  Intent mi = new Intent(this, MainActivity.class);
+                  mi.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                  mi.putExtra("akchat", mc2);
+                  PendingIntent mp = PendingIntent.getActivity(this, mid, mi, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  NotificationCompat.Builder mnb = new NotificationCompat.Builder(this, "ak_msgs")
+                    .setSmallIcon(android.R.drawable.sym_action_chat)
+                    .setContentTitle(mt == null || mt.length() == 0 ? "AK Phone" : mt)
+                    .setContentText(mb == null ? "" : mb)
+                    .setStyle(new NotificationCompat.BigTextStyle().bigText(mb == null ? "" : mb))
+                    .setPriority(NotificationCompat.PRIORITY_HIGH)
+                    .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                    .setAutoCancel(true)
+                    .setContentIntent(mp);
+                  String rt = d.get("rt");
+                  if (rt != null && rt.length() > 0) {
+                    Intent ri = new Intent(this, AKReplyReceiver.class);
+                    ri.setAction("ak.reply");
+                    ri.putExtra("ru", d.get("ru"));
+                    ri.putExtra("rk", d.get("rk"));
+                    ri.putExtra("rt", rt);
+                    ri.putExtra("nid", mid);
+                    ri.putExtra("title", mt);
+                    PendingIntent rp = PendingIntent.getBroadcast(this, mid, ri, PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0));
+                    androidx.core.app.RemoteInput rin = new androidx.core.app.RemoteInput.Builder("ak_reply").setLabel("Reply").build();
+                    NotificationCompat.Action act = new NotificationCompat.Action.Builder(android.R.drawable.ic_menu_send, "Reply", mp).build();
+                    mnb.addAction(act);
+                  }
+                  nm.notify(mid, mnb.build());
+                  return;
+                }
+                if (!"call".equals(type)) return;
+                if (MainActivity.fg) return;
+                String who = d.get("name");
+                if (who == null || who.length() == 0) who = "Someone";
+                boolean video = "1".equals(d.get("video"));
+                speak(who.replace("@", "") + " is calling");
+                Uri ring = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+                long[] vib = new long[] { 0, 800, 600, 800, 600 };
+                if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) == null) {
+                  NotificationChannel ch = new NotificationChannel(CHANNEL, "Incoming calls", NotificationManager.IMPORTANCE_HIGH);
+                  ch.setDescription("Rings when someone calls you on AK Phone");
+                  ch.setSound(ring, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+                  ch.enableVibration(true);
+                  ch.setVibrationPattern(vib);
+                  ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                  nm.createNotificationChannel(ch);
+                }
+                Intent open = new Intent(this, MainActivity.class);
+                open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                open.putExtra("akcall", true);
+                int fl = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+                PendingIntent pi = PendingIntent.getActivity(this, 1, open, fl);
+                Intent ansI = new Intent(this, MainActivity.class);
+                ansI.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                ansI.putExtra("akcall", true);
+                ansI.putExtra("akanswer", true);
+                PendingIntent api = PendingIntent.getActivity(this, 3, ansI, fl);
+                Intent dec = new Intent(this, AKCallReceiver.class);
+                dec.setAction("ak.decline");
+                dec.putExtra("caller", d.get("caller"));
+                PendingIntent dpi = PendingIntent.getBroadcast(this, 2, dec, fl);
+                NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL)
+                  .setSmallIcon(android.R.drawable.sym_call_incoming)
+                  .setContentTitle(who)
+                  .setContentText(video ? "Incoming video call via AK Phone" : "Incoming call via AK Phone")
+                  .setCategory(NotificationCompat.CATEGORY_CALL)
+                  .setPriority(NotificationCompat.PRIORITY_MAX)
+                  .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                  .setOngoing(true)
+                  .setAutoCancel(true)
+                  .setSound(ring)
+                  .setVibrate(vib)
+                  .setContentIntent(pi)
+                  .setFullScreenIntent(pi, true)
+                  .addAction(0, "Decline", dpi)
+                  .addAction(0, "Answer", api)
+                  .setTimeoutAfter(25000);
+                Notification n = b.build();
+                n.flags |= Notification.FLAG_INSISTENT;
+                nm.notify(NOTE_ID, n);
+              } catch (Exception e) { }
+            }
+          }
+          JAVA
+          cat > android/app/src/main/java/com/akphone/app/AKCallReceiver.java <<'JAVA'
+          package com.akphone.app;
+          import android.app.NotificationManager;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import java.io.OutputStream;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+
+          public class AKCallReceiver extends BroadcastReceiver {
+            @Override public void onReceive(Context c, Intent i) {
+              NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+              if (nm != null) nm.cancel(AKFirebaseService.NOTE_ID);
+              final String caller = i.getStringExtra("caller");
+              SharedPreferences sp = c.getSharedPreferences("akpush", Context.MODE_PRIVATE);
+              final String url = sp.getString("url", "");
+              final String key = sp.getString("key", "");
+              final String me = sp.getString("me", "");
+              if (caller == null || caller.length() == 0 || url.length() == 0 || key.length() == 0 || me.length() == 0) return;
+              final PendingResult pr = goAsync();
+              new Thread(() -> {
+                try {
+                  String body = "{\"messages\":[{\"topic\":\"ring-" + caller + "\",\"event\":\"s\",\"payload\":{\"t\":\"no\",\"from\":\"" + me + "\",\"nat\":1,\"busy\":1}}]}";
+                  HttpURLConnection h = (HttpURLConnection) new URL(url + "/realtime/v1/api/broadcast").openConnection();
+                  h.setRequestMethod("POST");
+                  h.setConnectTimeout(6000);
+                  h.setReadTimeout(6000);
+                  h.setDoOutput(true);
+                  h.setRequestProperty("apikey", key);
+                  h.setRequestProperty("Content-Type", "application/json");
+                  OutputStream o = h.getOutputStream();
+                  o.write(body.getBytes("UTF-8"));
+                  o.close();
+                  h.getResponseCode();
+                  h.disconnect();
+                } catch (Exception e) { }
+                pr.finish();
+              }).start();
+            }
+          }
+          JAVA
+          cat > android/app/src/main/java/com/akphone/app/AKReplyReceiver.java <<'JAVA'
+          package com.akphone.app;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.os.Bundle;
+          import androidx.core.app.NotificationCompat;
+          import java.io.OutputStream;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+
+          public class AKReplyReceiver extends BroadcastReceiver {
+            static String q(String s) {
+              StringBuilder b = new StringBuilder("\"");
+              for (int i = 0; i < s.length(); i++) {
+                char ch = s.charAt(i);
+                if (ch == '"') b.append("\\\"");
+                else if (ch == '\\') b.append("\\\\");
+                else if (ch == '\n') b.append("\\n");
+                else if (ch == '\r') b.append("\\r");
+                else if (ch == '\t') b.append("\\t");
+                else if (ch < 0x20) b.append(String.format("\\u%04x", (int) ch));
+                else b.append(ch);
+              }
+              return b.append("\"").toString();
+            }
+
+            @Override public void onReceive(Context c, Intent i) {
+              final Context ctx = c.getApplicationContext();
+              final int nid = i.getIntExtra("nid", 7002);
+              final String ru = i.getStringExtra("ru");
+              final String rk = i.getStringExtra("rk");
+              final String rt = i.getStringExtra("rt");
+              final String title = i.getStringExtra("title");
+              Bundle in = androidx.core.app.RemoteInput.getResultsFromIntent(i);
+              CharSequence cs = in == null ? null : in.getCharSequence("ak_reply");
+              final String text = cs == null ? "" : cs.toString().trim();
+              final NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+              if (text.length() == 0 || ru == null || ru.length() == 0 || rt == null || rt.length() == 0) { if (nm != null) nm.cancel(nid); return; }
+              final PendingResult pr = goAsync();
+              new Thread(() -> {
+                boolean ok = false;
+                try {
+                  String body = "{\"token\":" + q(rt) + ",\"text\":" + q(text) + "}";
+                  HttpURLConnection h = (HttpURLConnection) new URL(ru).openConnection();
+                  h.setRequestMethod("POST");
+                  h.setConnectTimeout(8000);
+                  h.setReadTimeout(8000);
+                  h.setDoOutput(true);
+                  if (rk != null && rk.length() > 0) { h.setRequestProperty("apikey", rk); h.setRequestProperty("Authorization", "Bearer " + rk); }
+                  h.setRequestProperty("Content-Type", "application/json");
+                  OutputStream o = h.getOutputStream();
+                  o.write(body.getBytes("UTF-8"));
+                  o.close();
+                  int code = h.getResponseCode();
+                  ok = code >= 200 && code < 300;
+                  h.disconnect();
+                } catch (Exception e) { }
+                try {
+                  if (nm != null) {
+                    Intent oi = new Intent(ctx, MainActivity.class);
+                    oi.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                    PendingIntent op = PendingIntent.getActivity(ctx, 5, oi, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                    NotificationCompat.Builder nb = new NotificationCompat.Builder(ctx, "ak_msgs")
+                      .setSmallIcon(android.R.drawable.sym_action_chat)
+                      .setContentTitle(title == null || title.length() == 0 ? "AK Phone" : title)
+                      .setContentText(ok ? "Reply sent" : "Couldn't send your reply. Tap to open the app.")
+                      .setOnlyAlertOnce(true)
+                      .setAutoCancel(true)
+                      .setContentIntent(op);
+                    if (ok) nb.setTimeoutAfter(3000);
+                    nm.notify(nid, nb.build());
+                  }
+                } catch (Exception e) { }
+                pr.finish();
+              }).start();
+            }
+          }
+          JAVA
+      - run: npx cap sync android
+      - name: Set app icon
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+          RES=android/app/src/main/res
+          ICON=$(ls *512*.png | grep -v maskable | head -1)
+          MASK=$(ls *maskable*.png | head -1)
+          for d in mdpi:48:108 hdpi:72:162 xhdpi:96:216 xxhdpi:144:324 xxxhdpi:192:432; do
+            IFS=: read name icon fg <<< "$d"
+            convert "$ICON" -resize ${icon}x${icon} $RES/mipmap-$name/ic_launcher.png
+            convert "$ICON" -resize ${icon}x${icon} $RES/mipmap-$name/ic_launcher_round.png
+            convert "$MASK" -resize ${fg}x${fg} $RES/mipmap-$name/ic_launcher_foreground.png
+          done
+      - name: Build and sign APK
+        env:
+          AK_SIGN_PASSWORD: ${{ secrets.AK_SIGN_PASSWORD }}
+        run: |
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          (cd android && chmod +x gradlew && for i in 1 2 3; do ./gradlew assembleRelease && break || { echo "retry $i"; sleep 30; }; done)
+          SIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
+          $SIGNER sign --ks ak-sign.p12 --ks-key-alias akphone --ks-pass env:AK_SIGN_PASSWORD --out AK-Phone.apk android/app/build/outputs/apk/release/app-release-unsigned.apk
+          $SIGNER verify AK-Phone.apk
+          SHA=$($SIGNER verify --print-certs AK-Phone.apk | grep -m1 "SHA-1" | awk '{print $NF}' | tr a-f A-F | sed 's/../&:/g;s/:$//')
+          printf '### Numbers for Google setup\n\nPackage name: com.akphone.app\n\nSHA-1: %s\n' "$SHA" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AK-Phone-APK
+          path: AK-Phone.apk
