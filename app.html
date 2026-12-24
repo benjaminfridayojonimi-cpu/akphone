@@ -2516,14 +2516,14 @@ html[data-theme=light] #akad{--b:#f4f7f5;--c:#fff;--t:#14241c;--l:#cfded5;--m:#5
     <div id="t-profile">
       <div id="cover"><label class="cam" aria-label="Change cover photo">📷<input id="coverFile" type="file" accept="image/*" hidden></label></div>
       <div class="avbig"><button id="note"></button><div id="bigAv"></div><label class="cam" for="pic" aria-label="Change profile picture">📷</label></div>
-      <div class="who"><div class="info"><b id="whoName"></b><small id="whoUser"></small><small><span id="fWrap" style="cursor:pointer"><b class="n" id="fCnt">0</b> followers</span> · <span id="gWrap" style="cursor:pointer"><b class="n" id="gCnt">0</b> following</span></small></div></div>
+      <div class="who"><div class="info"><b id="whoName"></b><small id="whoUser"></small><small><span id="fWrap" style="cursor:pointer"><b class="n" id="fCnt">0</b> subscribers</span> · <span id="gWrap" style="cursor:pointer"><b class="n" id="gCnt">0</b> subscriptions</span></small></div></div>
       <div class="two"><button class="btn" id="dash">📊 Dashboard</button><button class="btn" id="balBtn">💰 Balance</button></div>
       <button class="btn alt" id="dlBtn" aria-label="Downloads" style="margin-top:10px">📥</button>
       <button class="btn alt" id="blkBtn" style="margin-top:10px" hidden>⛔ Blocked users</button>
       <div class="two"><button class="btn alt" id="addStory" hidden>⊕ Add to story</button><button class="btn alt" id="moreBtn" aria-label="More options" hidden>•••</button></div>
       <div style="height:12px"></div>
       <div id="progress"><div class="two" style="align-items:center"><b>Weekly progress</b><button id="closeProgress" aria-label="Close weekly progress">✕</button></div><p class="meta left">Complete these steps this week to grow.</p>
-        <button class="item" id="goFollow"><span>👥</span><div class="info"><b>Get 3 new followers</b><small id="folProg">0/3 followers</small></div>›</button>
+        <button class="item" id="goFollow"><span>👥</span><div class="info"><b>Get 3 new subscribers</b><small id="folProg">0/3 subscribers</small></div>›</button>
         <button class="item" id="goPosts"><span>📝</span><div class="info"><b>Create 5 new public posts</b><small id="weekPosts"></small></div>›</button></div>
       <div class="ptabs" id="ptabs"><button data-p="posts" aria-selected="true">Posts</button><button data-p="about" aria-selected="false">About</button><button data-p="reels" aria-selected="false">Reels</button><button data-p="photos" aria-selected="false">Photos</button><button data-p="yt" aria-selected="false">YouTube</button></div>
       <div id="pBody"></div>
@@ -3191,15 +3191,23 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
   function pendRun() {
     if (pendBusy || !me || !sb || PREVIEW || OFFLINE || navigator.onLine === false) return;
     var q = pend.filter(function (x) { return x.by === me.id; })[0]; if (!q) return;
-    pendBusy = true; q.state = "uploading"; q.prog = 0; pendPaint();
+    pendBusy = true; q.state = "uploading"; q.prog = 0; pendPaint(); var qid = q.id;
     liveSave(q, function (f) { q.prog = f; pendPaint(); }).then(function (okk) {
       if (!okk) throw new Error("save");
       q.prog = 1; pendPaint();
       pend = pend.filter(function (x) { return x !== q; });
-      return pdbRun("readwrite", function (s) { return s.delete(q.id); }).catch(function () {}).then(function () { hidden = {}; redraw(); note("\u2705 Your post has been posted", 4000); sysNote("Your post has been posted."); });
-    }).catch(function (e) { q.state = "waiting"; q.prog = 0; pendPaint(); if (e && e.message && !e.net && e.message !== "save" && e.message !== "Upload failed") warn(nice(e)); else if (Date.now() - (pendRun._t || 0) > 30000) { pendRun._t = Date.now(); note("Upload failed. It will try again. Check your internet.", 4000); } }).then(function () { pendBusy = false; setTimeout(pendRun, 400); });
+      return pdbRun("readwrite", function (s) { return s.delete(qid); }).catch(function () {}).then(function () { hidden = {}; redraw(); note("\u2705 Your post has been posted", 4000); sysNote("Your post has been posted."); });
+    }).catch(function (e) { if (q.cancelled) return; q.state = "waiting"; q.prog = 0; pendPaint(); if (e && e.message && !e.net && e.message !== "save" && e.message !== "Upload failed") warn(nice(e)); else if (Date.now() - (pendRun._t || 0) > 30000) { pendRun._t = Date.now(); note("Upload failed. It will try again. Check your internet.", 4000); } }).then(function () { pendBusy = false; setTimeout(pendRun, 400); });
   }
   var pendBusy = false;
+  var pendX = new Map();
+  function pendCancel(q) {
+    if (q.posting || q.srv) { toast("Too late to cancel. It is already posting."); return; }
+    q.cancelled = true; (pendX.get(q) || []).forEach(function (x) { x.abort(); }); pendX.delete(q);
+    pend = pend.filter(function (x) { return x !== q; });
+    pdbRun("readwrite", function (s) { return s.delete(q.id); }).catch(function () {});
+    toast("Upload cancelled."); redraw();
+  }
   function pendPaint() {
     [].forEach.call(document.querySelectorAll("[data-pend]"), function (e) {
       var q = pend.filter(function (x) { return String(x.id) === e.dataset.pend; })[0]; if (!q) return;
@@ -3778,13 +3786,6 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
       }
       if (p.files.some(isVideo)) {
         h.classList.add("akVH");
-        if (p.by && p.by !== me.id) {
-          var fs = btn("akFSub", "Subscribe", function () {
-            if (PREVIEW || OFFLINE) return; fs.disabled = true;
-            sb.rpc("toggle_follow", { p_uid: p.by }).then(must).then(function (x) { if (x) followIds[p.by] = 1; else delete followIds[p.by]; akSubPaint(); loadFollowing(); }).catch(oops).then(function () { fs.disabled = false; });
-          });
-          fs.setAttribute("data-sub", p.by); fs.textContent = followIds[p.by] ? "Subscribed" : "Subscribe"; fs.classList.toggle("on", !!followIds[p.by]); h.appendChild(fs);
-        }
         h.appendChild(more);
       }
       c.appendChild(el("div", "vsep")); return c;
@@ -3836,15 +3837,15 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
       var h = el("div", "dhead"), tabs = el("div", "ptabs"), body = el("div");
       h.append(avatar(a), el("b", null, a.full_name), el("div", "meta", count(list.length, "post")));
       if (!PREVIEW && !OFFLINE && sb) {
-        var fc = el("div", "meta", ""), fs = el("span"), gs = el("span"), fb = btn("btn", "Follow", null), st = { followers: 0, following: 0, i: false };
+        var fc = el("div", "meta", ""), fs = el("span"), gs = el("span"), fb = btn("btn", "Subscribe", null), st = { followers: 0, following: 0, i: false };
         fc.append(fs, document.createTextNode(" · "), gs); fs.style.cursor = gs.style.cursor = "pointer"; fs.onclick = function () { openPeople(id, "followers"); }; gs.onclick = function () { openPeople(id, "following"); };
         fb.style.margin = "10px auto 0"; fb.style.maxWidth = "220px";
-        var paint = function () { fs.textContent = count(st.followers, "follower"); gs.textContent = st.following + " following"; fb.textContent = st.i ? "Following ✓" : "Follow"; fb.classList.toggle("alt", st.i); };
+        var paint = function () { fs.textContent = count(st.followers, "subscriber"); gs.textContent = count(st.following, "subscription"); fb.textContent = st.i ? "Subscribed ✓" : "Subscribe"; fb.classList.toggle("alt", st.i); };
         paint(); h.append(fc, fb);
         sb.rpc("follow_stats", { p_uid: id }).then(must).then(function (r) { r = Array.isArray(r) ? r[0] : r; if (!r) return; st.followers = +r.followers || 0; st.following = +r.following || 0; st.i = !!r.i_follow; paint(); }).catch(function () {});
         fb.onclick = function () {
           fb.disabled = true;
-          sb.rpc("toggle_follow", { p_uid: id }).then(must).then(function (on) { on = !!on; if (on !== st.i) st.followers += on ? 1 : -1; st.i = on; paint(); loadFollowing(); toast(on ? "You are following " + (a.full_name || "this person") + "." : "Unfollowed."); })
+          sb.rpc("toggle_follow", { p_uid: id }).then(must).then(function (on) { on = !!on; if (on !== st.i) st.followers += on ? 1 : -1; st.i = on; paint(); loadFollowing(); toast(on ? "You subscribed to " + (a.full_name || "this person") + "." : "Unsubscribed."); })
             .catch(function (e) { warn(nice(e)); }).then(function () { fb.disabled = false; });
         };
       }
@@ -3916,7 +3917,7 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
       [].slice.call(box.childNodes).forEach(function (c) { if (keep.indexOf(c) < 0) { if (c.querySelectorAll) [].forEach.call(c.querySelectorAll("video,audio"), function (m) { m.pause(); }); box.removeChild(c); } });
       keep.forEach(function (c, i) { if (box.childNodes[i] !== c) box.insertBefore(c, box.childNodes[i] || null); });
       var fresh = {}; Object.keys(snap).forEach(function (id) { if (!oldCards[id] || keep.indexOf(oldCards[id]) < 0) fresh[id] = snap[id]; }); restoreFeed(fresh);
-      if (!list.length && feedTab === "following") box.appendChild(empty("👥", Object.keys(followIds).length ? "Nothing new yet" : "You are not following anyone", Object.keys(followIds).length ? "Posts from people you follow will show here." : "Open a person’s profile and tap Follow to see their posts here."));
+      if (!list.length && feedTab === "following") box.appendChild(empty("👥", Object.keys(followIds).length ? "Nothing new yet" : "You have no subscriptions", Object.keys(followIds).length ? "Posts from your subscriptions will show here." : "Open a person’s profile and tap Subscribe to see their posts here."));
       else if (!list.length) box.appendChild(empty("📺", d.posts.length ? "Nothing to show" : "No posts yet", d.posts.length ? "Try another search or filter." : PREVIEW ? "Tap “What’s on your mind?” to create one." : "Share your first post to get started."));
       clearTimeout(pb._slow); pb._slow = 0;
     }).catch(function (err) {
@@ -3938,20 +3939,20 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
   var feedN = 0;
   function openPeople(uid, what) {
     if (PREVIEW || OFFLINE || !sb) return;
-    sheet("s-people"); $("peopleTitle").textContent = what === "followers" ? "Followers" : "Following";
+    sheet("s-people"); $("peopleTitle").textContent = what === "followers" ? "Subscribers" : "Subscriptions";
     var box = $("peopleBody"); box.textContent = ""; box.appendChild(el("div", "empty", "Loading..."));
     sb.rpc("follow_list", { p_uid: uid, p_kind: what }).then(must).then(function (rows) {
       box.textContent = ""; rows = rows || [];
-      if (!rows.length) box.appendChild(el("div", "empty", what === "followers" ? "No followers yet." : "Not following anyone yet."));
+      if (!rows.length) box.appendChild(el("div", "empty", what === "followers" ? "No subscribers yet." : "No subscriptions yet."));
       rows.forEach(function (r) {
         var w = el("div", "item"), n = el("div", "info"), prof = { id: r.id, full_name: r.full_name, username: r.username, avatar_url: r.avatar_url };
         n.append(el("b", null, r.full_name || ("@" + r.username)), el("small", null, "@" + r.username)); w.append(avatar(prof, true), n); w.style.cursor = "pointer";
         w.onclick = function () { channelPage(r.id, prof); };
         if (r.id !== me.id) {
-          var on = !!r.i_follow, fb = btn("small" + (on ? " gray" : ""), on ? "Following ✓" : "Follow", null);
+          var on = !!r.i_follow, fb = btn("small" + (on ? " gray" : ""), on ? "Subscribed ✓" : "Subscribe", null);
           fb.onclick = function (e) {
             e.stopPropagation(); fb.disabled = true;
-            sb.rpc("toggle_follow", { p_uid: r.id }).then(must).then(function (v) { on = !!v; fb.textContent = on ? "Following ✓" : "Follow"; fb.classList.toggle("gray", on); loadFollowing(); loadMyFollow(); })
+            sb.rpc("toggle_follow", { p_uid: r.id }).then(must).then(function (v) { on = !!v; fb.textContent = on ? "Subscribed ✓" : "Subscribe"; fb.classList.toggle("gray", on); loadFollowing(); loadMyFollow(); })
               .catch(function (er) { warn(nice(er)); }).then(function () { fb.disabled = false; });
           };
           w.appendChild(fb);
@@ -3965,7 +3966,7 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
     sb.rpc("follow_stats", { p_uid: me.id }).then(must).then(function (r) {
       r = Array.isArray(r) ? r[0] : r; if (!r) return;
       $("fCnt").textContent = r.followers; $("gCnt").textContent = r.following;
-      var w = Math.min(+r.week || 0, 3); if ($("folProg")) $("folProg").textContent = w + "/3 followers";
+      var w = Math.min(+r.week || 0, 3); if ($("folProg")) $("folProg").textContent = w + "/3 subscribers";
     }).catch(function () {});
   }
   function grid(list, want) {
@@ -3978,7 +3979,7 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
     if (f) { var v = isVideo(f); var m = el(v ? "video" : "img"); if (v) { m.muted = true; m.playsInline = true; m.preload = coverOf(f, q) ? "none" : "metadata"; var cv = coverOf(f, q); if (cv) m.poster = cv; m.src = src(f) + (cv ? "" : "#t=0.5"); } else m.src = src(f); th.appendChild(m); }
     else th.textContent = "\u270D\uFE0F";
     var lab = el("b", "pendlab", q.state === "uploading" ? "Uploading " + Math.round((q.prog || 0) * 100) + "%" : "Pending " + Math.round((q.prog || 0) * 100) + "%"); lab.dataset.pend = q.id; var bar = el("div", "pendbar"); bar.dataset.pend = q.id; bar.appendChild(el("i"));
-    inf.append(el("div", "pendtx", q.text || (f ? (isVideo(f) ? "Video" : "Photo") : "Post")), lab, bar); c.append(th, inf);
+    inf.append(el("div", "pendtx", q.text || (f ? (isVideo(f) ? "Video" : "Photo") : "Post")), lab, bar); var cx = el("button", "pendcx", "Cancel"); cx.type = "button"; cx.setAttribute("aria-label", "Cancel upload"); cx.style.cssText = "flex:none;align-self:center;min-height:40px;padding:0 12px;border:1px solid #888;border-radius:20px;background:none;color:inherit;font:inherit"; cx.onclick = function () { pendCancel(q); }; c.append(th, inf, cx);
     return c;
   }
   function setCoverBg(u) {
@@ -4004,13 +4005,14 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
       var kind = f ? (typeof f === "string" ? "" : (/^video\//.test(f.type) ? "video" : "image")) : "";
       var part = [0, 0, 0], tot = (f && f.size || 0) + (p.music && p.music.size || 0) + (kind === "video" && p.cover ? p.cover.size || 0 : 0) || 1;
       function cbk(n) { return prog ? function (l) { part[n] = l; prog(Math.min(0.97, (part[0] + part[1] + part[2]) / tot)); } : null; }
-      var up = f ? (typeof f === "string" ? Promise.resolve(f) : uploadMedia(f, cbk(0))) : Promise.resolve("");
-      var mus = p.music ? (typeof p.music === "string" ? Promise.resolve(p.music) : uploadMedia(p.music, cbk(1))) : Promise.resolve("");
-      var cov = kind === "video" && p.cover ? uploadMedia(p.cover, cbk(2)) : Promise.resolve("");
+      var up = f ? (typeof f === "string" ? Promise.resolve(f) : uploadMedia(f, cbk(0), p)) : Promise.resolve("");
+      var mus = p.music ? (typeof p.music === "string" ? Promise.resolve(p.music) : uploadMedia(p.music, cbk(1), p)) : Promise.resolve("");
+      var cov = kind === "video" && p.cover ? uploadMedia(p.cover, cbk(2), p) : Promise.resolve("");
       return Promise.all([up, mus, cov]).then(function (u) {
         if (u[2]) u[0] += (u[0].indexOf("?") < 0 ? "?" : "&") + "akc=" + encodeURIComponent(u[2]);
-        return sb.rpc("create_post", { p_kind: type, p_caption: p.text || "", p_media_url: u[0] || "", p_media_kind: kind, p_bg: p.bg || "", p_music_url: u[1] || "", p_music_name: (p.music && p.music.name) || "" }).then(must);
-      }).then(function (newId) { p.srv = true; p._text = p.text || ""; p.id = newId; p.by = me.id; p.at = Date.now(); p._liked = false; if (type === "story") p.file = null; return true; });
+        if (p.cancelled) throw new Error("save"); p.posting = true;
+        return sb.rpc("create_post", { p_kind: type, p_caption: p.text || "", p_media_url: u[0] || "", p_media_kind: kind, p_bg: p.bg || "", p_music_url: u[1] || "", p_music_name: (p.music && p.music.name) || "" }).then(must).catch(function (e) { p.posting = false; throw e; });
+      }).then(function (newId) { p.posting = false; p.srv = true; p._text = p.text || ""; p.id = newId; p.by = me.id; p.at = Date.now(); p._liked = false; if (type === "story") p.file = null; return true; });
     }
     var jobs = [];
     if ((p.text || "") !== (p._text || "")) jobs.push(sb.rpc("update_post", { p_id: p.id, p_caption: p.text || "" }).then(must).then(function () { p._text = p.text || ""; }));
@@ -4019,12 +4021,13 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
     (p.comments || []).forEach(function (c) { if (!c._srv && c.text) jobs.push(sb.rpc("add_comment", { p_id: p.id, p_body: c.text }).then(must).then(function () { c._srv = true; })); });
     return Promise.all(jobs).then(function () { return true; });
   }
-  function uploadMedia(f, cb) {
+  function uploadMedia(f, cb, job) {
     if (cb) return new Promise(function (ok, no) {
       var ext0 = (f.name && f.name.indexOf(".") > 0 ? f.name.split(".").pop() : (f.type.split("/")[1] || "bin")).toLowerCase(), path0 = me.id + "/" + Date.now() + Math.floor(Math.random() * 1000) + "." + ext0;
       sb.auth.getSession().then(function (r) {
         var tk = r && r.data && r.data.session && r.data.session.access_token; if (!tk) return no({ message: "Please sign in again." });
-        var x = new XMLHttpRequest(); x.open("POST", SUPABASE_URL + "/storage/v1/object/media/" + path0);
+        if (job && job.cancelled) return no({ message: "Upload failed" });
+        var x = new XMLHttpRequest(); if (job) pendX.set(job, (pendX.get(job) || []).concat(x)); x.onabort = function () { no({ message: "Upload failed" }); }; x.open("POST", SUPABASE_URL + "/storage/v1/object/media/" + path0);
         x.setRequestHeader("apikey", SUPABASE_KEY); x.setRequestHeader("Authorization", "Bearer " + tk); x.setRequestHeader("Content-Type", f.type || "application/octet-stream"); x.setRequestHeader("x-upsert", "false"); x.setRequestHeader("cache-control", "max-age=31536000");
         x.upload.onprogress = function (e) { if (e.lengthComputable) cb(e.loaded); };
         x.onload = function () { if (x.status >= 200 && x.status < 300) { cb(f.size); ok(sb.storage.from("media").getPublicUrl(path0).data.publicUrl); } else no({ message: "Upload failed" }); };
@@ -4084,7 +4087,7 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
       var sum = function (g) { return list.reduce(function (t, p) { return t + g(p); }, 0); };
       var mineStories = d.stories.filter(function (q) { return !q.by || q.by === me.id; }).length;
       var rows = [["Posts", list.length], ["Views", sum(function (p) { return p.views || 0; })], ["Likes", sum(function (p) { return p.likes.length; })], ["Comments", sum(function (p) { return p.comments.length; })]];
-      if (f) rows.push(["Followers", f.followers], ["Following", f.following]);
+      if (f) rows.push(["Subscribers", f.followers], ["Subscriptions", f.following]);
       rows.push(["Active stories", mineStories], ["Balance", PREVIEW ? naira(balance()) : "Soon"]);
       rows.forEach(function (r) { var c = el("div", null, r[0]); c.prepend(el("b", null, String(r[1]))); st.appendChild(c); });
       box.appendChild(st);
@@ -4593,11 +4596,11 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
       var nav = el("div", "snav"); nav.append(btn("small gray", "‹ Previous", function () { go(i - 1); }), btn("small gray", "Next ›", function () { go(i + 1); }));
       box.appendChild(nav);
       if (uid !== me.id) {
-        var fr = el("div", "snav"), fb = btn("small", "Follow", null), on = false; fb.disabled = true;
-        sb.rpc("follow_stats", { p_uid: uid }).then(must).then(function (r) { r = Array.isArray(r) ? r[0] : r; on = !!(r && r.i_follow); fb.textContent = on ? "Following ✓" : "Follow"; fb.disabled = false; }).catch(function () { fb.disabled = false; });
+        var fr = el("div", "snav"), fb = btn("small", "Subscribe", null), on = false; fb.disabled = true;
+        sb.rpc("follow_stats", { p_uid: uid }).then(must).then(function (r) { r = Array.isArray(r) ? r[0] : r; on = !!(r && r.i_follow); fb.textContent = on ? "Subscribed ✓" : "Subscribe"; fb.disabled = false; }).catch(function () { fb.disabled = false; });
         fb.onclick = function () {
           fb.disabled = true;
-          sb.rpc("toggle_follow", { p_uid: uid }).then(must).then(function (v) { on = !!v; fb.textContent = on ? "Following ✓" : "Follow"; loadFollowing(); toast(on ? "You are following " + nm(a) + "." : "Unfollowed."); })
+          sb.rpc("toggle_follow", { p_uid: uid }).then(must).then(function (v) { on = !!v; fb.textContent = on ? "Subscribed ✓" : "Subscribe"; loadFollowing(); toast(on ? "You subscribed to " + nm(a) + "." : "Unsubscribed."); })
             .catch(function (e) { warn(nice(e)); }).then(function () { fb.disabled = false; });
         };
         fr.append(fb, btn("small gray", "👤 View profile", function () { stop(); channelPage(uid, a); }));
