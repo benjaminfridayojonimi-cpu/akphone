@@ -9679,12 +9679,19 @@ html body :is(.sheet,#room) header :is(h2,h3,b,span,small,button):not(#_a):not(#
 (function(){
   var SCOPES="https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.force-ssl",running=false;
   function el(t,x){var e=document.createElement(t);if(x)e.textContent=x;return e}
+  /* Inside the APK, Google's own pop-up gives the permission */
+  var nativeWait=[],nativeError="";
+  window.akYtNative=function(t,err){nativeError=err||"";var w=nativeWait;nativeWait=[];w.forEach(function(f){f(t||null)})};
+  function native(){return !!(window.AKNative&&window.AKNative.ytAuth)}
+  function ask(){return new Promise(function(res){nativeWait.push(res);if(nativeWait.length===1)window.AKNative.ytAuth()})}
   function token(uid,need){
+    if(native())return ask();
     var k;try{k=JSON.parse(localStorage.getItem("akYtTok"))}catch(e){}
     if(!k||k.uid!==uid||k.exp<Date.now()+60000)return Promise.resolve(null);
     return fetch("https://oauth2.googleapis.com/tokeninfo?access_token="+encodeURIComponent(k.t)).then(function(r){return r.json()}).then(function(j){return (need||/youtube\.upload/).test(j.scope||"")?k.t:null}).catch(function(){return null});
   }
   function allow(say){
+    if(native()){say("Opening Google\u2026");ask().then(function(t){say(t?"Allowed. Tap your choice again.":"Google did not allow it. "+nativeError)});return}
     var c=window.akSb&&window.akSb();if(!c){say("Sign in first.");return}
     var w=window.open("about:blank","_blank");if(!w){say("Chrome blocked the new tab. Allow pop-ups, then try again.");return}
     c.auth.getUserIdentities().then(function(r){
@@ -9701,17 +9708,41 @@ html body :is(.sheet,#room) header :is(h2,h3,b,span,small,button):not(#_a):not(#
     if(label){var x=el("button",label);x.type="button";x.onclick=fn;b.appendChild(x)}
   }
   function close(){var b=document.getElementById("akYtBar");if(b)b.remove()}
-  function send(file,tok,body,uid,both){
-    running=true;bar("Starting YouTube upload\u2026");
-    function fail(m){running=false;bar("YouTube upload failed: "+m,"Try again",function(){send(file,tok,body,uid,both)});var x=el("button","Close");x.type="button";x.onclick=close;document.getElementById("akYtBar").appendChild(x)}
-    fetch("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status,paidProductPlacementDetails",{method:"POST",headers:{Authorization:"Bearer "+tok,"Content-Type":"application/json","X-Upload-Content-Type":file.type,"X-Upload-Content-Length":String(file.size)},body:JSON.stringify(body)}).then(function(r){
-      var to=r.headers.get("Location");
-      if(!r.ok||!to)return r.json().then(function(j){throw new Error(j.error.message)});
-      var x=new XMLHttpRequest();x.open("PUT",to);x.setRequestHeader("Content-Type",file.type);
-      x.upload.onprogress=function(e){if(e.lengthComputable)bar("Uploading to YouTube "+Math.round(e.loaded/e.total*100)+"% \u2014 keep AKPhone open")};
-      x.onload=function(){if(x.status<200||x.status>299)return fail("YouTube said no ("+x.status+").");running=false;localStorage.removeItem("akYtVids");try{var y=JSON.parse(x.responseText);if(both){var sk=JSON.parse(localStorage.getItem("akYtSkip"))||[];sk.push(y.id);localStorage.setItem("akYtSkip",JSON.stringify(sk))}else if(y.status.privacyStatus==="public"&&!body.status.selfDeclaredMadeForKids&&window.akYtPublish)window.akYtPublish(uid,[{id:y.id,title:y.snippet.title,pic:"https://i.ytimg.com/vi/"+y.id+"/hqdefault.jpg",date:y.snippet.publishedAt,name:y.snippet.channelTitle,feed:true}],false)}catch(e){}bar("\u2705 Uploaded to YouTube. It may take a few minutes to appear.","OK",close)};
-      x.onerror=function(){fail("check your internet.")};
-      x.send(file);
+  function send(file,tok,body,uid,both,to){
+    running=true;bar(to?"Continuing YouTube upload\u2026":"Starting YouTube upload\u2026");
+    var size=file.size,CH=524288,pos=0,tries=0,type=file.type||"video/*";
+    function fail(m){running=false;bar("YouTube upload failed: "+m,"Try again",function(){send(file,tok,body,uid,both,to)});var x=el("button","Close");x.type="button";x.onclick=close;document.getElementById("akYtBar").appendChild(x)}
+    function pct(n){return Math.min(100,Math.round(n/size*100))+"%"}
+    function done(text){running=false;localStorage.removeItem("akYtVids");try{var y=JSON.parse(text);if(both){var sk=JSON.parse(localStorage.getItem("akYtSkip"))||[];sk.push(y.id);localStorage.setItem("akYtSkip",JSON.stringify(sk))}else if(y.status.privacyStatus==="public"&&!body.status.selfDeclaredMadeForKids&&window.akYtPublish)window.akYtPublish(uid,[{id:y.id,title:y.snippet.title,pic:"https://i.ytimg.com/vi/"+y.id+"/hqdefault.jpg",date:y.snippet.publishedAt,name:y.snippet.channelTitle,feed:true}],false)}catch(e){}bar("\u2705 Uploaded to YouTube. It may take a few minutes to appear.","OK",close)}
+    function put(range,data,sent){
+      var x=new XMLHttpRequest();x.open("PUT",to);x.timeout=data?180000:30000;x.setRequestHeader("Content-Range","bytes "+range+"/"+size);
+      if(data){x.setRequestHeader("Content-Type",type);x.upload.onprogress=function(e){bar("Uploading to YouTube "+pct(pos+e.loaded)+" \u2014 keep AKPhone open")}}
+      x.onload=function(){
+        if(x.status===200||x.status===201)return done(x.responseText);
+        if(x.status===308){var r=x.getResponseHeader("Range"),n=r?Number(r.split("-")[1])+1:sent;if(n>pos)tries=0;else if(data&&++tries>5)return fail("YouTube is not receiving the video (stopped at "+pct(pos)+").");pos=n;return next()}
+        if(x.status>=500)return retry();
+        var m="";try{m=JSON.parse(x.responseText).error.message}catch(e){}
+        if(x.status===404||x.status===410)to=null;
+        fail("YouTube said no ("+x.status+") "+m);
+      };
+      x.onerror=x.ontimeout=retry;
+      x.send(data);
+    }
+    function retry(){
+      if(++tries>5)return fail("the connection dropped at "+pct(pos)+". Try again continues from there.");
+      bar("Connection dropped at "+pct(pos)+". Continuing\u2026");
+      setTimeout(ask,2000*tries);
+    }
+    function ask(){put("*",null,0)}
+    function next(){
+      var end=Math.min(pos+CH,size);
+      file.slice(pos,end).arrayBuffer().then(function(buf){put(pos+"-"+(end-1),buf,end)},function(){fail("your phone could not read this video file. Save it to your Gallery, then choose it again.")});
+    }
+    if(to)return ask();
+    fetch("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status,paidProductPlacementDetails",{method:"POST",headers:{Authorization:"Bearer "+tok,"Content-Type":"application/json","X-Upload-Content-Type":type,"X-Upload-Content-Length":String(size)},body:JSON.stringify(body)}).then(function(r){
+      var u=r.headers.get("Location");
+      if(!r.ok||!u)return r.json().then(function(j){throw new Error(j.error.message)});
+      to=u;next();
     }).catch(function(e){fail((e&&e.message)||"check your internet.")});
   }
   window.addEventListener("beforeunload",function(e){if(running){e.preventDefault();e.returnValue=""}});
@@ -9726,7 +9757,7 @@ html body :is(.sheet,#room) header :is(h2,h3,b,span,small,button):not(#_a):not(#
         c.auth.getSession().then(function(r){
           var u=r.data.session&&r.data.session.user;if(!u)throw new Error("Sign in first.");
           return token(u.id,/youtube\.force-ssl/).then(function(t){
-            if(!t){say("Allow AKPhone to do this on your YouTube account, then tap the button again.");if(!wrap.querySelector(".akAllow")){var a=el("button","\u25B6 Allow YouTube");a.type="button";a.className="akAllow";a.onclick=function(){allow(say)};wrap.appendChild(a)}b.disabled=false;return}
+            if(!t){say("Allow AKPhone to do this on your YouTube account, then tap the button again."+(native()&&nativeError?" ("+nativeError+")":""));if(!wrap.querySelector(".akAllow")){var a=el("button","\u25B6 Allow YouTube");a.type="button";a.className="akAllow";a.onclick=function(){allow(say)};wrap.appendChild(a)}b.disabled=false;return}
             return run(t).then(function(){b.textContent=doneLabel;say("");var a=wrap.querySelector(".akAllow");if(a)a.remove()});
           });
         }).catch(function(e){b.disabled=false;say((e&&e.message)||"Did not work. Check your data.")});
@@ -9762,7 +9793,7 @@ html body :is(.sheet,#room) header :is(h2,h3,b,span,small,button):not(#_a):not(#
       var t=title.value.replace(/[<>]/g,"").trim();if(!t){say("Type a YouTube title first.");return}
       say("Checking YouTube permission\u2026");
       token(o.uid).then(function(tok){
-        if(!tok){say("AKPhone needs your permission to upload to YouTube.");if(!box.querySelector(".akAllow")){btn("\u25B6 Allow YouTube upload",function(){allow(say)});box.lastChild.className="akAllow";box.lastChild.scrollIntoView()}return}
+        if(!tok){say("AKPhone needs your permission to upload to YouTube."+(native()&&nativeError?" ("+nativeError+")":""));if(!box.querySelector(".akAllow")){btn("\u25B6 Allow YouTube upload",function(){allow(say)});box.lastChild.className="akAllow";box.lastChild.scrollIntoView()}return}
         box.remove();
         send(file,tok,{snippet:{title:t,description:o.desc.replace(/[<>]/g,""),categoryId:"22"},status:{privacyStatus:vis.value,selfDeclaredMadeForKids:kids.value==="yes",containsSyntheticMedia:o.ai},paidProductPlacementDetails:{hasPaidProductPlacement:o.paid}},o.uid,akphone);
         done(akphone);
