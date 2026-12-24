@@ -2576,7 +2576,7 @@ html[data-theme=light] #s-akprofile .ptabs button[aria-selected=true]{color:#005
 (function () {
   if (!window.caches || !window.fetch) return;
   var KEY = "ak-media-v1", MAX = 400;
-  function ok(u) { return typeof u === "string" && /^https:\/\/[^\/]+\.supabase\.co\/storage\/v1\/object\/public\//.test(u); }
+  function ok(u) { return typeof u === "string" && /^https:\/\/([^\/]+\.supabase\.co\/storage\/v1\/object\/public\/|akphone-upload\.benjaminfridayojonimi\.workers\.dev\/file\/)/.test(u); }
   function trim() { caches.open(KEY).then(function (c) { return c.keys().then(function (k) { if (k.length > MAX) c.delete(k[0]); }); }).catch(function () {}); }
   function putC(u) { if (!ok(u) || navigator.onLine === false) return; caches.open(KEY).then(function (c) { return c.match(u).then(function (h) { if (h) return; return fetch(u, { mode: "cors", credentials: "omit" }).then(function (r) { if (r && r.ok && r.type !== "opaque") return c.put(u, r).then(trim); }); }); }).catch(function () {}); }
   function getC(u) { return caches.open(KEY).then(function (c) { return c.match(u); }).then(function (r) { return r ? r.blob() : null; }).catch(function () { return null; }); }
@@ -3997,7 +3997,27 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
     (p.comments || []).forEach(function (c) { if (!c._srv && c.text) jobs.push(sb.rpc("add_comment", { p_id: p.id, p_body: c.text }).then(must).then(function () { c._srv = true; })); });
     return Promise.all(jobs).then(function () { return true; });
   }
+  var AK_UPLOAD = "https://akphone-upload.benjaminfridayojonimi.workers.dev";
+  function akOk(f) { return /^(image\/(jpeg|png|gif|webp|heic)|(video|audio)\/[\w.+-]+)$/.test((f.type || "").split(";")[0]) && f.size <= 100000000; }
+  function akUp(f, cb, job) {
+    return new Promise(function (ok, no) {
+      var fail = function () { no({ message: "Upload failed" }); };
+      sb.auth.getSession().then(function (r) {
+        var tk = r && r.data && r.data.session && r.data.session.access_token; if (!tk) return no({ message: "Please sign in again." });
+        if (job && job.cancelled) return fail();
+        var x = new XMLHttpRequest(); if (job) pendX.set(job, (pendX.get(job) || []).concat(x));
+        x.open("POST", AK_UPLOAD + "/upload");
+        x.setRequestHeader("Authorization", "Bearer " + tk); x.setRequestHeader("Content-Type", f.type);
+        if (cb) x.upload.onprogress = function (e) { if (e.lengthComputable) cb(e.loaded); };
+        x.onload = function () { var u = ""; try { u = JSON.parse(x.responseText).url; } catch (e) {} if (x.status !== 200 || !u) return fail(); if (cb) cb(f.size); ok(u); };
+        x.onabort = fail;
+        x.onerror = x.ontimeout = function () { no({ message: "Upload failed", net: true }); };
+        x.send(f);
+      }, no);
+    });
+  }
   function uploadMedia(f, cb, job) {
+    if (akOk(f)) return akUp(f, cb, job);
     if (cb) return new Promise(function (ok, no) {
       var ext0 = (f.name && f.name.indexOf(".") > 0 ? f.name.split(".").pop() : (f.type.split("/")[1] || "bin")).toLowerCase(), path0 = me.id + "/" + Date.now() + Math.floor(Math.random() * 1000) + "." + ext0;
       sb.auth.getSession().then(function (r) {
@@ -8461,7 +8481,7 @@ $("storyFile").addEventListener("change", function () {
   function pv(b) {
     if (typeof b === "string" && b.indexOf("sticker:") === 0) return b.slice(8) + " Sticker";
     if (typeof b === "string" && /^https:\/\/[^\s]+\.gif(\?[^\s]*)?$/i.test(b)) return "GIF"; var x = parse(b); return x.kind === "text" ? x.text : KINDS[x.kind] || "Attachment"; }
-  function ownUrl(u) { return typeof u === "string" && !!SUPABASE_URL && u.indexOf(SUPABASE_URL + "/storage/v1/object/public/") === 0; }
+  function ownUrl(u) { return typeof u === "string" && !!SUPABASE_URL && (u.indexOf(SUPABASE_URL + "/storage/v1/object/public/") === 0 || u.indexOf("https://akphone-upload.benjaminfridayojonimi.workers.dev/file/") === 0); }
   function blobOf(b) {
     var x = parse(b); if (x.key) return mstore.get(x.key);
     if (ownUrl(x.url)) return fetch(x.url).then(function (r) { return r.blob(); }).catch(function () { return null; });
@@ -8762,6 +8782,7 @@ $("storyFile").addEventListener("change", function () {
   function isLive() { return !PREVIEW && !OFFLINE && !!sb; }
   function chatUpload(blob, ext) {
     var base = (blob.type || "application/octet-stream").split(";")[0], f = new Blob([blob], { type: base });
+    if (akOk(f)) return akUp(f);
     var path = me.id + "/c-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7) + "." + ext;
     return sb.storage.from("media").upload(path, f, { upsert: false, contentType: base }).then(function (r) { must(r); return sb.storage.from("media").getPublicUrl(path).data.publicUrl; });
   }
