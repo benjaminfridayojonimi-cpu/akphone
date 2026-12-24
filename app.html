@@ -3273,7 +3273,7 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
       root.appendChild(close);
       items.forEach(function (it, k) {
         var p = it.p, a = author(p), r = el("section", "reel"), v = el("video");
-        v.src = src(it.f); if (coverOf(it.f, p)) v.poster = coverOf(it.f, p); v.playsInline = true; v.loop = true; v.preload = k === start ? "auto" : "metadata"; v.dataset.k = k; v.dataset.pid = p.id; v.dataset.vi = vOrd(p, it.i);
+        v.src = src(it.f); if (coverOf(it.f, p)) v.poster = coverOf(it.f, p); v.playsInline = true; v.loop = true; v.preload = k === start ? "auto" : coverOf(it.f, p) ? "none" : "metadata"; v.dataset.k = k; v.dataset.pid = p.id; v.dataset.vi = vOrd(p, it.i);
         if (reelStart && String(p.id) === reelStart.pid && vOrd(p, it.i) === reelStart.vi) { (function (t0) { v.addEventListener("loadedmetadata", function once() { v.removeEventListener("loadedmetadata", once); try { v.currentTime = t0; } catch (e) {} }); })(reelStart.t); }
         var au = null;
         if (p.music) { /* the video is silent, the post music plays instead, in step with play / pause */
@@ -3318,7 +3318,7 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
       var io = new IntersectionObserver(function (es) {
         es.forEach(function (e) {
           var v = e.target.querySelector("video");
-          if (e.isIntersecting) { root._cur = v; v.muted = v.dataset.m ? true : muted; var nx = e.target.nextElementSibling; if (nx) { var nv = nx.querySelector("video"), na = nx.querySelector("audio"); if (nv) nv.preload = "auto"; if (na) na.preload = "auto"; } var pr = v.play(); if (pr && pr.catch) pr.catch(function () { v.muted = true; v.play().catch(function () {}); }); var k = v.dataset.k; if (!seen[k]) { seen[k] = 1; var it = items[k]; it.p.views = (it.p.views || 0) + 1; posts.save(it.p); } }
+          if (e.isIntersecting) { root._cur = v; v.muted = v.dataset.m ? true : muted;  var pr = v.play(); if (pr && pr.catch) pr.catch(function () { v.muted = true; v.play().catch(function () {}); }); var k = v.dataset.k; if (!seen[k]) { seen[k] = 1; var it = items[k]; it.p.views = (it.p.views || 0) + 1; posts.save(it.p); } }
           else { v.pause(); }
         });
       }, { root: root, threshold: 0.7 });
@@ -3975,7 +3975,7 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
   }
   function pendCard(q) {
     var c = el("div", "pendpost"), th = el("div", "pendth"), f = (q.files || [])[0], inf = el("div", "pendinf");
-    if (f) { var v = isVideo(f); var m = el(v ? "video" : "img"); if (v) { m.muted = true; m.playsInline = true; m.preload = "metadata"; var cv = coverOf(f, q); if (cv) m.poster = cv; m.src = src(f) + (cv ? "" : "#t=0.5"); } else m.src = src(f); th.appendChild(m); }
+    if (f) { var v = isVideo(f); var m = el(v ? "video" : "img"); if (v) { m.muted = true; m.playsInline = true; m.preload = coverOf(f, q) ? "none" : "metadata"; var cv = coverOf(f, q); if (cv) m.poster = cv; m.src = src(f) + (cv ? "" : "#t=0.5"); } else m.src = src(f); th.appendChild(m); }
     else th.textContent = "\u270D\uFE0F";
     var lab = el("b", "pendlab", q.state === "uploading" ? "Uploading " + Math.round((q.prog || 0) * 100) + "%" : "Pending " + Math.round((q.prog || 0) * 100) + "%"); lab.dataset.pend = q.id; var bar = el("div", "pendbar"); bar.dataset.pend = q.id; bar.appendChild(el("i"));
     inf.append(el("div", "pendtx", q.text || (f ? (isVideo(f) ? "Video" : "Photo") : "Post")), lab, bar); c.append(th, inf);
@@ -4025,7 +4025,7 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
       sb.auth.getSession().then(function (r) {
         var tk = r && r.data && r.data.session && r.data.session.access_token; if (!tk) return no({ message: "Please sign in again." });
         var x = new XMLHttpRequest(); x.open("POST", SUPABASE_URL + "/storage/v1/object/media/" + path0);
-        x.setRequestHeader("apikey", SUPABASE_KEY); x.setRequestHeader("Authorization", "Bearer " + tk); x.setRequestHeader("Content-Type", f.type || "application/octet-stream"); x.setRequestHeader("x-upsert", "false");
+        x.setRequestHeader("apikey", SUPABASE_KEY); x.setRequestHeader("Authorization", "Bearer " + tk); x.setRequestHeader("Content-Type", f.type || "application/octet-stream"); x.setRequestHeader("x-upsert", "false"); x.setRequestHeader("cache-control", "max-age=31536000");
         x.upload.onprogress = function (e) { if (e.lengthComputable) cb(e.loaded); };
         x.onload = function () { if (x.status >= 200 && x.status < 300) { cb(f.size); ok(sb.storage.from("media").getPublicUrl(path0).data.publicUrl); } else no({ message: "Upload failed" }); };
         x.onerror = x.ontimeout = function () { no({ message: "Upload failed", net: true }); }; x.send(f);
@@ -4033,7 +4033,7 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
     });
     var ext = (f.name && f.name.indexOf(".") > 0 ? f.name.split(".").pop() : (f.type.split("/")[1] || "bin")).toLowerCase();
     var path = me.id + "/" + Date.now() + "." + ext;
-    return sb.storage.from("media").upload(path, f, { upsert: false, contentType: f.type }).then(function (r) { must(r); return sb.storage.from("media").getPublicUrl(path).data.publicUrl; });
+    return sb.storage.from("media").upload(path, f, { upsert: false, contentType: f.type, cacheControl: "31536000" }).then(function (r) { must(r); return sb.storage.from("media").getPublicUrl(path).data.publicUrl; });
   }
   try { setInterval(function () { if (me) pendLoad().then(pendRun); }, 8000); } catch (e) { console.warn(e); }
   try { window.addEventListener("online", function () { setTimeout(function () { if (me) pendLoad().then(pendRun); }, 800); }); } catch (e) { console.warn(e); }
@@ -4267,7 +4267,7 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
   function media(f, controls, p) {
     var m = el(isVideo(f) ? "video" : "img"), cv = isVideo(f) ? coverOf(f, p) : ""; if (cv) m.poster = cv;
     m.src = src(f) + (isVideo(f) && !controls && !cv ? "#t=0.1" : "");
-    if (isVideo(f)) { m.playsInline = true; m.preload = "metadata"; if (controls) m.controls = true; else { m.muted = true; m.loop = true; m.addEventListener("playing", function () { m.dataset.started = "1"; if (m.parentNode) { m.parentNode.classList.add("playing"); m.parentNode.classList.remove("covered"); } }); m.addEventListener("pause", function () { if (m.parentNode) m.parentNode.classList.remove("playing"); }); } } else m.alt = "";
+    if (isVideo(f)) { m.playsInline = true; m.preload = cv && !controls ? "none" : "metadata"; if (controls) m.controls = true; else { m.muted = true; m.loop = true; m.addEventListener("playing", function () { m.dataset.started = "1"; if (m.parentNode) { m.parentNode.classList.add("playing"); m.parentNode.classList.remove("covered"); } }); m.addEventListener("pause", function () { if (m.parentNode) m.parentNode.classList.remove("playing"); }); } } else m.alt = "";
     return m;
   }
   function needPreview() { if (PREVIEW || (sb && !OFFLINE)) return false; toast("The feed needs an internet connection."); return true; }
