@@ -9692,7 +9692,8 @@ html body :is(.sheet,#room) header :is(h2,h3,b,span,small,button):not(#_a):not(#
   var nativeWait=[],nativeError="";
   window.akYtNative=function(t,err){nativeError=err||"";var w=nativeWait;nativeWait=[];w.forEach(function(f){f(t||null)})};
   function native(){return !!(window.AKNative&&window.AKNative.ytAuth)}
-  function ask(){return new Promise(function(res){nativeWait.push(res);if(nativeWait.length===1)window.AKNative.ytAuth()})}
+  function linked(){var c=window.akSb&&window.akSb();if(!c)return Promise.resolve("");return c.auth.getUserIdentities().then(function(r){if(r.error)throw r.error;var g=r.data.identities.filter(function(i){return i.provider==="google"})[0];return (g&&g.identity_data&&g.identity_data.email)||""})}
+  function ask(){return new Promise(function(res){nativeWait.push(res);if(nativeWait.length===1)linked().then(function(m){window.AKNative.ytAuth(m)}).catch(function(){window.akYtNative(null,"Could not check your linked account. Try again.")})})}
   window.akYtToken=ask;
   function token(uid,need){
     if(native())return ask();
