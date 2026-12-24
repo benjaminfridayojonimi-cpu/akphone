@@ -43,7 +43,7 @@ jobs:
           sed -i 's#</manifest>#<queries><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>\n</manifest>#' android/app/src/main/AndroidManifest.xml
           sed -i '0,/<activity/s#<activity#<activity android:supportsPictureInPicture="true"#' android/app/src/main/AndroidManifest.xml
           sed -i 's#</application>#<service android:name=".AKFirebaseService" android:exported="false"><intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter></service>\n<receiver android:name=".AKCallReceiver" android:exported="false" />\n<receiver android:name=".AKReplyReceiver" android:exported="false" />\n</application>#' android/app/src/main/AndroidManifest.xml
-          sed -i '0,/^dependencies {/s#^dependencies {#dependencies {\n    implementation "com.google.firebase:firebase-messaging:24.1.0"\n    implementation "androidx.biometric:biometric:1.1.0"#' android/app/build.gradle
+          sed -i '0,/^dependencies {/s#^dependencies {#dependencies {\n    implementation "com.google.firebase:firebase-messaging:24.1.0"\n    implementation "androidx.biometric:biometric:1.1.0"\n    implementation "com.google.android.gms:play-services-auth:21.3.0"#' android/app/build.gradle
           for f in android/build.gradle android/settings.gradle android/app/build.gradle; do [ -f "$f" ] && sed -i 's#mavenCentral()#mavenCentral()\n        maven { url "https://jitpack.io" }#' "$f"; done
           sed -i 's/minSdkVersion = [0-9]*/minSdkVersion = 24/' android/variables.gradle
           sed -i 's#</application>#<service android:name="io.livekit.android.room.track.screencapture.ScreenCaptureService" android:exported="false" android:foregroundServiceType="mediaProjection" />\n</application>#' android/app/src/main/AndroidManifest.xml
@@ -654,6 +654,7 @@ jobs:
               @JavascriptInterface public void startLiveCallV(String u, String t, boolean video) { runOnUiThread(() -> { Intent li = new Intent(MainActivity.this, LiveCallActivity.class); li.putExtra("url", u); li.putExtra("token", t); li.putExtra("video", video); startActivity(li); }); }
               @JavascriptInterface public void startLiveCall(String u, String t) { runOnUiThread(() -> { Intent li = new Intent(MainActivity.this, LiveCallActivity.class); li.putExtra("url", u); li.putExtra("token", t); startActivity(li); }); }
               @JavascriptInterface public void bioAuth() { runOnUiThread(() -> bio()); }
+              @JavascriptInterface public void ytAuth() { runOnUiThread(() -> ytStart()); }
               @JavascriptInterface public boolean consumeAnswer() {
                 try {
                   SharedPreferences sp = getSharedPreferences("akpush", MODE_PRIVATE);
@@ -725,6 +726,32 @@ jobs:
               if (inst == this) inst = null;
               try { callAudio(false, false); } catch (Throwable e) { }
               super.onDestroy();
+            }
+            /* YouTube permission: Google's own pop-up inside the app */
+            private void ytResult(String token, String error) {
+              try {
+                final String js = "window.akYtNative&&window.akYtNative(" + org.json.JSONObject.quote(token == null ? "" : token) + "," + org.json.JSONObject.quote(error == null ? "" : error) + ")";
+                runOnUiThread(() -> getBridge().getWebView().evaluateJavascript(js, null));
+              } catch (Exception e) { }
+            }
+            private void ytStart() {
+              try {
+                java.util.List<com.google.android.gms.common.api.Scope> scopes = new java.util.ArrayList<>();
+                for (String s : new String[] { "youtube.readonly", "youtube.upload", "youtube.force-ssl" }) scopes.add(new com.google.android.gms.common.api.Scope("https://www.googleapis.com/auth/" + s));
+                com.google.android.gms.auth.api.identity.AuthorizationRequest req = com.google.android.gms.auth.api.identity.AuthorizationRequest.builder().setRequestedScopes(scopes).build();
+                com.google.android.gms.auth.api.identity.Identity.getAuthorizationClient(this).authorize(req)
+                  .addOnSuccessListener(r -> {
+                    if (!r.hasResolution()) { ytResult(r.getAccessToken(), ""); return; }
+                    try { startIntentSenderForResult(r.getPendingIntent().getIntentSender(), 9901, null, 0, 0, 0); }
+                    catch (Exception e) { ytResult("", e.getMessage()); }
+                  })
+                  .addOnFailureListener(e -> ytResult("", e.getMessage()));
+              } catch (Throwable e) { ytResult("", e.toString()); }
+            }
+            @Override public void onActivityResult(int code, int result, Intent data) {
+              if (code != 9901) { super.onActivityResult(code, result, data); return; }
+              try { ytResult(com.google.android.gms.auth.api.identity.Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(data).getAccessToken(), ""); }
+              catch (Exception e) { ytResult("", e.getMessage()); }
             }
             private void bioDone(boolean ok) {
               try { getBridge().getWebView().evaluateJavascript("window.akBio&&window.akBio(" + ok + ")", null); } catch (Exception e) { }
@@ -1150,6 +1177,8 @@ jobs:
           SIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
           $SIGNER sign --ks ak-sign.p12 --ks-key-alias akphone --ks-pass env:AK_SIGN_PASSWORD --out AK-Phone.apk android/app/build/outputs/apk/release/app-release-unsigned.apk
           $SIGNER verify AK-Phone.apk
+          SHA=$($SIGNER verify --print-certs AK-Phone.apk | grep -m1 "SHA-1" | awk '{print $NF}' | tr a-f A-F | sed 's/../&:/g;s/:$//')
+          printf '### Numbers for Google setup\n\nPackage name: com.akphone.app\n\nSHA-1: %s\n' "$SHA" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: AK-Phone-APK
