@@ -654,7 +654,7 @@ jobs:
               @JavascriptInterface public void startLiveCallV(String u, String t, boolean video) { runOnUiThread(() -> { Intent li = new Intent(MainActivity.this, LiveCallActivity.class); li.putExtra("url", u); li.putExtra("token", t); li.putExtra("video", video); startActivity(li); }); }
               @JavascriptInterface public void startLiveCall(String u, String t) { runOnUiThread(() -> { Intent li = new Intent(MainActivity.this, LiveCallActivity.class); li.putExtra("url", u); li.putExtra("token", t); startActivity(li); }); }
               @JavascriptInterface public void bioAuth() { runOnUiThread(() -> bio()); }
-              @JavascriptInterface public void ytAuth() { runOnUiThread(() -> ytStart()); }
+              @JavascriptInterface public void ytAuth(String email) { runOnUiThread(() -> ytStart(email)); }
               @JavascriptInterface public boolean consumeAnswer() {
                 try {
                   SharedPreferences sp = getSharedPreferences("akpush", MODE_PRIVATE);
@@ -734,11 +734,13 @@ jobs:
                 runOnUiThread(() -> getBridge().getWebView().evaluateJavascript(js, null));
               } catch (Exception e) { }
             }
-            private void ytStart() {
+            private void ytStart(String email) {
               try {
                 java.util.List<com.google.android.gms.common.api.Scope> scopes = new java.util.ArrayList<>();
                 for (String s : new String[] { "youtube.readonly", "youtube.upload", "youtube.force-ssl" }) scopes.add(new com.google.android.gms.common.api.Scope("https://www.googleapis.com/auth/" + s));
-                com.google.android.gms.auth.api.identity.AuthorizationRequest req = com.google.android.gms.auth.api.identity.AuthorizationRequest.builder().setRequestedScopes(scopes).build();
+                com.google.android.gms.auth.api.identity.AuthorizationRequest.Builder ab = com.google.android.gms.auth.api.identity.AuthorizationRequest.builder().setRequestedScopes(scopes);
+                if (email != null && email.length() > 0) ab.setAccount(new android.accounts.Account(email, "com.google"));
+                com.google.android.gms.auth.api.identity.AuthorizationRequest req = ab.build();
                 com.google.android.gms.auth.api.identity.Identity.getAuthorizationClient(this).authorize(req)
                   .addOnSuccessListener(r -> {
                     if (!r.hasResolution()) { ytResult(r.getAccessToken(), ""); return; }
