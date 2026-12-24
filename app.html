@@ -9650,6 +9650,15 @@ html body :is(.sheet,#room) header :is(h2,h3,b,span,small,button):not(#_a):not(#
   }
   function refresh(uid){
     if(busy)return;
+    /* Inside the APK, use the same Google pop-up as posting and Like */
+    if(window.AKNative&&window.AKNative.ytAuth&&window.akYtToken){
+      busy=true;list(uid,"Loading your videos\u2026");
+      window.akYtToken().then(function(t){
+        if(!t){busy=false;list(uid,"Google did not allow it. Tap Refresh to try again.");return}
+        return load(t,uid).then(function(){busy=false;list(uid)},function(e){busy=false;list(uid,(e&&e.message)||"Could not load. Check your data and try again.")});
+      });
+      return;
+    }
     var k=read("akYtTok",uid);
     if(!k||k.exp<Date.now()){ask(uid);return}
     busy=true;list(uid,"Loading your videos\u2026");
@@ -9684,6 +9693,7 @@ html body :is(.sheet,#room) header :is(h2,h3,b,span,small,button):not(#_a):not(#
   window.akYtNative=function(t,err){nativeError=err||"";var w=nativeWait;nativeWait=[];w.forEach(function(f){f(t||null)})};
   function native(){return !!(window.AKNative&&window.AKNative.ytAuth)}
   function ask(){return new Promise(function(res){nativeWait.push(res);if(nativeWait.length===1)window.AKNative.ytAuth()})}
+  window.akYtToken=ask;
   function token(uid,need){
     if(native())return ask();
     var k;try{k=JSON.parse(localStorage.getItem("akYtTok"))}catch(e){}
