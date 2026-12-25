@@ -4263,7 +4263,7 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
     add("Don\u2019t want to see this", function () { akStore("akHidden", akList("akHidden").concat(String(p.id))); gone("Hidden."); });
     if (p.by && p.by !== me.id) add("Block this user", function () { akStore("akBlocked", akList("akBlocked").concat(String(p.by))); gone("User blocked on this phone."); });
     if (akList("akHidden").length || akList("akBlocked").length) add("Show hidden and blocked again", function () { akStore("akHidden", []); akStore("akBlocked", []); akApplyHidden(); toast("Showing everything again."); });
-    if (p.by && me && p.by === me.id) add("\uD83D\uDDD1 Delete", function () {
+    if (p.by && me && (p.by === me.id || isAdmin())) add("\uD83D\uDDD1 Delete", function () {
       actSheet("Delete this post for everyone?", [{ t: "Delete", danger: true, fn: function () {
         if (PREVIEW || !sb || typeof p.id !== "number" || p.id > 1e11) return posts.remove(p.id).then(function () { gone("Deleted."); });
         if (OFFLINE) return toast(NETMSG);
@@ -4274,7 +4274,7 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
             var tk = r.data.session.access_token;
             return Promise.all((p.files || []).map(function (u) {
               if (typeof u !== "string") return null;
-              if (u.indexOf(R2 + me.id + "/") === 0) return fetch(u, { method: "DELETE", headers: { Authorization: "Bearer " + tk } }).then(function (x) { if (!x.ok) throw 0; });
+              if (u.indexOf(R2 + (isAdmin() ? "" : me.id + "/")) === 0) return fetch(u, { method: "DELETE", headers: { Authorization: "Bearer " + tk } }).then(function (x) { if (!x.ok) throw 0; });
               if (u.indexOf(SB + me.id + "/") === 0) return sb.storage.from("media").remove([u.slice(SB.length).split("?")[0]]);
               return null;
             }));
@@ -4470,7 +4470,7 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
     return (new Date(m.created_at).getTime() || 0) > clearedAt(o);
   }
   function actSheet(title, acts) {
-    var ov = el("div"); ov.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;z-index:99;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center";
+    var ov = el("div"); ov.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;z-index:100000;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center";
     var bx = el("div"); bx.style.cssText = "width:100%;max-width:520px;max-height:80vh;overflow:auto;background:var(--card);color:var(--txt);border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line)";
     var h = el("b", null, title); h.style.cssText = "display:block;margin:2px 4px 10px;overflow-wrap:anywhere"; bx.appendChild(h);
     function close() { if (ov.parentNode) ov.parentNode.removeChild(ov); }
