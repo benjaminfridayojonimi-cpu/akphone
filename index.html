@@ -4059,7 +4059,7 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
         x.open("POST", AK_UPLOAD + "/upload");
         x.setRequestHeader("Authorization", "Bearer " + tk); x.setRequestHeader("Content-Type", f.type);
         if (cb) x.upload.onprogress = function (e) { if (e.lengthComputable) cb(e.loaded); };
-        x.onload = function () { var u = ""; try { u = JSON.parse(x.responseText).url; } catch (e) {} if (x.status !== 200 || !u) return fail(); if (cb) cb(full); ok(u); };
+        x.onload = function () { var u = ""; try { u = JSON.parse(x.responseText).url; } catch (e) {} if (x.status !== 200 || !u) return fail(); if (cb) cb(full); var e = f.type.split(";")[0].split("/")[1]; e = { quicktime: "mov", "3gpp": "3gp", "x-matroska": "mkv", "x-m4v": "m4v", mpeg: f.type.indexOf("video") === 0 ? "mpg" : "mp3" }[e] || e; ok(u + "?t=." + e); };
         x.onabort = fail;
         x.onerror = x.ontimeout = function () { no({ message: "Upload failed", net: true }); };
         x.send(f);
@@ -4230,7 +4230,7 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
     var e = (f.name || "").split(".").pop().toLowerCase();
     return VEXT[e] ? new File([f], f.name, { type: VEXT[e] }) : f;
   }
-  function isVideo(f) { return typeof f === "string" ? /\.(mp4|webm|mov|3gp|m4v|mkv)(\?|$)/i.test(f) : /^video\//.test(f.type); }
+  function isVideo(f) { return typeof f === "string" ? /\.(mp4|webm|mov|3gp|m4v|mkv)(\?|&|$)/i.test(f) : /^video\//.test(f.type); }
   function src(f) { return typeof f === "string" ? f : URL.createObjectURL(f); }
   function coverOf(f, p) {
     if (typeof f === "string") { var m = /[?&]akc=([^&#]+)/.exec(f); if (!m) return ""; try { var u = decodeURIComponent(m[1]); return /^https:\/\//.test(u) ? u : ""; } catch (e) { return ""; } }
@@ -9809,18 +9809,28 @@ html body :is(.sheet,#room) header :is(h2,h3,b,span,small,button):not(#_a):not(#
   }
   window.addEventListener("beforeunload",function(e){if(running){e.preventDefault();e.returnValue=""}});
   window.akYtActions=function(id,own){
+    var nativeError="";function native(){return false}
     var wrap=el("div"),row=el("div"),note=el("small");wrap.className="akYtAct";wrap.append(row,note);
     function say(t){note.textContent=t}
+    var key=null,touched=false;
+    function load(){var m;try{m=JSON.parse(localStorage.getItem(key))}catch(e){}return m||{r:{},s:{}}}
+    function keep(change){if(!key)return;var m=load();change(m);try{localStorage.setItem(key,JSON.stringify(m))}catch(e){}}
+    /* Teal and bold when on; inline so no theme rule can dim it */
+    function paint(b,on,text){
+      b.akOn=on;b.textContent=text;b.disabled=false;
+      [["background","#14B8A6"],["color","#000"],["font-weight","700"],["opacity","1"],["border-color","#14B8A6"]].forEach(function(x){if(on)b.style.setProperty(x[0],x[1],"important");else b.style.removeProperty(x[0])});
+    }
     function button(label,doneLabel,run){
       var b=el("button",label);b.type="button";row.appendChild(b);
       b.onclick=function(){
+        if(b.akOn)return;
         var c=window.akSb&&window.akSb();if(!c){say("Sign in first.");return}
-        b.disabled=true;say("");
+        touched=true;b.disabled=true;say("");
         c.auth.getSession().then(function(r){
           var u=r.data.session&&r.data.session.user;if(!u)throw new Error("Sign in first.");
           return token(u.id,/youtube\.force-ssl/).then(function(t){
-            if(!t){say("Allow AKPhone to do this on your YouTube account, then tap the button again.");if(!wrap.querySelector(".akAllow")){var a=el("button","\u25B6 Allow YouTube");a.type="button";a.className="akAllow";a.onclick=function(){allow(say)};wrap.appendChild(a)}b.disabled=false;return}
-            return run(t).then(function(){b.textContent=doneLabel;say("");var a=wrap.querySelector(".akAllow");if(a)a.remove()});
+            if(!t){say("Allow AKPhone to do this on your YouTube account, then tap the button again."+(native()&&nativeError?" ("+nativeError+")":""));if(!wrap.querySelector(".akAllow")){var a=el("button","\u25B6 Allow YouTube");a.type="button";a.className="akAllow";a.onclick=function(){allow(say)};wrap.appendChild(a)}b.disabled=false;return}
+            return run(t).then(function(){if(doneLabel.indexOf("Disliked")<0)paint(b,true,doneLabel);else b.textContent=doneLabel;say("");var a=wrap.querySelector(".akAllow");if(a)a.remove()});
           });
         }).catch(function(e){b.disabled=false;say((e&&e.message)||"Did not work. Check your data.")});
       };
@@ -9828,15 +9838,39 @@ html body :is(.sheet,#room) header :is(h2,h3,b,span,small,button):not(#_a):not(#
     }
     function call(t,path,body){return fetch("https://www.googleapis.com/youtube/v3/"+path,{method:"POST",headers:{Authorization:"Bearer "+t,"Content-Type":"application/json"},body:body&&JSON.stringify(body)}).then(function(r){if(r.ok)return;return r.json().then(function(j){throw new Error(j.error.message.replace(/<[^>]*>/g,""))})})}
     var up,down;
-    function rate(kind,other,label){return function(t){return call(t,"videos/rate?rating="+kind+"&id="+encodeURIComponent(id)).then(function(){var o=other();o.disabled=false;o.textContent=label})}}
+    function rate(kind,other,label){return function(t){return call(t,"videos/rate?rating="+kind+"&id="+encodeURIComponent(id)).then(function(){var o=other();paint(o,false,label);keep(function(m){m.r[id]=kind})})}}
     up=button("\uD83D\uDC4D Like","\uD83D\uDC4D Liked",rate("like",function(){return down},"\uD83D\uDC4E Dislike"));
     down=button("\uD83D\uDC4E Dislike","\uD83D\uDC4E Disliked",rate("dislike",function(){return up},"\uD83D\uDC4D Like"));
-    if(!own)button("Subscribe","Subscribed",function(t){
+    var subB=null;
+    if(!own)subB=button("Subscribe","\u2713 Subscribed",function(t){
       return fetch("https://www.googleapis.com/youtube/v3/videos?part=snippet&id="+encodeURIComponent(id),{headers:{Authorization:"Bearer "+t}}).then(function(r){return r.json()}).then(function(j){
         if(j.error||!j.items||!j.items[0])throw new Error("Could not find that channel.");
-        return call(t,"subscriptions?part=snippet",{snippet:{resourceId:{kind:"youtube#channel",channelId:j.items[0].snippet.channelId}}}).catch(function(e){if(!/already/i.test(e.message))throw e});
+        return call(t,"subscriptions?part=snippet",{snippet:{resourceId:{kind:"youtube#channel",channelId:j.items[0].snippet.channelId}}}).catch(function(e){if(!/already/i.test(e.message))throw e}).then(function(){keep(function(m){m.s[id]=1})});
       });
     });
+    function show(m){
+      if(m.r[id]==="like")paint(up,true,"\uD83D\uDC4D Liked");else paint(up,false,"\uD83D\uDC4D Like");
+      if(m.r[id]==="dislike"){down.textContent="\uD83D\uDC4E Disliked";down.disabled=true}
+      if(subB)paint(subB,!!m.s[id],m.s[id]?"\u2713 Subscribed":"Subscribe");
+    }
+    /* Show what was saved on this phone, then ask YouTube */
+    var sb=window.akSb&&window.akSb();
+    if(sb)sb.auth.getSession().then(function(r){
+      var u=r.data.session&&r.data.session.user;if(!u)return;
+      var g=(u.identities||[]).filter(function(i){return i.provider==="google"})[0],mail=(g&&g.identity_data&&g.identity_data.email)||"";
+      key="akYtMy:"+u.id+":"+mail;
+      if(!touched)show(load());
+      if(!mail||navigator.onLine===false)return;
+      return token(u.id,/youtube\.force-ssl/).then(function(t){
+        if(!t)return;
+        function get(path){return fetch("https://www.googleapis.com/youtube/v3/"+path,{headers:{Authorization:"Bearer "+t}}).then(function(r){if(!r.ok)throw new Error("check");return r.json()})}
+        function apply(change){if(touched)return;keep(change);show(load())}
+        get("videos/getRating?id="+encodeURIComponent(id)).then(function(j){var v=j.items&&j.items[0]&&j.items[0].rating;if(v)apply(function(m){m.r[id]=v})}).catch(function(){});
+        if(subB)get("videos?part=snippet&id="+encodeURIComponent(id)).then(function(j){
+          return get("subscriptions?part=id&mine=true&forChannelId="+encodeURIComponent(j.items[0].snippet.channelId));
+        }).then(function(j){apply(function(m){if(j.items&&j.items.length)m.s[id]=1;else delete m.s[id]})}).catch(function(){});
+      });
+    }).catch(function(){});
     return wrap;
   };
   window.akYtChoose=function(file,o,done){
@@ -10068,5 +10102,68 @@ document.addEventListener("fullscreenchange",function(){
 <style>/* black buttons and Comments box */
 html:not([data-theme=light]) body :is(#s-watch .akWActs button:not(.on),#s-watch .ytCm,#akYtWatch .akYtAct button:not(.sub)):not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h):not(#_i):not(#_j):not(#_k):not(#_l):not(#_m):not(#_n):not(#_o):not(#_p):not(#_q):not(#_r):not(#_s):not(#_t):not(#_u):not(#_v):not(#_w):not(#_x):not(#_y):not(#_z){background:#000!important;color:#fff!important;border:1px solid #333!important}
 </style>
+<script>
+/* Reminder to subscribe to the AKTube YouTube channel */
+(function () {
+  var KEY = "akMySub", HANDLE = "ak-tubechannel", WAIT = 3 * 60000, AGAIN = 3 * 3600000, spent = 0;
+  function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
+  function save(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+  function check() {
+    var k; try { k = JSON.parse(localStorage.getItem("akYtTok")); } catch (e) {}
+    if (load().done || !k || !(k.exp > Date.now())) return;
+    function get(p) { return fetch("https://www.googleapis.com/youtube/v3/" + p, { headers: { Authorization: "Bearer " + k.t } }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
+    get("channels?part=id&forHandle=" + HANDLE).then(function (j) { return get("subscriptions?part=id&mine=true&forChannelId=" + j.items[0].id); })
+      .then(function (j) { if (j.items.length) { save({ done: 1 }); var b = document.getElementById("akMySub"); if (b) b.remove(); } }).catch(function () {});
+  }
+  function show() {
+    if (document.getElementById("akMySub")) return;
+    var w = document.createElement("div"); w.id = "akMySub"; w.setAttribute("role", "dialog");
+    w.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:24px";
+    var box = document.createElement("div"); box.style.cssText = "background:#1f1f1f;color:#fff;border-radius:18px;padding:20px;width:100%;max-width:340px;text-align:center;font:16px sans-serif";
+    var h = document.createElement("b"); h.textContent = "Subscribe to AKTube on YouTube"; h.style.cssText = "display:block;font-size:18px;margin-bottom:6px"; box.appendChild(h);
+    function btn(t, bg, fn) { var b = document.createElement("button"); b.type = "button"; b.textContent = t; b.style.cssText = "display:block;width:100%;min-height:48px;margin-top:10px;border:0;border-radius:24px;font:700 16px sans-serif;color:#fff;background:" + bg; b.onclick = function () { w.remove(); fn(); }; box.appendChild(b); }
+    function later() { var o = load(); o.next = Date.now() + AGAIN; save(o); }
+    btn("Subscribe", "#e00", function () { save({ done: 1 }); window.open("https://www.youtube.com/@" + HANDLE + "?sub_confirmation=1", "_blank"); });
+    btn("Later", "#3a3a3a", later);
+    btn("Close", "#3a3a3a", later);
+    w.appendChild(box); document.body.appendChild(w);
+  }
+  check();
+  setInterval(function () {
+    if (document.hidden) return;
+    spent += 5000; var o = load();
+    if (spent >= WAIT && !o.done && !(Date.now() < o.next)) show();
+  }, 5000);
+})();
+</script>
+<style>
+html.akOff video[src^="http"],html.akOff :has(>video[src^="http"])>img,html.akOff .ytTh>img,html.akOff #akYtFeed .slot img{filter:brightness(0) invert(.4)!important;background:#000!important;opacity:1!important}
+#akOffBar{display:none;position:fixed;left:0;right:0;bottom:env(safe-area-inset-bottom,0px);z-index:100001;background:#222;color:#fff;text-align:center;padding:8px;font:14px sans-serif;pointer-events:none}
+html.akOff #akOffBar{display:block}
+</style>
+<script>
+/* Offline: grey video cards, no playing */
+(function () {
+  var root = document.documentElement, fails = 0, bar = document.createElement("div");
+  bar.id = "akOffBar"; bar.textContent = "No connection"; document.body.appendChild(bar);
+  function web(v) { return /^https?:/.test(v.currentSrc || v.src || ""); }
+  function set(off) {
+    root.classList.toggle("akOff", off);
+    if (off) [].forEach.call(document.querySelectorAll("video"), function (v) { if (web(v)) v.pause(); });
+  }
+  document.addEventListener("play", function (e) { var v = e.target; if (v.tagName === "VIDEO" && root.classList.contains("akOff") && web(v)) v.pause(); }, true);
+  function probe() {
+    if (!navigator.onLine) return set(true);
+    if (document.hidden) return;
+    var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 10000);
+    fetch("https://rzoiysfjgovulswrovwl.supabase.co/auth/v1/health?t=" + Date.now(), { mode: "no-cors", cache: "no-store", signal: c.signal })
+      .then(function () { fails = 0; set(false); }, function () { if (++fails >= 2) set(true); })
+      .then(function () { clearTimeout(t); });
+  }
+  window.addEventListener("offline", function () { set(true); });
+  window.addEventListener("online", function () { fails = 0; set(false); probe(); });
+  probe(); setInterval(probe, 15000);
+})();
+</script>
 </body>
 </html>

@@ -4083,7 +4083,7 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
         x.open("POST", AK_UPLOAD + "/upload");
         x.setRequestHeader("Authorization", "Bearer " + tk); x.setRequestHeader("Content-Type", f.type);
         if (cb) x.upload.onprogress = function (e) { if (e.lengthComputable) cb(e.loaded); };
-        x.onload = function () { var u = ""; try { u = JSON.parse(x.responseText).url; } catch (e) {} if (x.status !== 200 || !u) return fail(); if (cb) cb(full); ok(u); };
+        x.onload = function () { var u = ""; try { u = JSON.parse(x.responseText).url; } catch (e) {} if (x.status !== 200 || !u) return fail(); if (cb) cb(full); var e = f.type.split(";")[0].split("/")[1]; e = { quicktime: "mov", "3gpp": "3gp", "x-matroska": "mkv", "x-m4v": "m4v", mpeg: f.type.indexOf("video") === 0 ? "mpg" : "mp3" }[e] || e; ok(u + "?t=." + e); };
         x.onabort = fail;
         x.onerror = x.ontimeout = function () { no({ message: "Upload failed", net: true }); };
         x.send(f);
@@ -4254,7 +4254,7 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
     var e = (f.name || "").split(".").pop().toLowerCase();
     return VEXT[e] ? new File([f], f.name, { type: VEXT[e] }) : f;
   }
-  function isVideo(f) { return typeof f === "string" ? /\.(mp4|webm|mov|3gp|m4v|mkv)(\?|$)/i.test(f) : /^video\//.test(f.type); }
+  function isVideo(f) { return typeof f === "string" ? /\.(mp4|webm|mov|3gp|m4v|mkv)(\?|&|$)/i.test(f) : /^video\//.test(f.type); }
   function src(f) { return typeof f === "string" ? f : URL.createObjectURL(f); }
   function coverOf(f, p) {
     if (typeof f === "string") { var m = /[?&]akc=([^&#]+)/.exec(f); if (!m) return ""; try { var u = decodeURIComponent(m[1]); return /^https:\/\//.test(u) ? u : ""; } catch (e) { return ""; } }
@@ -10154,5 +10154,68 @@ document.addEventListener("fullscreenchange",function(){
 <style>/* black buttons and Comments box */
 html:not([data-theme=light]) body :is(#s-watch .akWActs button:not(.on),#s-watch .ytCm,#akYtWatch .akYtAct button:not(.sub)):not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h):not(#_i):not(#_j):not(#_k):not(#_l):not(#_m):not(#_n):not(#_o):not(#_p):not(#_q):not(#_r):not(#_s):not(#_t):not(#_u):not(#_v):not(#_w):not(#_x):not(#_y):not(#_z){background:#000!important;color:#fff!important;border:1px solid #333!important}
 </style>
+<script>
+/* Reminder to subscribe to the AKTube YouTube channel */
+(function () {
+  var KEY = "akMySub", HANDLE = "ak-tubechannel", WAIT = 3 * 60000, AGAIN = 3 * 3600000, spent = 0;
+  function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
+  function save(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+  function check() {
+    var k; try { k = JSON.parse(localStorage.getItem("akYtTok")); } catch (e) {}
+    if (load().done || !k || !(k.exp > Date.now())) return;
+    function get(p) { return fetch("https://www.googleapis.com/youtube/v3/" + p, { headers: { Authorization: "Bearer " + k.t } }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
+    get("channels?part=id&forHandle=" + HANDLE).then(function (j) { return get("subscriptions?part=id&mine=true&forChannelId=" + j.items[0].id); })
+      .then(function (j) { if (j.items.length) { save({ done: 1 }); var b = document.getElementById("akMySub"); if (b) b.remove(); } }).catch(function () {});
+  }
+  function show() {
+    if (document.getElementById("akMySub")) return;
+    var w = document.createElement("div"); w.id = "akMySub"; w.setAttribute("role", "dialog");
+    w.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:24px";
+    var box = document.createElement("div"); box.style.cssText = "background:#1f1f1f;color:#fff;border-radius:18px;padding:20px;width:100%;max-width:340px;text-align:center;font:16px sans-serif";
+    var h = document.createElement("b"); h.textContent = "Subscribe to AKTube on YouTube"; h.style.cssText = "display:block;font-size:18px;margin-bottom:6px"; box.appendChild(h);
+    function btn(t, bg, fn) { var b = document.createElement("button"); b.type = "button"; b.textContent = t; b.style.cssText = "display:block;width:100%;min-height:48px;margin-top:10px;border:0;border-radius:24px;font:700 16px sans-serif;color:#fff;background:" + bg; b.onclick = function () { w.remove(); fn(); }; box.appendChild(b); }
+    function later() { var o = load(); o.next = Date.now() + AGAIN; save(o); }
+    btn("Subscribe", "#e00", function () { save({ done: 1 }); window.open("https://www.youtube.com/@" + HANDLE + "?sub_confirmation=1", "_blank"); });
+    btn("Later", "#3a3a3a", later);
+    btn("Close", "#3a3a3a", later);
+    w.appendChild(box); document.body.appendChild(w);
+  }
+  check();
+  setInterval(function () {
+    if (document.hidden) return;
+    spent += 5000; var o = load();
+    if (spent >= WAIT && !o.done && !(Date.now() < o.next)) show();
+  }, 5000);
+})();
+</script>
+<style>
+html.akOff video[src^="http"],html.akOff :has(>video[src^="http"])>img,html.akOff .ytTh>img,html.akOff #akYtFeed .slot img{filter:brightness(0) invert(.4)!important;background:#000!important;opacity:1!important}
+#akOffBar{display:none;position:fixed;left:0;right:0;bottom:env(safe-area-inset-bottom,0px);z-index:100001;background:#222;color:#fff;text-align:center;padding:8px;font:14px sans-serif;pointer-events:none}
+html.akOff #akOffBar{display:block}
+</style>
+<script>
+/* Offline: grey video cards, no playing */
+(function () {
+  var root = document.documentElement, fails = 0, bar = document.createElement("div");
+  bar.id = "akOffBar"; bar.textContent = "No connection"; document.body.appendChild(bar);
+  function web(v) { return /^https?:/.test(v.currentSrc || v.src || ""); }
+  function set(off) {
+    root.classList.toggle("akOff", off);
+    if (off) [].forEach.call(document.querySelectorAll("video"), function (v) { if (web(v)) v.pause(); });
+  }
+  document.addEventListener("play", function (e) { var v = e.target; if (v.tagName === "VIDEO" && root.classList.contains("akOff") && web(v)) v.pause(); }, true);
+  function probe() {
+    if (!navigator.onLine) return set(true);
+    if (document.hidden) return;
+    var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 10000);
+    fetch("https://rzoiysfjgovulswrovwl.supabase.co/auth/v1/health?t=" + Date.now(), { mode: "no-cors", cache: "no-store", signal: c.signal })
+      .then(function () { fails = 0; set(false); }, function () { if (++fails >= 2) set(true); })
+      .then(function () { clearTimeout(t); });
+  }
+  window.addEventListener("offline", function () { set(true); });
+  window.addEventListener("online", function () { fails = 0; set(false); probe(); });
+  probe(); setInterval(probe, 15000);
+})();
+</script>
 </body>
 </html>
