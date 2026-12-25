@@ -4234,16 +4234,28 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
     });
     if (f) add("Download", function () { saveImage(f); });
     function gone(msg) { akApplyHidden(); toast(msg); if (!$("s-watch").hidden && $("s-watch").classList.contains("ytmode") && o && o.mini) history.back(); }
-    if (p.by === me.id && typeof p.id === "number") add("\uD83D\uDDD1\uFE0F Delete my post", function () {
-      var m = document.createElement("div"); m.className = "akmenu"; var bx = document.createElement("div"); m.appendChild(bx);
-      function b(t, fn) { var x = document.createElement("button"); x.type = "button"; x.textContent = t; x.onclick = function (e) { e.stopPropagation(); m.remove(); if (fn) fn(); }; bx.appendChild(x); }
-      b("Yes, delete from AK Phone", function () { sb.rpc("delete_post", { p_id: p.id }).then(must).then(function () { toast("Deleted from AK Phone."); closeAll(); redraw(); }).catch(function () { toast("Could not delete. Try again."); }); });
-      b("Delete on YouTube (opens YouTube Studio)", function () { window.open("https://studio.youtube.com", "_blank", "noopener"); });
-      b("Cancel"); document.body.appendChild(m);
-    });
     add("Don\u2019t want to see this", function () { akStore("akHidden", akList("akHidden").concat(String(p.id))); gone("Hidden."); });
     if (p.by && p.by !== me.id) add("Block this user", function () { akStore("akBlocked", akList("akBlocked").concat(String(p.by))); gone("User blocked on this phone."); });
     if (akList("akHidden").length || akList("akBlocked").length) add("Show hidden and blocked again", function () { akStore("akHidden", []); akStore("akBlocked", []); akApplyHidden(); toast("Showing everything again."); });
+    if (p.by && me && p.by === me.id) add("\uD83D\uDDD1 Delete", function () {
+      actSheet("Delete this post for everyone?", [{ t: "Delete", danger: true, fn: function () {
+        if (PREVIEW || !sb || typeof p.id !== "number" || p.id > 1e11) return posts.remove(p.id).then(function () { gone("Deleted."); });
+        if (OFFLINE) return toast(NETMSG);
+        sb.rpc("delete_post", { p_id: p.id }).then(must).then(function () {
+          gone("Deleted.");
+          var R2 = "https://akphone-upload.benjaminfridayojonimi.workers.dev/file/", SB = SUPABASE_URL + "/storage/v1/object/public/media/";
+          return sb.auth.getSession().then(function (r) {
+            var tk = r.data.session.access_token;
+            return Promise.all((p.files || []).map(function (u) {
+              if (typeof u !== "string") return null;
+              if (u.indexOf(R2 + me.id + "/") === 0) return fetch(u, { method: "DELETE", headers: { Authorization: "Bearer " + tk } }).then(function (x) { if (!x.ok) throw 0; });
+              if (u.indexOf(SB + me.id + "/") === 0) return sb.storage.from("media").remove([u.slice(SB.length).split("?")[0]]);
+              return null;
+            }));
+          }).catch(function () { toast("Post deleted, but its file could not be removed."); });
+        }).catch(function (e) { warn(nice(e)); });
+      } }]);
+    });
     add("Cancel");
     w.onclick = function (e) { e.stopPropagation(); if (e.target === w) w.remove(); };
     document.body.appendChild(w);
@@ -7096,7 +7108,7 @@ $("storyFile").addEventListener("change", function () {
       tile("\uD83C\uDFB5", "Ringtone", "", function () { history.pushState({ ak: "phone" }, ""); view = "tone"; draw(); });
       tile("\uD83D\uDCE4", "Share", "", function () { $("mShare").click(); });
       tile("\u2699\uFE0F", "Settings", "", function () { $("mSet").click(); });
-      if (isAdmin()) { tile("\uD83C\uDF9E\uFE0F", "Both videos", "", function () { window.akBothList(); }); tile("\uD83D\uDEE1\uFE0F", "Admin", "", function () { $("mAdmin").click(); }); tile("\uD83D\uDCF6", "Recharge Admin", "", function () { history.pushState({ ak: "phone" }, ""); view = "dadmin"; draw(); loadPlans(function () { if (view === "dadmin" && !P.hidden) drawDAdmin(); }); }); }
+      if (isAdmin()) { tile("\uD83D\uDEE1\uFE0F", "Admin", "", function () { $("mAdmin").click(); }); tile("\uD83D\uDCF6", "Recharge Admin", "", function () { history.pushState({ ak: "phone" }, ""); view = "dadmin"; draw(); loadPlans(function () { if (view === "dadmin" && !P.hidden) drawDAdmin(); }); }); }
       if (isNG()) tile("\uD83D\uDD22", "Recharge PIN", "", openPin);
       tile("\uD83D\uDD11", "Password", "", function () { view = "home"; $("mForgot").click(); });
       tile("\uD83D\uDEAA", "Log out", "", function () { view = "home"; $("logout").click(); });
@@ -9677,7 +9689,7 @@ html body :is(.sheet,#room) header :is(h2,h3,b,span,small,button):not(#_a):not(#
     var f=mk("iframe");f.referrerPolicy="strict-origin-when-cross-origin";f.allow="autoplay; encrypted-media; fullscreen";f.allowFullscreen=true;f.title=v.title;
     f.src="https://www.youtube.com/embed/"+encodeURIComponent(v.id)+"?playsinline=1";
     var a=mk("a","Open on YouTube","go");a.href="https://www.youtube.com/watch?v="+encodeURIComponent(v.id);a.target="_blank";a.rel="noopener";
-    root.append(btn("\u2190 Back",function(){list(uid)}),f,mk("b",v.title),mk("p",meta(v)));if(window.akYtActions)root.appendChild(window.akYtActions(v.id,true));if(window.akYtDelBtn)root.appendChild(window.akYtDelBtn(v.id,uid,function(){var s=read("akYtVids",uid)||{uid:uid,list:[]};s.list=s.list.filter(function(x){return x.id!==v.id});localStorage.setItem("akYtVids",JSON.stringify(s));if(window.akYtPublish)window.akYtPublish(uid,s.list,true);list(uid,"Deleted from YouTube.")}));root.appendChild(a);
+    root.append(btn("\u2190 Back",function(){list(uid)}),f,mk("b",v.title),mk("p",meta(v)));if(window.akYtActions)root.appendChild(window.akYtActions(v.id,true));root.appendChild(a);
   }
   function refresh(uid){
     if(busy)return;
@@ -9725,19 +9737,6 @@ html body :is(.sheet,#room) header :is(h2,h3,b,span,small,button):not(#_a):not(#
   function native(){return !!(window.AKNative&&window.AKNative.ytAuth)}
   function linked(){var c=window.akSb&&window.akSb();if(!c)return Promise.resolve("");return c.auth.getUserIdentities().then(function(r){if(r.error)throw r.error;var g=r.data.identities.filter(function(i){return i.provider==="google"})[0];return (g&&g.identity_data&&g.identity_data.email)||""})}
   function ask(){return new Promise(function(res){nativeWait.push(res);if(nativeWait.length===1)linked().then(function(m){window.AKNative.ytAuth(m)}).catch(function(){window.akYtNative(null,"Could not check your linked account. Try again.")})})}
-  window.akYtDelBtn=function(id,uid,done){
-    var box=el("div"),msg=el("p"),sure=false,b=el("button","\uD83D\uDDD1\uFE0F Delete from YouTube");b.type="button";
-    function say(t){msg.textContent=t}
-    b.onclick=function(){
-      if(!sure){sure=true;b.textContent="Tap again to delete forever";say("YouTube cannot bring it back.");return}
-      b.disabled=true;say("Deleting\u2026");
-      token(uid,/youtube\.force-ssl/).then(function(t){
-        if(!t){b.disabled=false;allow(say);return}
-        return fetch("https://www.googleapis.com/youtube/v3/videos?id="+encodeURIComponent(id),{method:"DELETE",headers:{Authorization:"Bearer "+t}}).then(function(r){if(!r.ok)throw 0;done()});
-      }).catch(function(){b.disabled=false;say("Could not delete. Try again, or delete it in YouTube Studio.")});
-    };
-    box.appendChild(b);box.appendChild(msg);return box;
-  };
   window.akYtToken=ask;
   function token(uid,need){
     if(native())return ask();
@@ -9768,7 +9767,7 @@ html body :is(.sheet,#room) header :is(h2,h3,b,span,small,button):not(#_a):not(#
     var size=file.size,CH=524288,pos=0,tries=0,type=file.type||"video/*";
     function fail(m){running=false;bar("YouTube upload failed: "+m,"Try again",function(){send(file,tok,body,uid,both,to)});var x=el("button","Close");x.type="button";x.onclick=close;document.getElementById("akYtBar").appendChild(x)}
     function pct(n){return Math.min(100,Math.round(n/size*100))+"%"}
-    function done(text){running=false;localStorage.removeItem("akYtVids");try{var y=JSON.parse(text);if(file.akBoth&&window.akSb&&window.akSb())window.akSb().from("both_videos").insert({video_id:y.id,title:y.snippet.title}).then(function(r){if(r.error)console.warn(r.error)});if(both){var sk=JSON.parse(localStorage.getItem("akYtSkip"))||[];sk.push(y.id);localStorage.setItem("akYtSkip",JSON.stringify(sk))}else if(y.status.privacyStatus==="public"&&!body.status.selfDeclaredMadeForKids&&window.akYtPublish)window.akYtPublish(uid,[{id:y.id,title:y.snippet.title,pic:"https://i.ytimg.com/vi/"+y.id+"/hqdefault.jpg",date:y.snippet.publishedAt,name:y.snippet.channelTitle,feed:true}],false)}catch(e){}bar("\u2705 Uploaded to YouTube. It may take a few minutes to appear.","OK",close)}
+    function done(text){running=false;localStorage.removeItem("akYtVids");try{var y=JSON.parse(text);if(both){var sk=JSON.parse(localStorage.getItem("akYtSkip"))||[];sk.push(y.id);localStorage.setItem("akYtSkip",JSON.stringify(sk))}else if(y.status.privacyStatus==="public"&&!body.status.selfDeclaredMadeForKids&&window.akYtPublish)window.akYtPublish(uid,[{id:y.id,title:y.snippet.title,pic:"https://i.ytimg.com/vi/"+y.id+"/hqdefault.jpg",date:y.snippet.publishedAt,name:y.snippet.channelTitle,feed:true}],false)}catch(e){}bar("\u2705 Uploaded to YouTube. It may take a few minutes to appear.","OK",close)}
     function put(range,data,sent){
       var x=new XMLHttpRequest();x.open("PUT",to);x.timeout=data?180000:30000;x.setRequestHeader("Content-Range","bytes "+range+"/"+size);
       if(data){x.setRequestHeader("Content-Type",type);x.upload.onprogress=function(e){bar("Uploading to YouTube "+pct(pos+e.loaded)+" \u2014 keep AKPhone open")}}
@@ -9865,11 +9864,6 @@ html body :is(.sheet,#room) header :is(h2,h3,b,span,small,button):not(#_a):not(#
     }).catch(function(){});
     return wrap;
   };
-  window.akBothList=function(){
-var c=window.akSb&&window.akSb(),w=el("div");if(!c)return;w.style.cssText="position:fixed;inset:0;z-index:99999;overflow:auto;background:#000;color:#fff;padding:48px 16px";
-var x=el("button","Close");x.type="button";x.onclick=function(){w.remove()};var m=el("p","Loading\u2026");w.append(x,el("h2","YouTube + AKPhone videos"),m);document.body.appendChild(w);
-c.from("both_videos").select("*").order("created_at",{ascending:false}).then(function(r){if(r.error){m.textContent="Could not load: "+r.error.message;return}m.textContent=r.data.length+" videos (newest first)";
-r.data.forEach(function(v){var a=el("a",v.title||v.video_id);a.href="https://youtu.be/"+encodeURIComponent(v.video_id);a.target="_blank";a.style.color="#14B8A6";var p=el("p");p.append(a,el("br"),el("small",(v.email||"")+", "+new Date(v.created_at).toLocaleDateString()));w.appendChild(p)})})};
   window.akYtChoose=function(file,o,done){
     if(document.getElementById("akYtAsk"))return;
     var box=el("div");box.id="akYtAsk";
@@ -9892,8 +9886,8 @@ r.data.forEach(function(v){var a=el("a",v.title||v.video_id);a.href="https://you
         done(akphone);
       });
     }
-    btn("YouTube and AKPhone",function(){file.akBoth=true;youtube(false)});
-    btn("YouTube only",function(){file.akBoth=false;youtube(false)});
+    btn("YouTube and AKPhone",function(){youtube(true)});
+    btn("YouTube only",function(){youtube(false)});
     btn("AKPhone only",function(){box.remove();done(true)});
     btn("Cancel",function(){box.remove()});
     document.body.appendChild(box);
@@ -10110,67 +10104,5 @@ document.addEventListener("fullscreenchange",function(){
 <style>/* black buttons and Comments box */
 html:not([data-theme=light]) body :is(#s-watch .akWActs button:not(.on),#s-watch .ytCm,#akYtWatch .akYtAct button:not(.sub)):not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h):not(#_i):not(#_j):not(#_k):not(#_l):not(#_m):not(#_n):not(#_o):not(#_p):not(#_q):not(#_r):not(#_s):not(#_t):not(#_u):not(#_v):not(#_w):not(#_x):not(#_y):not(#_z){background:#000!important;color:#fff!important;border:1px solid #333!important}
 </style>
-<style>
-#akCr{position:fixed;inset:0;z-index:99990;background:var(--bg,#111);color:var(--txt,#fff);overflow:auto;padding:12px}
-.akC{display:flex;align-items:center;gap:10px;background:var(--card,#222);color:var(--txt,#fff);border-radius:12px;padding:12px;margin:8px 0}
-.akC span{flex:1;min-width:0;overflow-wrap:anywhere}.akC img{width:40px;height:40px;border-radius:50%;object-fit:cover}
-.akCb{display:inline-block;border:0;border-radius:20px;padding:10px 14px;background:#c00;color:#fff;font:inherit;text-decoration:none}
-.akCg{background:#555}
-#akPop{position:fixed;left:8px;right:8px;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:99991;background:var(--card,#222);color:var(--txt,#fff);border-radius:14px;padding:14px;box-shadow:0 4px 20px #0008}
-#akPop .akCb{margin:8px 6px 0 0}
-</style>
-<script>
-(function(){
-  var ME='https://youtube.com/@ak-tube.c',SUB=ME+'?sub_confirmation=1',KEY='akSubDone',next=Date.now()+180000;
-  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e}
-  function link(t,u){var a=el('a','akCb',t);a.href=u;a.target='_blank';a.rel='noopener noreferrer';return a}
-  function btn(t,f,c){var b=el('button',c||'akCb akCg',t);b.type='button';b.onclick=f;return b}
-  function client(){return window.akSb&&window.akSb()}
-  function session(){var c=client();return c?c.auth.getSession().then(function(r){return r.data.session}):Promise.resolve(null)}
-  function clean(v){v=(v||'').trim();if(!v)return'';if(/^@?[\w.-]+$/.test(v)&&!/youtu/i.test(v))v='https://youtube.com/@'+v.replace(/^@/,'');else v='https://'+v.replace(/^https?:\/\//i,'');return /^https:\/\/(www\.|m\.)?youtube\.com\//.test(v)?v:''}
-  /* save own channel to the shared list */
-  document.addEventListener('submit',function(e){
-    if(e.target.id!=='lkf')return;var raw=document.getElementById('lkYt').value,u=clean(raw);
-    session().then(function(s){if(!s)return;var t=client().from('creators');
-      if(!raw.trim())return t.delete().eq('user_id',s.user.id);
-      if(u)return t.upsert({user_id:s.user.id,yt_url:u})}).then(null,function(){});
-  },true);
-  function open(){
-    var p=el('div');p.id='akCr';p.appendChild(btn('← Back',function(){p.remove()}));p.appendChild(el('h2','','Creators'));
-    var f=el('div','akC');f.appendChild(el('span','','⭐ Featured: AK Tube'));f.appendChild(link('Subscribe',SUB));p.appendChild(f);
-    p.appendChild(el('p','','To join, save your YouTube link under Linked accounts. Members can see it.'));
-    var box=el('div','','Loading…');p.appendChild(box);document.body.appendChild(p);
-    var c=client();if(!c){box.textContent='Sign in to see creators.';return}
-    c.from('creators').select('user_id,yt_url').limit(1000).then(function(r){
-      if(r.error)throw r.error;var a=r.data.filter(function(x){return !/@ak-tube\.c\b/i.test(x.yt_url)});
-      for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}
-      a=a.slice(0,100);box.textContent=a.length?'':'No members yet.';if(!a.length)return;
-      return c.from('profiles').select('id,full_name,username,avatar_url').in('id',a.map(function(x){return x.user_id})).then(function(q){
-        var m={};(q.data||[]).forEach(function(x){m[x.id]=x});
-        a.forEach(function(x){var w=m[x.user_id]||{},d=el('div','akC');if(w.avatar_url){var g=el('img');g.src=w.avatar_url;g.alt='';d.appendChild(g)}
-          d.appendChild(el('span','',w.full_name||w.username||'Member'));d.appendChild(link('Open channel',x.yt_url));box.appendChild(d)});
-      });
-    }).then(null,function(){box.textContent='Could not load. Check your data and try again.'});
-  }
-  var menu=document.getElementById('mSet');
-  if(menu){var m=el('button','menu','🎬 Creators');m.type='button';m.onclick=open;menu.parentNode.insertBefore(m,menu)}
-  /* reminder card: 3 minutes after opening, then 6 hours after Later or Close */
-  function done(){try{return localStorage.getItem(KEY)==='1'}catch(e){return false}}
-  function covers(){var h=window.innerHeight;return !!document.fullscreenElement||[].some.call(document.querySelectorAll('iframe[src*="youtube"]'),function(f){var r=f.getBoundingClientRect();return r.width&&r.height&&r.bottom>h-300&&r.top<h})}
-  setInterval(function(){
-    if(done()||document.hidden||Date.now()<next||document.getElementById('akPop')||document.getElementById('akCr')||covers())return;
-    session().then(function(s){
-      if(!s||s.user.email==='benjaminfridayojonimi@gmail.com'||document.getElementById('akPop'))return;
-      var p=el('div');p.id='akPop';p.appendChild(el('b','','Enjoying AK Phone? Subscribe to AK Tube on YouTube (optional).'));p.appendChild(el('br'));
-      function shut(){next=Date.now()+216e5;p.remove()}
-      var a=link('Subscribe',SUB);a.addEventListener('click',function(){setTimeout(shut,100)});p.appendChild(a);
-      p.appendChild(btn('Later',shut));p.appendChild(btn('Close',shut));
-      p.appendChild(btn('Already subscribed',function(){try{localStorage.setItem(KEY,'1')}catch(e){}next=Infinity;p.remove()}));
-      document.body.appendChild(p);
-      var w=setInterval(function(){if(!p.isConnected)clearInterval(w);else if(covers()){p.remove();clearInterval(w)}},1000);
-    });
-  },15000);
-})();
-</script>
 </body>
 </html>
