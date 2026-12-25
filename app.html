@@ -4010,6 +4010,7 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
       var cov = kind === "video" && p.cover ? uploadMedia(p.cover, cbk(2), p) : Promise.resolve("");
       return Promise.all([up, mus, cov]).then(function (u) {
         if (u[2]) u[0] += (u[0].indexOf("?") < 0 ? "?" : "&") + "akc=" + encodeURIComponent(u[2]);
+        if (type === "story" && p.secs && u[0]) u[0] += (u[0].indexOf("?") < 0 ? "?" : "&") + "akd=" + p.secs;
         if (p.cancelled) throw new Error("save"); p.posting = true;
         return sb.rpc("create_post", { p_kind: type, p_caption: p.text || "", p_media_url: u[0] || "", p_media_kind: kind, p_bg: p.bg || "", p_music_url: u[1] || "", p_music_name: (p.music && p.music.name) || "" }).then(must).catch(function (e) { p.posting = false; throw e; });
       }).then(function (newId) { p.posting = false; p.srv = true; p._text = p.text || ""; p.id = newId; p.by = me.id; p.at = Date.now(); p._liked = false; if (type === "story") p.file = null; return true; });
@@ -4225,7 +4226,7 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
     return {
       id: r.id !== undefined ? r.id : r.post_id, srv: true, by: by, type: pick("kind", "type") || "post",
       author: { id: by, full_name: pick("full_name", "author_name", "name") || pr.full_name || "AK user", username: pick("username") || pr.username || "", avatar_url: pick("avatar_url", "author_avatar") || pr.avatar_url || "" },
-      text: text, _text: text, files: url ? [url] : [], file: url || null, bg: pick("bg"), music: mus || null,
+      secs: +((/[?&]akd=(\d+)/.exec(url) || [])[1] || 5), text: text, _text: text, files: url ? [url] : [], file: url || null, bg: pick("bg"), music: mus || null,
       at: new Date(pick("created_at", "at") || Date.now()).getTime(), likes: likes, _liked: liked,
       comments: [], _ncom: Number(pick("comments", "comment_count", "comments_count", "ncomments", "ncom")) || 0,
       views: Number(pick("views", "view_count")) || 0, vis: "public", tags: []
@@ -4672,7 +4673,24 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
     if (startId) { for (var k = 0; k < list.length; k++) if (list[k].id === startId) i = k; }
     else { for (; i < list.length; i++) if (!sn[list[i].id]) break; if (i >= list.length) i = 0; }
     sheet("s-watch"); $("s-watch").classList.remove("ytmode"); var box = $("watchBody");
-    function stop() { clearTimeout(t); [].forEach.call(box.querySelectorAll("video,audio"), function (m) { m.pause(); }); }
+    var left = 0, began = 0, held = false, vid = null, bar = null, ready = false;
+    function pause() { if (t) { clearTimeout(t); t = null; left -= Date.now() - began; } if (vid) vid.pause(); if (bar) bar.style.animationPlayState = "paused"; }
+    function run() {
+      if (held || !ready || $("s-watch").hidden || !bar || !box.contains(bar)) return;
+      bar.style.animationPlayState = "running";
+      if (vid) { var pr = vid.play(); if (pr && pr.catch) pr.catch(function () { vid.muted = true; vid.play().catch(function () {}); }); }
+      else if (!t) { began = Date.now(); t = setTimeout(function () { t = null; if (!$("s-watch").hidden && box.contains(bar)) go(i + 1); }, Math.max(0, left)); }
+    }
+    function hold(on) { held = on; if (on) pause(); else run(); }
+    box.onpointerdown = function (e) { if (box.querySelector(".sbars") && !e.target.closest("button,.stviews")) hold(true); };
+    box.onpointerup = box.onpointercancel = function (e) { if (held && !e.target.closest("button,.stviews")) hold(false); };
+    box.oncontextmenu = function (e) { if (box.querySelector(".sbars")) e.preventDefault(); };
+    function fsOff() { if (document.fullscreenElement) return; document.removeEventListener("fullscreenchange", fsOff); if (!$("s-watch").hidden && box.querySelector(".sbars")) closeAll(); }
+    var root = document.documentElement;
+    if (root.requestFullscreen && !document.fullscreenElement) root.requestFullscreen().then(function () { document.addEventListener("fullscreenchange", fsOff); }).catch(function () {});
+    var watch = new MutationObserver(function () { if ($("s-watch").hidden || !box.querySelector(".sbars")) { watch.disconnect(); clearTimeout(t); t = null; document.removeEventListener("fullscreenchange", fsOff); if (document.fullscreenElement === root) document.exitFullscreen().catch(function () {}); } });
+    watch.observe($("s-watch"), { attributes: true, attributeFilter: ["hidden"] }); watch.observe(box, { childList: true });
+    function stop() { clearTimeout(t); t = null; [].forEach.call(box.querySelectorAll("video,audio"), function (m) { m.pause(); }); }
     function go(n) { if (n < 0) return; if (n >= list.length) { closeAll(); return; } i = n; show(); }
     function show() {
       stop(); if ($("s-watch").hidden) return; box.textContent = "";
@@ -4682,8 +4700,7 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
       var f = st.file || (st.files || [])[0], m = f ? media(f, true) : null;
       box.append(bars, head); if (m) { m.className = "player"; box.appendChild(m); }
       if (st.text) box.appendChild(el("div", "scap", st.text));
-      var nav = el("div", "snav"); nav.append(btn("small gray", "‹ Previous", function () { go(i - 1); }), btn("small gray", "Next ›", function () { go(i + 1); }));
-      box.appendChild(nav);
+      
       if (uid !== me.id) {
         var fr = el("div", "snav"), fb = btn("small", "Subscribe", null), on = false; fb.disabled = true;
         sb.rpc("follow_stats", { p_uid: uid }).then(must).then(function (r) { r = Array.isArray(r) ? r[0] : r; on = !!(r && r.i_follow); fb.textContent = on ? "Subscribed ✓" : "Subscribe"; fb.disabled = false; }).catch(function () { fb.disabled = false; });
@@ -4706,15 +4723,17 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
           });
           if (!rows.length) vl.appendChild(el("div", "empty", "No views yet."));
         }).catch(function () {});
-        vb.onclick = function () { vl.hidden = !vl.hidden; if (!vl.hidden) stop(); };
+        vl.className = "stviews"; vb.onclick = function () { vl.hidden = !vl.hidden; hold(!vl.hidden); };
         box.append(vb, vl);
       }
       if (uid === me.id) box.appendChild(btn("small gray", "🗑️ Delete story", function () { posts.remove(st.id).then(function () { stSig = ""; closeAll(); return loadStories(); }).then(redraw); }));
       sn[st.id] = 1; try { localStorage.setItem("ak_sv_" + me.id, JSON.stringify(sn)); } catch (e) {}
       if (uid !== me.id && !storySent[st.id]) { storySent[st.id] = 1; sb.rpc("record_story_view", { p_id: st.id }).then(function () {}, function () {}); }
       redrawChatsIfShown();
-      if (m && m.tagName === "VIDEO") { m.addEventListener("ended", function () { go(i + 1); }); var pr = m.play(); if (pr && pr.catch) pr.catch(function () {}); }
-      else t = setTimeout(function () { go(i + 1); }, 5000);
+      held = false; ready = false; bar = bars.children[i]; vid = m && m.tagName === "VIDEO" ? m : null; left = (st.secs || 5) * 1000;
+      var mine_ = bar, begin = function () { if (mine_ !== bar || ready) return; ready = true; if (vid) vid.addEventListener("timeupdate", function () { if (vid.duration) mine_.style.setProperty("--p", vid.currentTime / vid.duration); }); else { mine_.style.animationDuration = left + "ms"; mine_.classList.add("go"); } run(); };
+      if (vid) { vid.controls = false; vid.loop = false; vid.addEventListener("ended", function () { go(i + 1); }); mine_.classList.add("vid"); begin(); }
+      else if (m && !m.complete) { m.onload = m.onerror = begin; } else begin();
     }
     show();
   }
@@ -5394,35 +5413,40 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
     i.addEventListener("change", function () { var fs = [].slice.call(i.files || []); i.remove(); if (fs.length) cb(fs); });
     i.addEventListener("cancel", function () { i.remove(); }); i.click();
   }
-  function stPost(files) {
+  function stSecPick() {
+    var r = el("div", "stsecs"); r.val = 5; r.appendChild(el("small", null, "Stays for"));
+    [5, 10, 15, 30].forEach(function (n) { var b = btn(n === 5 ? "on" : "", n + "s", function () { r.val = n; [].forEach.call(r.querySelectorAll("button"), function (x) { x.className = x === b ? "on" : ""; }); }); r.appendChild(b); });
+    return r;
+  }
+  function stPost(files, secs) {
     if (needPreview()) return Promise.resolve();
     var chain = Promise.resolve(), n = 0;
-    files.forEach(function (f, i) { chain = chain.then(function () { return posts.save({ id: Date.now() + i, type: "story", by: me.id, author: mine(), file: f }); }).then(function () { n++; }); });
+    files.forEach(function (f, i) { chain = chain.then(function () { return posts.save({ id: Date.now() + i, type: "story", by: me.id, author: mine(), file: f, secs: secs || 5 }); }).then(function () { n++; }); });
     return chain.then(function () { toast("Added to your status."); return loadStories(); }).then(function () { if (stBox) { stSubClose(); stDraw(); } }).catch(function () { toast("Could not add status. Check your internet and try again."); });
   }
   function stPreview(files) {
     var ok = files.filter(function (f) { return okFile(f) && f.size <= 50 * 1024 * 1024; });
     if (!ok.length) return toast("Choose photos or videos up to 50 MB.");
     if (ok.length < files.length) toast("Some files were skipped (photos or videos up to 50 MB only).");
-    var v = el("div", "sub"), h = el("div", "sth"), pv = el("div", "pv"), bot = el("div", "bot"), s = btn("send", "", function () { s.disabled = true; stPost(ok).then(function () { s.disabled = false; }); });
+    var v = el("div", "sub"), h = el("div", "sth"), pv = el("div", "pv"), bot = el("div", "bot"), sp = stSecPick(), s = btn("send", "", function () { s.disabled = true; stPost(ok, sp.val).then(function () { s.disabled = false; }); });
     h.append(stIcBtn("x", "Close", stSubClose), el("b", null, ok.length > 1 ? ok.length + " selected" : "Preview"));
     ok.forEach(function (f) { var m = media(f, true); m.style.maxHeight = "100%"; pv.appendChild(m); });
-    s.innerHTML = stSvg("send", 22) + "<span>Add to status</span>"; bot.append(el("span"), s); v.append(h, pv, bot); stSub(v, "prev");
+    s.innerHTML = stSvg("send", 22) + "<span>Add to status</span>"; bot.append(sp, s); v.append(h, pv, bot); stSub(v, "prev");
   }
   var ST_BG = ["#0b5cff", "#7a2cf0", "#d6336c", "#0f8a5f", "#e8590c", "#212529", "#1098ad"];
   function stText() {
-    var bi = 0, v = el("div", "sub"), h = el("div", "sth"), ta = el("textarea", "tx"), bot = el("div", "bot"), s = btn("send", "", function () {
+    var bi = 0, sp = stSecPick(), v = el("div", "sub"), h = el("div", "sth"), ta = el("textarea", "tx"), bot = el("div", "bot"), s = btn("send", "", function () {
       var t = ta.value.trim(); if (!t) return toast("Type something first.");
       var cv = document.createElement("canvas"); cv.width = 1080; cv.height = 1920; var c = cv.getContext("2d");
       c.fillStyle = ST_BG[bi]; c.fillRect(0, 0, 1080, 1920); c.fillStyle = "#fff"; c.textAlign = "center"; c.textBaseline = "middle";
       var fs = t.length > 160 ? 56 : t.length > 70 ? 74 : 96; c.font = "700 " + fs + "px sans-serif"; var lines = [];
       t.split("\n").forEach(function (p) { var cur = ""; p.split(" ").forEach(function (w) { var tr = cur ? cur + " " + w : w; if (c.measureText(tr).width > 900 && cur) { lines.push(cur); cur = w; } else cur = tr; }); lines.push(cur); });
       var lh = fs * 1.3, y = 960 - (lines.length - 1) * lh / 2; lines.forEach(function (l, i) { c.fillText(l, 540, y + i * lh); });
-      s.disabled = true; cv.toBlob(function (b) { stPost([new File([b], "status.jpg", { type: "image/jpeg" })]).then(function () { s.disabled = false; }); }, "image/jpeg", .9);
+      s.disabled = true; cv.toBlob(function (b) { stPost([new File([b], "status.jpg", { type: "image/jpeg" })], sp.val).then(function () { s.disabled = false; }); }, "image/jpeg", .9);
     });
     ta.placeholder = "Type a status"; ta.maxLength = 700; v.style.background = ST_BG[0];
     h.append(stIcBtn("x", "Close", stSubClose), el("b", null, ""), stIcBtn("pal", "Change colour", function () { bi = (bi + 1) % ST_BG.length; v.style.background = ST_BG[bi]; }));
-    s.innerHTML = stSvg("send", 22); bot.append(el("span"), s); v.append(h, ta, bot); stSub(v, "text"); setTimeout(function () { ta.focus(); }, 80);
+    s.innerHTML = stSvg("send", 22); bot.append(sp, s); v.append(h, ta, bot); stSub(v, "text"); setTimeout(function () { ta.focus(); }, 80);
   }
   function stLayout() {
     stPick("image/*", true, function (fs) {
@@ -9430,7 +9454,7 @@ html:not([data-theme=light]) body #msgs#msgs .tick:not(.read):not(.gseen):not(#_
 html body #msgs#msgs .tick.read:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f),html body #msgs#msgs .tick.read:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f)::before,html body #msgs#msgs .tick.gseen:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f),html body #msgs#msgs .tick.gseen:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f)::before{color:#0061fc!important}
 html:not([data-theme=light]) body #srMsgs#srMsgs .tick:not(.read):not(.gseen):not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f),html:not([data-theme=light]) body #srMsgs#srMsgs .tick:not(.read):not(.gseen):not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f)::before{color:#fff!important}
 html body #srMsgs#srMsgs .tick.read:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f),html body #srMsgs#srMsgs .tick.read:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f)::before,html body #srMsgs#srMsgs .tick.gseen:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f),html body #srMsgs#srMsgs .tick.gseen:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f)::before{color:#0061fc!important}
-.lbx{z-index:300!important}
+.lbx{z-index:300!important;position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100%!important;max-width:none!important}
 </style>
 <style id="akStatusFix">
 /* chat list: time + ticks pure white. Blue time only while that person's messages are unread. Blue ticks only once they VIEWED my message. */
@@ -10227,5 +10251,23 @@ html.akOff #akOffBar{display:block}
   probe(); setInterval(probe, 15000);
 })();
 </script>
+<style id="akStFull">
+html body #app #s-watch:has(.sbars){position:fixed!important;inset:0!important;width:100%!important;max-width:none!important;z-index:210!important;background:#000!important;color:#fff}
+html body #app #s-watch:has(.sbars)>header{display:none!important}
+html body #app #s-watch:has(.sbars)>.scroll{position:absolute!important;inset:0!important;padding:0!important;overflow:hidden}
+html body #app #s-watch:has(.sbars) #watchBody{position:absolute;inset:0;max-width:none;padding:0;display:flex;flex-direction:column;justify-content:flex-end;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+html body #app #s-watch:has(.sbars) #watchBody>*{position:relative;z-index:2;margin:0 12px 10px!important}
+html body #app #s-watch:has(.sbars) #watchBody>:is(img,video).player{position:absolute!important;z-index:1;inset:0;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;object-fit:contain!important;background:#000!important;pointer-events:none}
+html body #app #s-watch:has(.sbars) #watchBody>.sbars{position:absolute;left:0;right:0;top:calc(8px + env(safe-area-inset-top))}
+html body #app #s-watch:has(.sbars) #watchBody>.shead{position:absolute;left:0;right:0;top:calc(22px + env(safe-area-inset-top));text-shadow:0 1px 4px #000}
+html body #app #s-watch:has(.sbars) .stviews{max-height:45vh;overflow-y:auto;background:rgba(0,0,0,.85);border-radius:14px;touch-action:pan-y}
+html body #app #s-watch:has(.sbars) .sbars i.now{background:rgba(128,128,128,.4);position:relative;overflow:hidden}
+html body #app #s-watch:has(.sbars) .sbars i.now::after{content:"";position:absolute;inset:0;background:#1e7f55;transform-origin:left;transform:scaleX(var(--p,0))}
+html body #app #s-watch:has(.sbars) .sbars i.go::after{animation:akbar linear forwards;animation-duration:inherit;animation-play-state:inherit}
+@keyframes akbar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.stsecs{display:flex;gap:6px;align-items:center;color:#fff}
+html body .akst .stsecs button{width:auto;height:34px;padding:0 10px;border-radius:17px;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.4)}
+html body .akst .stsecs button.on{background:#1e7f55;border-color:#1e7f55}
+</style>
 </body>
 </html>
