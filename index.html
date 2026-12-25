@@ -10014,7 +10014,17 @@ html body article.post .phead.akVH .dots{flex:none;min-width:40px;min-height:44p
       if(navigator.share)navigator.share({title:v.title,url:link}).catch(function(e){if(!e||e.name!=="AbortError")copy()});else copy();
     };
     var op=mk("a","Open on YouTube");op.href=link;op.target="_blank";op.rel="noopener";
-    menu.append(sh,op);ch.appendChild(dots);w.appendChild(menu);if(window.akYtActions)w.insertBefore(menu,act);
+    menu.append(sh,op);ch.appendChild(dots);
+    if(window.akIsAdmin&&window.akIsAdmin()){
+      var rm=mk("button","\uD83D\uDDD1 Delete from app");rm.type="button";menu.appendChild(rm);
+      rm.onclick=function(){
+        var c=sb();if(!c||!confirm("Remove this video from your app for everyone?"))return;
+        c.from("yt_blocked").insert({id:v.id}).then(function(r){
+          if(r.error&&r.error.code!=="23505"){alert("Could not remove: "+r.error.message);return}
+          rows=rows.filter(function(x){return x.id!==v.id});var box=document.getElementById("akYtFeed");if(box)draw(box);history.back();
+        });
+      };
+    }w.appendChild(menu);if(window.akYtActions)w.insertBefore(menu,act);
     var rel=mk("div",null,"rel");w.appendChild(rel);
     document.body.appendChild(w);if(!old)history.pushState({ak:"ytwatch"},"");auto();more(rel,v);
   }
@@ -10074,7 +10084,7 @@ html body article.post .phead.akVH .dots{flex:none;min-width:40px;min-height:44p
     last=Date.now();
     c.auth.getSession().then(function(r){me=(r.data.session&&r.data.session.user.id)||""});
     c.from("yt_videos").select("*").gte("updated_at",new Date(Date.now()-2592000000).toISOString()).order("published",{ascending:false}).limit(10).then(function(r){
-      if(r.error)return;var same=JSON.stringify(r.data)===JSON.stringify(rows)&&box.children.length;rows=r.data;if(!same&&!box.querySelector("iframe"))draw(box);
+      if(r.error)return;var got=r.data;c.from("yt_blocked").select("id").limit(1000).then(function(b){var no={};(b.data||[]).forEach(function(x){no[x.id]=1});var keep=got.filter(function(x){return!no[x.id]});var same=JSON.stringify(keep)===JSON.stringify(rows)&&box.children.length;rows=keep;if(!same&&!box.querySelector("iframe"))draw(box)});
     });
   },1000);
 })();
