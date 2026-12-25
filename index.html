@@ -3999,7 +3999,57 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
   }
   var AK_UPLOAD = "https://akphone-upload.benjaminfridayojonimi.workers.dev";
   function akOk(f) { return /^(image\/(jpeg|png|gif|webp|heic)|(video|audio)\/[\w.+-]+)$/.test((f.type || "").split(";")[0]) && f.size <= 100000000; }
+  function akShrink(f) {
+    var t = (f.type || "").split(";")[0];
+    function keep(b) { return b && b.size > 0 && b.size < f.size ? b : f; }
+    if (/^image\/(jpeg|png|webp)$/.test(t) && window.createImageBitmap) {
+      return createImageBitmap(f, { imageOrientation: "from-image" }).then(function (m) {
+        var k = Math.min(1, 1600 / Math.max(m.width, m.height)), c = document.createElement("canvas");
+        c.width = Math.round(m.width * k); c.height = Math.round(m.height * k); c.getContext("2d").drawImage(m, 0, 0, c.width, c.height);
+        return new Promise(function (ok) { c.toBlob(function (b) { ok(keep(b)); }, "image/webp", 0.8); });
+      }).catch(function () { return f; });
+    }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    var mime = window.MediaRecorder && ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4"].filter(function (m) { return MediaRecorder.isTypeSupported(m); })[0];
+    if (t.indexOf("video/") !== 0 || f.size < 5000000 || !mime || !AC || document.hidden) return Promise.resolve(f);
+    return new Promise(function (ok) {
+      var v = document.createElement("video"), url = URL.createObjectURL(f), ac = new AC(), rec, timer, guard, done = false, parts = [];
+      function end(b) {
+        if (done) return; done = true; clearInterval(timer); clearTimeout(guard); document.removeEventListener("visibilitychange", hid);
+        try { if (rec && rec.state !== "inactive") rec.stop(); } catch (e) {}
+        v.pause(); v.removeAttribute("src"); URL.revokeObjectURL(url); ac.close(); ok(keep(b));
+      }
+      function hid() { if (document.hidden) end(); }
+      document.addEventListener("visibilitychange", hid);
+      guard = setTimeout(function () { end(); }, 20000);
+      v.preload = "auto"; v.playsInline = true; v.onerror = function () { end(); };
+      v.onloadedmetadata = function () {
+        if (!(v.duration <= 180) || !v.videoWidth) return end();
+        ac.resume().catch(function () {});
+        setTimeout(function () {
+          if (done) return;
+          if (ac.state !== "running") return end();
+          try {
+            var k = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement("canvas");
+            c.width = Math.round(v.videoWidth * k / 2) * 2; c.height = Math.round(v.videoHeight * k / 2) * 2;
+            var g = c.getContext("2d"), out = c.captureStream(30), dest = ac.createMediaStreamDestination();
+            ac.createMediaElementSource(v).connect(dest);
+            dest.stream.getAudioTracks().forEach(function (a) { out.addTrack(a); });
+            rec = new MediaRecorder(out, { mimeType: mime, videoBitsPerSecond: 1500000, audioBitsPerSecond: 96000 });
+            rec.ondataavailable = function (e) { if (e.data.size) parts.push(e.data); };
+            v.onended = function () { rec.onstop = function () { end(new Blob(parts, { type: "video/mp4" })); }; clearInterval(timer); rec.stop(); };
+            clearTimeout(guard); guard = setTimeout(function () { end(); }, v.duration * 1000 + 15000);
+            v.play().then(function () { rec.start(1000); timer = setInterval(function () { g.drawImage(v, 0, 0, c.width, c.height); }, 33); }, function () { end(); });
+          } catch (e) { end(); }
+        }, 200);
+      };
+      v.src = url;
+    });
+  }
   function akUp(f, cb, job) {
+    return akShrink(f).then(function (g) { return akSend(g, cb, job, f.size); });
+  }
+  function akSend(f, cb, job, full) {
     return new Promise(function (ok, no) {
       var fail = function () { no({ message: "Upload failed" }); };
       sb.auth.getSession().then(function (r) {
@@ -4009,7 +4059,7 @@ var SUPABASE_KEY = "sb_publishable_fn5uAj857aZ4A5upFJP1kg_SDBNTyT-";
         x.open("POST", AK_UPLOAD + "/upload");
         x.setRequestHeader("Authorization", "Bearer " + tk); x.setRequestHeader("Content-Type", f.type);
         if (cb) x.upload.onprogress = function (e) { if (e.lengthComputable) cb(e.loaded); };
-        x.onload = function () { var u = ""; try { u = JSON.parse(x.responseText).url; } catch (e) {} if (x.status !== 200 || !u) return fail(); if (cb) cb(f.size); ok(u); };
+        x.onload = function () { var u = ""; try { u = JSON.parse(x.responseText).url; } catch (e) {} if (x.status !== 200 || !u) return fail(); if (cb) cb(full); ok(u); };
         x.onabort = fail;
         x.onerror = x.ontimeout = function () { no({ message: "Upload failed", net: true }); };
         x.send(f);
